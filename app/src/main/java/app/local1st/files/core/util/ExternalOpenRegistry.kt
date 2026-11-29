@@ -3,6 +3,7 @@ package app.local1st.files.core.util
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import app.local1st.files.MainActivity
 
 enum class ExternalOpenKind(val aliasName: String) {
     ARCHIVE("OpenArchiveActivity"),
@@ -43,6 +44,10 @@ object ExternalOpenRegistry {
         return ExternalOpenKind.entries.firstOrNull { className.endsWith(".${it.aliasName}") }
     }
 
+    // The manifest names each alias relative to the namespace. An applicationIdSuffix changes
+    // packageName but not the namespace, so the class name comes from MainActivity's package.
+    private val aliasPackage = MainActivity::class.java.name.substringBeforeLast('.')
+
     private fun component(context: Context, kind: ExternalOpenKind): ComponentName =
-        ComponentName(context.packageName, "${context.packageName}.${kind.aliasName}")
+        ComponentName(context.packageName, "$aliasPackage.${kind.aliasName}")
 }

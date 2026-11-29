@@ -32,6 +32,10 @@
     <string name="launch">啟動</string>
     <string name="open_as_zip">以 ZIP 開啟</string>
     <string name="open_as_text">以文字開啟</string>
+    <string name="open_as_archive">以壓縮檔開啟</string>
+    <string name="open_as_image">以圖片開啟</string>
+    <string name="open_as_pdf">以 PDF 開啟</string>
+    <string name="open_as_video">以影片開啟</string>
     <string name="open_as_hex">以十六進位開啟</string>
     <string name="open_with">開啟方式…</string>
     <string name="system_info">系統資訊</string>

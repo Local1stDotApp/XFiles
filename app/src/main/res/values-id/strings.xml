@@ -32,6 +32,10 @@
     <string name="launch">Jalankan</string>
     <string name="open_as_zip">Buka sebagai zip</string>
     <string name="open_as_text">Buka sebagai teks</string>
+    <string name="open_as_archive">Buka sebagai arsip</string>
+    <string name="open_as_image">Buka sebagai gambar</string>
+    <string name="open_as_pdf">Buka sebagai PDF</string>
+    <string name="open_as_video">Buka sebagai video</string>
     <string name="open_as_hex">Buka sebagai hex</string>
     <string name="open_with">Buka dengan…</string>
     <string name="system_info">Informasi sistem</string>

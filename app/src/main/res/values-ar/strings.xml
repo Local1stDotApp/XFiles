@@ -32,6 +32,10 @@
     <string name="launch">تشغيل</string>
     <string name="open_as_zip">فتح كملف ZIP</string>
     <string name="open_as_text">فتح كنص</string>
+    <string name="open_as_archive">فتح كأرشيف</string>
+    <string name="open_as_image">فتح كصورة</string>
+    <string name="open_as_pdf">فتح كملف PDF</string>
+    <string name="open_as_video">فتح كفيديو</string>
     <string name="open_as_hex">فتح بصيغة ست عشرية</string>
     <string name="open_with">فتح باستخدام…</string>
     <string name="system_info">معلومات النظام</string>

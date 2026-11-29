@@ -32,6 +32,10 @@
     <string name="launch">Başlat</string>
     <string name="open_as_zip">Zip olarak aç</string>
     <string name="open_as_text">Metin olarak aç</string>
+    <string name="open_as_archive">Arşiv olarak aç</string>
+    <string name="open_as_image">Görüntü olarak aç</string>
+    <string name="open_as_pdf">PDF olarak aç</string>
+    <string name="open_as_video">Video olarak aç</string>
     <string name="open_as_hex">Onaltılı olarak aç</string>
     <string name="open_with">Şununla aç:</string>
     <string name="system_info">Sistem bilgisi</string>

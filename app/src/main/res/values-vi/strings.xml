@@ -32,6 +32,10 @@
     <string name="launch">Khởi động</string>
     <string name="open_as_zip">Mở dưới dạng zip</string>
     <string name="open_as_text">Mở dưới dạng văn bản</string>
+    <string name="open_as_archive">Mở dưới dạng tệp nén</string>
+    <string name="open_as_image">Mở dưới dạng hình ảnh</string>
+    <string name="open_as_pdf">Mở dưới dạng PDF</string>
+    <string name="open_as_video">Mở dưới dạng video</string>
     <string name="open_as_hex">Mở dưới dạng hex</string>
     <string name="open_with">Mở bằng…</string>
     <string name="system_info">Thông tin hệ thống</string>

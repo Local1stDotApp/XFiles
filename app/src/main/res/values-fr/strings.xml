@@ -32,6 +32,10 @@
     <string name="launch">Lancer</string>
     <string name="open_as_zip">Ouvrir en ZIP</string>
     <string name="open_as_text">Ouvrir sous forme de texte</string>
+    <string name="open_as_archive">Ouvrir sous forme d’archive</string>
+    <string name="open_as_image">Ouvrir sous forme d’image</string>
+    <string name="open_as_pdf">Ouvrir sous forme de PDF</string>
+    <string name="open_as_video">Ouvrir sous forme de vidéo</string>
     <string name="open_as_hex">Ouvrir en hexadécimal</string>
     <string name="open_with">Ouvrir avec…</string>
     <string name="system_info">Informations système</string>

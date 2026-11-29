@@ -32,6 +32,10 @@
     <string name="launch">लॉन्च करें</string>
     <string name="open_as_zip">ज़िप के रूप में खोलें</string>
     <string name="open_as_text">पाठ के रूप में खोलें</string>
+    <string name="open_as_archive">आर्काइव के रूप में खोलें</string>
+    <string name="open_as_image">चित्र के रूप में खोलें</string>
+    <string name="open_as_pdf">PDF के रूप में खोलें</string>
+    <string name="open_as_video">वीडियो के रूप में खोलें</string>
     <string name="open_as_hex">हेक्स के रूप में खोलें</string>
     <string name="open_with">के साथ खोलें…</string>
     <string name="system_info">सिस्टम की जानकारी</string>

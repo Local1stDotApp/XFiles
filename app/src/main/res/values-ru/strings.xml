@@ -32,6 +32,10 @@
     <string name="launch">Запустить</string>
     <string name="open_as_zip">Открыть как ZIP</string>
     <string name="open_as_text">Открыть как текст</string>
+    <string name="open_as_archive">Открыть как архив</string>
+    <string name="open_as_image">Открыть как изображение</string>
+    <string name="open_as_pdf">Открыть как PDF</string>
+    <string name="open_as_video">Открыть как видео</string>
     <string name="open_as_hex">Открыть как HEX</string>
     <string name="open_with">Открыть с помощью…</string>
     <string name="system_info">Информация о системе</string>

@@ -32,6 +32,10 @@
     <string name="launch">起動</string>
     <string name="open_as_zip">ZIP として開く</string>
     <string name="open_as_text">テキストとして開く</string>
+    <string name="open_as_archive">圧縮ファイルとして開く</string>
+    <string name="open_as_image">画像として開く</string>
+    <string name="open_as_pdf">PDF として開く</string>
+    <string name="open_as_video">動画として開く</string>
     <string name="open_as_hex">16 進数として開く</string>
     <string name="open_with">アプリで開く…</string>
     <string name="system_info">システム情報</string>

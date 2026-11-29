@@ -32,6 +32,10 @@
     <string name="launch">실행</string>
     <string name="open_as_zip">zip으로 열기</string>
     <string name="open_as_text">텍스트로 열기</string>
+    <string name="open_as_archive">압축 파일로 열기</string>
+    <string name="open_as_image">이미지로 열기</string>
+    <string name="open_as_pdf">PDF로 열기</string>
+    <string name="open_as_video">동영상으로 열기</string>
     <string name="open_as_hex">16진수로 열기</string>
     <string name="open_with">다음 앱으로 열기…</string>
     <string name="system_info">시스템 정보</string>

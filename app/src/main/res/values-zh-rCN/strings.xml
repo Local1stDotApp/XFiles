@@ -32,6 +32,10 @@
     <string name="launch">启动</string>
     <string name="open_as_zip">作为压缩包打开</string>
     <string name="open_as_text">作为文本打开</string>
+    <string name="open_as_archive">作为压缩包打开</string>
+    <string name="open_as_image">作为图片打开</string>
+    <string name="open_as_pdf">作为 PDF 打开</string>
+    <string name="open_as_video">作为视频打开</string>
     <string name="open_as_hex">作为十六进制打开</string>
     <string name="open_with">打开方式…</string>
     <string name="system_info">系统信息</string>

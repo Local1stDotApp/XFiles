@@ -32,6 +32,10 @@
     <string name="launch">Starten</string>
     <string name="open_as_zip">Openen als ZIP</string>
     <string name="open_as_text">Openen als tekst</string>
+    <string name="open_as_archive">Openen als archief</string>
+    <string name="open_as_image">Openen als afbeelding</string>
+    <string name="open_as_pdf">Openen als PDF</string>
+    <string name="open_as_video">Openen als video</string>
     <string name="open_as_hex">Openen als hexadecimaal</string>
     <string name="open_with">Openen met…</string>
     <string name="system_info">Systeeminformatie</string>

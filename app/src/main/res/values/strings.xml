@@ -33,6 +33,10 @@
     <string name="launch">Launch</string>
     <string name="open_as_zip">Open as zip</string>
     <string name="open_as_text">Open as text</string>
+    <string name="open_as_archive">Open as archive</string>
+    <string name="open_as_image">Open as image</string>
+    <string name="open_as_pdf">Open as PDF</string>
+    <string name="open_as_video">Open as video</string>
     <string name="open_as_hex">Open as hex</string>
     <string name="open_with">Open with…</string>
     <string name="system_info">System info</string>
