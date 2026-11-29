@@ -215,7 +215,10 @@ class DefaultSearchEngine(
             entry.isDir && XId.safDocumentIds(entry.id).size < MAX_DOCUMENT_DEPTH
         entry.isDir -> entry.scheme != XId.SCHEME_FILE ||
             rules.skipped.isEmpty() || entry.path.lowercase(Locale.ROOT) !in rules.skipped
-        entry.kind == EntryKind.ARCHIVE -> rules.intoArchives && entry.size in 0 until MAX_ARCHIVE_BYTES
+        // An archive inside an archive is found by its name, and not searched: one that is
+        // compressed there would be copied out first.
+        entry.kind == EntryKind.ARCHIVE -> rules.intoArchives && entry.scheme != XId.SCHEME_ZIP &&
+            entry.size in 0 until MAX_ARCHIVE_BYTES
         else -> false
     }
 

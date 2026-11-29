@@ -437,7 +437,9 @@ private fun crumbsFor(
     crumbNames: Map<String, String>,
 ): List<Pair<String, String>> {
     focusedDirId ?: return emptyList()
-    val chain = generateSequence(focusedDirId) { XId.parent(it) }.toList().reversed()
+    // An archive's own root is not a row: the archive file stands for it, one step up.
+    val chain = generateSequence(focusedDirId) { XId.parent(it) }
+        .filterNot(::isSyntheticArchiveRoot).toList().reversed()
     return chain.map { id ->
         val named = crumbNames[id]
         val raw = id.substringAfter("://")

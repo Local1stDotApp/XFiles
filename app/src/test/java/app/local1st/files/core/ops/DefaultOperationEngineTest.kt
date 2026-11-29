@@ -1,5 +1,6 @@
 package app.local1st.files.core.ops
 
+import app.local1st.files.core.fs.ArchiveFileSystem
 import app.local1st.files.core.fs.DocumentsBackend
 import app.local1st.files.core.fs.EntryKind
 import app.local1st.files.core.fs.FsRegistry
@@ -19,6 +20,9 @@ import java.io.OutputStream
 import java.nio.file.FileAlreadyExistsException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.zip.CRC32
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -180,6 +184,69 @@ class DefaultOperationEngineTest {
         assertEquals("x", File(dest, "d".repeat(251) + " (1)/inside").readText())
     }
 
+    @Test
+    fun anArchiveInsideAnArchiveExtractsAndCopiesLikeOneOnDisk() {
+        // No extensions on what is written: a typed name would ask MimeTypeMap, which JVM
+        // tests don't have.
+        val base = zipOf("manifest" to "the manifest".toByteArray(), "res/values/strings" to "the strings".toByteArray())
+        val bundleFile = temporaryFolder.newFile("app.apks").apply {
+            writeBytes(zipOf("split.apk" to zipOf("x" to ByteArray(1)), "base.apk" to base, stored = true))
+        }
+        val local = LocalFileSystem()
+        val archives = ArchiveFileSystem(mimeOf = { null })
+        val engine = DefaultOperationEngine(
+            scope,
+            FsRegistry().apply { register(local); register(archives) },
+            temporaryFolder.newFolder(),
+        )
+        val bundle = XEntry(
+            id = XId.file(bundleFile.absolutePath),
+            name = bundleFile.name,
+            isDir = false,
+            kind = EntryKind.ARCHIVE,
+            localPath = bundleFile.absolutePath,
+        )
+        val apk = archives.list(bundle).first { it.name == "base.apk" }
+        fun dir(name: String) = checkNotNull(local.stat(XId.file(temporaryFolder.newFolder(name).absolutePath)))
+
+        val extracted = dir("extracted")
+        val extract = runOp(engine, FileOp.Extract(apk, extracted))
+        assertTrue(extract.message, extract.success)
+        assertEquals("the manifest", File(extracted.path, "manifest").readText())
+        assertEquals("the strings", File(extracted.path, "res/values/strings").readText())
+        assertEquals(setOf("manifest", "res"), File(extracted.path).list()!!.toSet())
+
+        // One of its files, one of its folders, and the inner archive itself, as the file it is.
+        val copied = dir("copied")
+        val top = archives.list(apk)
+        val copy = runOp(engine, FileOp.Copy(top + apk, copied))
+        assertTrue(copy.message, copy.success)
+        assertEquals("the manifest", File(copied.path, "manifest").readText())
+        assertEquals("the strings", File(copied.path, "res/values/strings").readText())
+        assertEquals(base.toList(), File(copied.path, "base.apk").readBytes().toList())
+    }
+
+    private fun zipOf(vararg members: Pair<String, ByteArray>, stored: Boolean = false): ByteArray {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zip ->
+            members.forEach { (name, bytes) ->
+                zip.putNextEntry(
+                    ZipEntry(name).apply {
+                        if (stored) {
+                            method = ZipEntry.STORED
+                            size = bytes.size.toLong()
+                            compressedSize = bytes.size.toLong()
+                            crc = CRC32().apply { update(bytes) }.value
+                        }
+                    },
+                )
+                zip.write(bytes)
+                zip.closeEntry()
+            }
+        }
+        return out.toByteArray()
+    }
+
     private fun engine(fs: SafFileSystem): DefaultOperationEngine {
         val registry = FsRegistry().apply { register(fs) }
         return DefaultOperationEngine(scope, registry, temporaryFolder.newFolder())
@@ -196,6 +263,12 @@ class DefaultOperationEngineTest {
     private fun runCopy(
         engine: DefaultOperationEngine,
         op: FileOp.Copy,
+        conflict: ConflictResolution? = null,
+    ): OpEvent = runOp(engine, op, conflict)
+
+    private fun runOp(
+        engine: DefaultOperationEngine,
+        op: FileOp,
         conflict: ConflictResolution? = null,
     ): OpEvent {
         val latch = CountDownLatch(1)

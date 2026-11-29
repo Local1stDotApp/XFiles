@@ -334,7 +334,7 @@ private fun SessionRenderSnapshot.toTreeNodes(): List<TreeNode> = nodes.mapIndex
 }
 
 /** Archive roots are routing nodes, not rows: the archive file itself visually owns top entries. */
-private fun isSyntheticArchiveRoot(id: String): Boolean =
+internal fun isSyntheticArchiveRoot(id: String): Boolean =
     XId.schemeOf(id) == XId.SCHEME_ZIP && XId.zipInnerPath(id).isEmpty()
 
 /**

@@ -14,10 +14,11 @@ import kotlin.concurrent.write
 /**
  * A zip archive opened by libxfarchive's random-access reader.
  *
- * [entries] comes from the central directory, read once at [open]. Any number of
- * [openEntry] streams can be open at a time, from any threads: each reads its own entry at
- * its own offset, which is what lets extraction run one stream per core. Closing the archive
- * leaves streams that are already open readable until they close too.
+ * The central directory is read once at [open]. [entries] is made from it the first time it
+ * is asked for, so opening an archive to read one entry by its index does not pay for a list
+ * of them all. Any number of [openEntry] streams can be open at a time, from any threads: each
+ * reads its own entry at its own offset, which is what lets extraction run one stream per
+ * core. Closing the archive leaves streams that are already open readable until they close too.
  */
 internal class NativeZip private constructor(private var handle: Long) : Closeable {
 
@@ -32,32 +33,36 @@ internal class NativeZip private constructor(private var handle: Long) : Closeab
         val time: Long,
         val method: Int,
         val isEncrypted: Boolean,
+        /** CRC-32 of the uncompressed bytes, as the central directory has it. */
+        val crc: Long,
     ) {
         val isDirectory: Boolean get() = name.endsWith("/")
     }
 
-    val entries: List<Entry>
-
-    /**
-     * Native error messages start with the entry's stored name read as UTF-8. For the entries
-     * where that differs from [Entry.name], legacy code pages above all, this holds that form,
-     * so [named] can put the real name in its place.
-     */
-    private val quotedNames: Map<Int, String>
-
     /** Entries open in parallel under the read lock; [close] takes the write lock. */
     private val lock = ReentrantReadWriteLock()
 
-    init {
-        val quoted = HashMap<Int, String>()
-        entries = parseListing(NativeArchive.zipListing(handle), quoted)
-        quotedNames = quoted
+    /**
+     * [quotedNames]: native error messages start with the entry's stored name read as UTF-8.
+     * For the entries where that differs from [Entry.name], legacy code pages above all, this
+     * holds that form, so [named] can put the real name in its place.
+     */
+    private class Listing(val entries: List<Entry>, val quotedNames: Map<Int, String>)
+
+    private val listing: Listing by lazy {
+        lock.read {
+            if (handle == 0L) throw IOException("Zip archive is closed")
+            val quoted = HashMap<Int, String>()
+            Listing(parseListing(NativeArchive.zipListing(handle), quoted), quoted)
+        }
     }
+
+    /** Ask before [close]: the list is read from the open archive. */
+    val entries: List<Entry> get() = listing.entries
 
     /** Streams entry [index]. Throws for encrypted entries and unsupported methods. */
     fun openEntry(index: Int): InputStream {
-        val entry = entries.getOrNull(index) ?: throw IOException("No such zip entry: $index")
-        if (entry.isEncrypted) throw IOException("${entry.name} is password-protected")
+        if (index < 0) throw IOException("No such zip entry: $index")
         val stream = lock.read {
             if (handle == 0L) throw IOException("Zip archive is closed")
             try {
@@ -67,6 +72,15 @@ internal class NativeZip private constructor(private var handle: Long) : Closeab
             }
         }
         return EntryStream(stream, index)
+    }
+
+    /**
+     * Where entry [index]'s bytes start in the file, or -1 unless they are there as they are:
+     * neither compressed nor encrypted. A zip stored that way can be opened in place, see [open].
+     */
+    fun storedOffset(index: Int): Long = lock.read {
+        if (handle == 0L) throw IOException("Zip archive is closed")
+        NativeArchive.zipStoredOffset(handle, index)
     }
 
     override fun close() {
@@ -80,10 +94,17 @@ internal class NativeZip private constructor(private var handle: Long) : Closeab
 
     /** [e] with entry [index]'s name in place of the form the native side quoted. */
     private fun named(index: Int, e: IOException): IOException {
-        val quoted = quotedNames[index] ?: return e
+        // After a close the list can no longer be read; the message then stays as it is.
+        val listing = try {
+            listing
+        } catch (_: IOException) {
+            return e
+        }
+        val quoted = listing.quotedNames[index] ?: return e
         val message = e.message ?: return e
         if (!message.startsWith(quoted)) return e
-        return IOException(entries[index].name + message.substring(quoted.length)).also { it.stackTrace = e.stackTrace }
+        return IOException(listing.entries[index].name + message.substring(quoted.length))
+            .also { it.stackTrace = e.stackTrace }
     }
 
     /** Reads and close are serialized, so a close from another thread can't free a live read. */
@@ -131,6 +152,15 @@ internal class NativeZip private constructor(private var handle: Long) : Closeab
         }
 
         /**
+         * The zip that takes up [length] bytes of [file] from [offset]: one stored inside
+         * another, read where it lies. A negative [length] runs to the end of the file.
+         */
+        fun open(file: File, offset: Long, length: Long): NativeZip {
+            NativeArchive.ensureLoaded()
+            return NativeZip(NativeArchive.zipOpenAt(file.path.toByteArray(), offset, length))
+        }
+
+        /**
          * See zipListing in jni_zip.c for the layout. Fills [quoted] with the entries whose
          * stored name, read as UTF-8, isn't their name.
          */
@@ -173,6 +203,7 @@ internal class NativeZip private constructor(private var handle: Long) : Closeab
                     time = if (extraTime != Long.MIN_VALUE) extraTime else dosToJava(dosTime, calendar),
                     method = method,
                     isEncrypted = flags and FLAG_ENCRYPTED != 0 || method == METHOD_AES,
+                    crc = buf.getInt(record + 28).toLong() and 0xFFFFFFFFL,
                 )
             }
         }

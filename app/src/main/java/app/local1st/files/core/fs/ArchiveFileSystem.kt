@@ -25,6 +25,10 @@ import java.io.RandomAccessFile
  * compressed streams as one-file pseudo-archives. The full flavor's [RarArchives] still reads
  * archives made by RAR 1.x, which libarchive can't.
  *
+ * An archive inside an archive is a folder too, and its entries carry on the outer one's path:
+ * `zip:///sdcard/app.apks!/base.apk/res/icon.png`. A zip stored, not compressed, in a zip — what
+ * a split-APK bundle holds — is read where it lies; any other is copied out to the cache first.
+ *
  * Each archive is parsed once into an in-memory tree of [Node]s, cached in a small
  * LRU keyed by archive path + file mtime + length, so re-listing directories and
  * stat() are cheap. All methods are blocking IO (callers run them on Dispatchers.IO).
@@ -44,37 +48,24 @@ class ArchiveFileSystem(
 
     override fun list(dir: XEntry): List<XEntry> {
         val (archivePath, innerPath) = resolveTarget(dir)
-        val archiveFile = requireArchiveFile(archivePath)
-        val tree = treeFor(archiveFile)
-        val node = tree.byPath[innerPath]
-            ?: throw IOException("Folder not found in ${archiveFile.name}: /$innerPath")
-        if (!node.isDir) {
-            if (FileTypes.isBrowsableArchive(node.name)) {
-                throw IOException("Cannot browse an archive inside another archive: ${node.name}")
-            }
-            throw IOException("Not a folder: ${node.name}")
-        }
-        return node.children.values
+        val at = locate(archivePath, innerPath, enter = true)
+            ?: throw IOException("Folder not found in ${File(archivePath).name}: /$innerPath")
+        if (!at.node.isDir) throw IOException("Not a folder: ${at.node.name}")
+        return at.node.children.values
             .sortedWith(compareByDescending<Node> { it.isDir }.thenBy { it.name.lowercase() })
-            .map { toEntry(archivePath, it) }
+            .map { toEntry(archivePath, at.prefix, it) }
     }
 
     override fun stat(id: String): XEntry? {
         if (XId.schemeOf(id) != XId.SCHEME_ZIP) return null
         val archivePath = XId.zipArchivePath(id)
         if (followsIntoBin(archivePath)) return null
-        val archiveFile = try {
-            requireArchiveFile(archivePath)
-        } catch (_: IOException) {
-            return null
-        }
-        val tree = try {
-            treeFor(archiveFile)
+        val at = try {
+            locate(archivePath, XId.zipInnerPath(id), enter = false)
         } catch (_: Exception) {
-            return null
-        }
-        val node = tree.byPath[XId.zipInnerPath(id)] ?: return null
-        return toEntry(archivePath, node)
+            null
+        } ?: return null
+        return toEntry(archivePath, at.prefix, at.node)
     }
 
     override fun openIn(entry: XEntry): InputStream {
@@ -85,70 +76,75 @@ class ArchiveFileSystem(
         if (XId.schemeOf(entry.id) != XId.SCHEME_ZIP) {
             throw IOException("Not an archive entry: ${entry.name}")
         }
-        val archiveFile = requireArchiveFile(XId.zipArchivePath(entry.id))
+        val archivePath = XId.zipArchivePath(entry.id)
         val innerPath = XId.zipInnerPath(entry.id)
-        val node = treeFor(archiveFile).byPath[innerPath]
-            ?: throw IOException("Entry not found in ${archiveFile.name}: /$innerPath")
-        if (node.isDir) throw IOException("Cannot open a folder as a file: ${node.name}")
+        val at = locate(archivePath, innerPath, enter = false)
+            ?: throw IOException("Entry not found in ${File(archivePath).name}: /$innerPath")
+        if (at.node.isDir) throw IOException("Cannot open a folder as a file: ${at.node.name}")
+        return openNode(at.source, at.node)
+    }
+
+    /** Streams [node], a file of the archive at [source]. */
+    private fun openNode(source: Source, node: Node): InputStream {
         val rawName = node.rawName ?: node.innerPath
         return try {
-            when (val format = formatOf(archiveFile.name)) {
-                ArchiveFormat.ZIP -> openZipEntry(archiveFile, node.index)
-                ArchiveFormat.RAR -> if (RarArchives.readsItself(archiveFile)) {
-                    RarArchives.openEntry(archiveFile, rawName, node.index)
+            when (val format = formatOf(source.name)) {
+                ArchiveFormat.ZIP -> openZipEntry(source, node.index)
+                ArchiveFormat.RAR -> if (RarArchives.readsItself(source.file)) {
+                    RarArchives.openEntry(source.file, rawName, node.index)
                 } else {
-                    openLibArchiveEntry(archiveFile, format, node.index, rawName)
+                    openLibArchiveEntry(source, format, node.index, rawName)
                 }
-                ArchiveFormat.SINGLE -> openSingleCompressed(archiveFile)
-                else -> openLibArchiveEntry(archiveFile, format, node.index, rawName)
+                ArchiveFormat.SINGLE -> openSingleCompressed(source)
+                else -> openLibArchiveEntry(source, format, node.index, rawName)
             }
         } catch (e: Exception) {
-            throw e.asCannotOpen(archiveFile)
+            throw e.asCannotOpen(source)
         }
     }
 
     /**
      * Streams every file in the archive behind [archive] (its own entry or any entry inside it)
-     * once, in archive order. [visit] gets each file's inner path, as [list] shows it, and a
-     * stream that is only valid during the call. One pass: extracting a tar.xz or a solid 7z
-     * decodes it once, instead of once per file.
+     * once, in archive order. [visit] gets each file's inner path, as the id [list] gives it
+     * has it, and a stream that is only valid during the call. One pass: extracting a tar.xz or
+     * a solid 7z decodes it once, instead of once per file. An archive inside [archive] is one
+     * of its files here, not walked into.
      */
     fun forEachFile(archive: XEntry, visit: (innerPath: String, input: InputStream) -> Unit) {
-        val archivePath = if (XId.schemeOf(archive.id) == XId.SCHEME_ZIP) {
-            XId.zipArchivePath(archive.id)
-        } else {
-            archive.localPath ?: archive.path
-        }
-        val archiveFile = requireArchiveFile(archivePath)
-        val tree = treeFor(archiveFile)
-        val format = formatOf(archiveFile.name)
+        val (archivePath, innerPath) = resolveTarget(archive)
+        val at = locate(archivePath, innerPath, enter = true)
+            ?: throw IOException("Entry not found in ${File(archivePath).name}: /$innerPath")
+        val source = at.source
+        val tree = at.tree
+        val prefix = at.prefix
+        val format = formatOf(source.name)
         /** The node an archive entry fills, unless a later entry or a folder took its place. */
         fun target(rawName: String, index: Int): Node? {
             val node = tree.byPath[ArchivePaths.normalize(rawName)] ?: return null
             return node.takeIf { !it.isDir && it.index == index }
         }
         when {
-            format == ArchiveFormat.ZIP -> NativeZip.open(archiveFile).use { zip ->
+            format == ArchiveFormat.ZIP -> openZip(source).use { zip ->
                 for (zipEntry in zip.entries) {
                     if (zipEntry.isDirectory) continue
                     val node = target(zipEntry.name, zipEntry.index) ?: continue
-                    zip.openEntry(zipEntry.index).use { visit(node.innerPath, it) }
+                    zip.openEntry(zipEntry.index).use { visit(prefix + node.innerPath, it) }
                 }
             }
             format == ArchiveFormat.SINGLE -> {
                 val node = tree.root.children.values.firstOrNull() ?: return
-                openSingleCompressed(archiveFile).use { visit(node.innerPath, it) }
+                openSingleCompressed(source).use { visit(prefix + node.innerPath, it) }
             }
-            format == ArchiveFormat.RAR && RarArchives.readsItself(archiveFile) ->
-                RarArchives.forEachFile(archiveFile) { rawName, index, input ->
-                    target(rawName, index)?.let { visit(it.innerPath, input) }
+            format == ArchiveFormat.RAR && RarArchives.readsItself(source.file) ->
+                RarArchives.forEachFile(source.file) { rawName, index, input ->
+                    target(rawName, index)?.let { visit(prefix + it.innerPath, input) }
                 }
-            else -> openLibArchive(archiveFile, format, forData = true).use { reader ->
+            else -> openLibArchive(source, format, forData = true).use { reader ->
                 while (true) {
                     val e = reader.next() ?: break
                     if (!e.isFile) continue
-                    val node = target(entryName(e, archiveFile), e.ordinal) ?: continue
-                    visit(node.innerPath, reader.entryStream())
+                    val node = target(entryName(e, source), e.ordinal) ?: continue
+                    visit(prefix + node.innerPath, reader.entryStream())
                 }
             }
         }
@@ -224,39 +220,69 @@ class ArchiveFileSystem(
 
     private class ArchiveTree(val root: Node, val byPath: Map<String, Node>)
 
-    private data class CacheKey(val path: String, val mtime: Long, val length: Long)
+    /** One archive's bytes: the file as it is now, and the part of it the archive takes. */
+    private data class CacheKey(
+        val path: String,
+        val mtime: Long,
+        val fileLength: Long,
+        val offset: Long,
+        val length: Long,
+    )
+
+    /**
+     * Where an archive's bytes are. One on disk is its [file]. One inside another archive is
+     * either a part of that archive's file, from [offset] for [length] bytes, or a copy of
+     * its own in the cache ([staged]).
+     */
+    private class Source(
+        val file: File,
+        /** The archive's own name: it decides the format, and is what messages call it. */
+        val name: String,
+        val mtime: Long,
+        val offset: Long = 0L,
+        /** -1 for the whole file. */
+        val length: Long = -1L,
+        val staged: Boolean = false,
+    ) {
+        val key = CacheKey(file.absolutePath, file.lastModified(), file.length(), offset, length)
+    }
+
+    private fun fileSource(file: File) = Source(file, file.name, file.lastModified())
 
     private val cache = object : LinkedHashMap<CacheKey, ArchiveTree>(MAX_CACHED_ARCHIVES + 1, 1f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<CacheKey, ArchiveTree>): Boolean =
             size > MAX_CACHED_ARCHIVES
     }
 
-    private fun treeFor(archiveFile: File): ArchiveTree {
-        val key = CacheKey(archiveFile.absolutePath, archiveFile.lastModified(), archiveFile.length())
+    private fun treeFor(source: Source): ArchiveTree {
+        val key = source.key
         synchronized(cache) { cache[key]?.let { return it } }
         // Parse outside the lock so different archives can be parsed concurrently;
         // a rare duplicate parse of the same archive is harmless.
-        val tree = parse(archiveFile)
+        val tree = parse(source)
         synchronized(cache) {
-            cache.keys.removeAll { it.path == key.path && it != key }
+            // Trees read from the file before it changed, the ones of archives inside it too.
+            cache.keys.removeAll {
+                it.path == key.path && (it.mtime != key.mtime || it.fileLength != key.fileLength)
+            }
             cache[key] = tree
         }
         return tree
     }
 
-    private fun parse(archiveFile: File): ArchiveTree {
-        val format = formatOf(archiveFile.name)
-        val builder = TreeBuilder(archiveFile.name, archiveFile.lastModified())
+    private fun parse(source: Source): ArchiveTree {
+        val format = formatOf(source.name)
+        val builder = TreeBuilder(source.name, source.mtime)
         try {
             when {
-                format == ArchiveFormat.ZIP -> parseZip(archiveFile, builder)
-                format == ArchiveFormat.SINGLE -> parseSingleCompressed(archiveFile, builder)
-                format == ArchiveFormat.RAR && RarArchives.readsItself(archiveFile) ->
-                    RarArchives.list(archiveFile, builder::add)
-                else -> parseLibArchive(archiveFile, format, builder)
+                format == ArchiveFormat.ZIP -> parseZip(source, builder)
+                format == ArchiveFormat.SINGLE -> parseSingleCompressed(source, builder)
+                format == ArchiveFormat.RAR && RarArchives.readsItself(source.file) ->
+                    RarArchives.list(source.file, builder::add)
+                else -> parseLibArchive(source, format, builder)
             }
         } catch (e: Exception) {
-            throw IOException("Cannot open archive ${archiveFile.name}", e)
+            throw IOException("Cannot open archive ${source.name}", e)
         }
         return builder.build()
     }
@@ -301,8 +327,12 @@ class ArchiveFileSystem(
         fun build(): ArchiveTree = ArchiveTree(root, byPath)
     }
 
-    private fun toEntry(archivePath: String, node: Node): XEntry = XEntry(
-        id = XId.zip(archivePath, node.innerPath),
+    /**
+     * [prefix] is where the node's archive sits in the one on disk: "" for that one itself,
+     * else the inner archive's path and a slash.
+     */
+    private fun toEntry(archivePath: String, prefix: String, node: Node): XEntry = XEntry(
+        id = XId.zip(archivePath, prefix + node.innerPath),
         name = node.name,
         isDir = node.isDir,
         size = if (node.isDir) -1L else node.size,
@@ -311,7 +341,11 @@ class ArchiveFileSystem(
         hidden = node.name.startsWith("."),
         canRead = true,
         canWrite = false,
-        kind = if (node.isDir) EntryKind.DIR else EntryKind.FILE,
+        kind = when {
+            node.isDir -> EntryKind.DIR
+            isArchive(node) -> EntryKind.ARCHIVE
+            else -> EntryKind.FILE
+        },
         childCountHint = if (node.isDir) node.children.size else -1,
         hiddenChildCountHint = if (node.isDir) {
             node.children.keys.count { it.startsWith(".") }
@@ -325,8 +359,8 @@ class ArchiveFileSystem(
     // Per-format parsing
     // ---------------------------------------------------------------------------------------
 
-    private fun parseZip(archiveFile: File, builder: TreeBuilder) {
-        NativeZip.open(archiveFile).use { zip ->
+    private fun parseZip(source: Source, builder: TreeBuilder) {
+        openZip(source).use { zip ->
             for (e in zip.entries) {
                 builder.add(
                     rawName = e.name,
@@ -339,14 +373,14 @@ class ArchiveFileSystem(
         }
     }
 
-    private fun parseLibArchive(archiveFile: File, format: ArchiveFormat, builder: TreeBuilder) {
-        openLibArchive(archiveFile, format, forData = false).use { reader ->
+    private fun parseLibArchive(source: Source, format: ArchiveFormat, builder: TreeBuilder) {
+        openLibArchive(source, format, forData = false).use { reader ->
             while (true) {
                 val e = reader.next() ?: break
                 // Files and folders only; links and devices have no bytes to browse.
                 if (!e.isDirectory && !e.isFile) continue
                 builder.add(
-                    rawName = entryName(e, archiveFile),
+                    rawName = entryName(e, source),
                     isDir = e.isDirectory,
                     size = if (e.isDirectory) -1L else e.size,
                     mtime = e.mtime.takeIf { it > 0 } ?: 0L,
@@ -356,17 +390,17 @@ class ArchiveFileSystem(
         }
     }
 
-    private fun parseSingleCompressed(archiveFile: File, builder: TreeBuilder) {
+    private fun parseSingleCompressed(source: Source, builder: TreeBuilder) {
         // Opening the stream checks that the file really is compressed, so a corrupt or
         // mislabeled file fails at list() time.
-        openSingleCompressed(archiveFile).close()
-        val name = archiveFile.name.substringBeforeLast('.').ifEmpty { archiveFile.name }
-        val sizeHint = if (isGzip(archiveFile)) gzipSizeHint(archiveFile) else -1L
-        builder.add(rawName = name, isDir = false, size = sizeHint, mtime = archiveFile.lastModified(), index = 0)
+        openSingleCompressed(source).close()
+        val name = source.name.substringBeforeLast('.').ifEmpty { source.name }
+        val sizeHint = if (isGzip(source)) gzipSizeHint(source.file) else -1L
+        builder.add(rawName = name, isDir = false, size = sizeHint, mtime = source.mtime, index = 0)
     }
 
-    private fun isGzip(archiveFile: File): Boolean =
-        archiveFile.name.lowercase().endsWith(".gz")
+    private fun isGzip(source: Source): Boolean =
+        source.name.lowercase().endsWith(".gz")
 
     /** Uncompressed size from the gzip ISIZE trailer (mod 2^32, so only a hint). */
     private fun gzipSizeHint(archiveFile: File): Long {
@@ -390,8 +424,12 @@ class ArchiveFileSystem(
     // Per-format entry streaming
     // ---------------------------------------------------------------------------------------
 
-    private fun openZipEntry(archiveFile: File, index: Int): InputStream {
-        val zip = NativeZip.open(archiveFile)
+    private fun openZip(source: Source): NativeZip =
+        if (source.offset == 0L && source.length < 0L) NativeZip.open(source.file)
+        else NativeZip.open(source.file, source.offset, source.length)
+
+    private fun openZipEntry(source: Source, index: Int): InputStream {
+        val zip = openZip(source)
         try {
             return ResourceClosingInputStream(zip.openEntry(index), zip)
         } catch (e: Exception) {
@@ -405,41 +443,47 @@ class ArchiveFileSystem(
      * changed since it was listed.
      */
     private fun openLibArchiveEntry(
-        archiveFile: File,
+        source: Source,
         format: ArchiveFormat,
         index: Int,
         rawName: String,
     ): InputStream {
-        val reader = openLibArchive(archiveFile, format, forData = true)
+        val reader = openLibArchive(source, format, forData = true)
         try {
             while (true) {
                 val e = reader.next() ?: break
                 if (e.ordinal < index) continue
-                if (e.ordinal == index && e.isFile && entryName(e, archiveFile) == rawName) {
+                if (e.ordinal == index && e.isFile && entryName(e, source) == rawName) {
                     if (e.isEncrypted) throw IOException("$rawName is password-protected")
                     return reader.detachEntryStream()
                 }
                 break
             }
-            throw IOException("Entry not found in ${archiveFile.name}: $rawName")
+            throw IOException("Entry not found in ${source.name}: $rawName")
         } catch (e: Exception) {
             closeQuietly(reader)
             throw e
         }
     }
 
-    private fun openLibArchive(archiveFile: File, format: ArchiveFormat, forData: Boolean): LibArchiveReader {
-        val volumes = if (format == ArchiveFormat.RAR) RarVolumes.volumesOf(archiveFile) else listOf(archiveFile)
+    /** Only a zip is ever read in place, so [source] is a whole file here. */
+    private fun openLibArchive(source: Source, format: ArchiveFormat, forData: Boolean): LibArchiveReader {
+        // A copy out of another archive came alone; the names beside it are not its volumes.
+        val volumes = if (format == ArchiveFormat.RAR && !source.staged) {
+            RarVolumes.volumesOf(source.file)
+        } else {
+            listOf(source.file)
+        }
         return LibArchiveReader.open(volumes, format.formats, forData)
     }
 
-    private fun openSingleCompressed(archiveFile: File): InputStream {
-        val reader = LibArchiveReader.open(listOf(archiveFile), ArchiveFormat.SINGLE.formats, forData = true)
+    private fun openSingleCompressed(source: Source): InputStream {
+        val reader = LibArchiveReader.open(listOf(source.file), ArchiveFormat.SINGLE.formats, forData = true)
         try {
             // The raw reader takes any bytes; only a decompression filter makes it an archive.
             // No entry with a filter is a compressed empty file; the stream then just ends.
             val entry = reader.next()
-            if (reader.filter == 0) throw IOException("${archiveFile.name} is not compressed data")
+            if (reader.filter == 0) throw IOException("${source.name} is not compressed data")
             if (entry == null) {
                 reader.close()
                 return ByteArrayInputStream(ByteArray(0))
@@ -452,8 +496,141 @@ class ArchiveFileSystem(
     }
 
     /** 7z can store a single unnamed entry; fall back to the archive's own base name. */
-    private fun entryName(entry: LibArchiveReader.Entry, archiveFile: File): String =
-        entry.path.ifEmpty { archiveFile.name.substringBeforeLast('.').ifEmpty { archiveFile.name } }
+    private fun entryName(entry: LibArchiveReader.Entry, source: Source): String =
+        entry.path.ifEmpty { source.name.substringBeforeLast('.').ifEmpty { source.name } }
+
+    // ---------------------------------------------------------------------------------------
+    // Archives inside archives
+    // ---------------------------------------------------------------------------------------
+
+    /** A node, the archive it is in, and where that archive sits in the one on disk. */
+    private class Located(val source: Source, val tree: ArchiveTree, val node: Node, val prefix: String)
+
+    /** A file of an archive that is an archive itself. */
+    private fun isArchive(node: Node): Boolean = !node.isDir && FileTypes.isBrowsableArchive(node.name)
+
+    /**
+     * Finds [innerPath] in the archive at [archivePath], going through the archives on the way:
+     * in `bundle.apks`, `base.apk/res/icon.png` is `res/icon.png` of the bundle's `base.apk`.
+     * With [enter], a path that names an archive gives that archive's root, to list it; without,
+     * its entry in the archive around it, to stat or read it. Null when nothing has the path.
+     */
+    private fun locate(archivePath: String, innerPath: String, enter: Boolean): Located? {
+        var source = fileSource(requireArchiveFile(archivePath))
+        var rest = innerPath
+        var prefix = ""
+        repeat(MAX_NESTING) {
+            val tree = treeFor(source)
+            val node = tree.byPath[rest]
+            if (node != null && !(enter && isArchive(node))) return Located(source, tree, node, prefix)
+            // A file has no entries under its name in its own archive (see TreeBuilder), so the
+            // first file on the path is where an inner archive starts, or the path leads nowhere.
+            val inner = node ?: archiveOnPath(tree, rest) ?: return null
+            source = nestedSource(source, inner)
+            prefix += inner.innerPath + "/"
+            rest = rest.substring(inner.innerPath.length).trimStart('/')
+        }
+        throw IOException("Too many archives inside one another: ${File(archivePath).name}")
+    }
+
+    /** The archive entry of [tree] that [path] goes through, if it does. */
+    private fun archiveOnPath(tree: ArchiveTree, path: String): Node? {
+        var slash = path.indexOf('/')
+        while (slash >= 0) {
+            val node = tree.byPath[path.substring(0, slash)] ?: return null
+            if (!node.isDir) return node.takeIf(::isArchive)
+            slash = path.indexOf('/', slash + 1)
+        }
+        return null
+    }
+
+    private data class NestedKey(val outer: CacheKey, val innerPath: String, val index: Int)
+
+    private class NestedSlot {
+        var source: Source? = null
+    }
+
+    /** Most recently used last. */
+    private val nested = LinkedHashMap<NestedKey, NestedSlot>(16, 0.75f, true)
+
+    /** The archive that is entry [node] of the archive at [outer]. */
+    private fun nestedSource(outer: Source, node: Node): Source {
+        val key = NestedKey(outer.key, node.innerPath, node.index)
+        val slot = synchronized(nested) { nested.getOrPut(key) { NestedSlot() } }
+        // One at a time per archive: a second pane asking for the same one waits for the copy
+        // rather than making its own.
+        val source = synchronized(slot) {
+            // The system may clear the cache at any time.
+            slot.source?.takeIf { !it.staged || it.file.isFile }
+                ?: openNested(outer, node).also { slot.source = it }
+        }
+        trimNested(keep = slot)
+        return source
+    }
+
+    private fun openNested(outer: Source, node: Node): Source {
+        // Fails here for a name no reader takes, before anything is copied.
+        val format = formatOf(node.name)
+        if (format == ArchiveFormat.ZIP && formatOf(outer.name) == ArchiveFormat.ZIP) {
+            val offset = openZip(outer).use { it.storedOffset(node.index) }
+            if (offset >= 0L) {
+                return Source(outer.file, node.name, node.mtime, offset, node.size)
+            }
+        }
+        return Source(stageNested(outer, node), node.name, node.mtime, staged = true)
+    }
+
+    /** Copies entry [node] out: the readers other than zip's take a file, from its start. */
+    private fun stageNested(outer: Source, node: Node): File {
+        val dir = nestedDir()
+        if (node.size > 0L && node.size > dir.usableSpace - STAGE_SPACE_FLOOR) {
+            throw IOException("Not enough free space to open ${node.name}")
+        }
+        val staged = File.createTempFile("nested-", stageSuffix(node.name), dir)
+        staged.deleteOnExit()
+        try {
+            openNode(outer, node).use { input -> staged.outputStream().use { input.copyTo(it) } }
+        } catch (e: Exception) {
+            staged.delete()
+            throw e
+        }
+        return staged
+    }
+
+    /**
+     * Where copies go. Those a previous run left behind are removed the first time: Android
+     * ends a process without running its exit hooks.
+     */
+    private fun nestedDir(): File {
+        val dir = File(System.getProperty("java.io.tmpdir") ?: ".", NESTED_DIR)
+        if (nestedDirSwept.compareAndSet(false, true)) dir.listFiles()?.forEach { it.delete() }
+        if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Cannot create ${dir.name}")
+        return dir
+    }
+
+    /** Forgets the archives used longest ago, and deletes their copies. */
+    private fun trimNested(keep: NestedSlot) {
+        val dropped = ArrayList<Source>()
+        synchronized(nested) {
+            var staged = nested.values.count { it.source?.staged == true }
+            val eldestFirst = nested.entries.iterator()
+            while (eldestFirst.hasNext() && (nested.size > MAX_NESTED || staged > MAX_STAGED)) {
+                val slot = eldestFirst.next().value
+                if (slot === keep) continue
+                val source = slot.source
+                val isStaged = source?.staged == true
+                if (nested.size <= MAX_NESTED && !isStaged) continue
+                eldestFirst.remove()
+                if (isStaged) staged--
+                if (source != null) dropped += source
+            }
+        }
+        for (source in dropped) {
+            if (!source.staged) continue
+            source.file.delete()
+            synchronized(cache) { cache.remove(source.key) }
+        }
+    }
 
     // ---------------------------------------------------------------------------------------
     // Helpers
@@ -536,8 +713,8 @@ class ArchiveFileSystem(
 
     private fun readOnly(): IOException = IOException("Archives are read-only")
 
-    private fun Exception.asCannotOpen(archiveFile: File): IOException =
-        this as? IOException ?: IOException("Cannot open archive ${archiveFile.name}", this)
+    private fun Exception.asCannotOpen(source: Source): IOException =
+        this as? IOException ?: IOException("Cannot open archive ${source.name}", this)
 
     private fun closeQuietly(closeable: Closeable) {
         try {
@@ -563,6 +740,21 @@ class ArchiveFileSystem(
 
     private companion object {
         const val MAX_CACHED_ARCHIVES = 8
+
+        /** Archives inside one another that a path may go through. */
+        const val MAX_NESTING = 8
+
+        /** Inner archives remembered, and how many of them may be copies in the cache. */
+        const val MAX_NESTED = 16
+        const val MAX_STAGED = 2
+
+        const val NESTED_DIR = "xfiles-nested"
+
+        /** One sweep per process, however many file systems it makes. */
+        val nestedDirSwept = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        /** Free space a copy must leave. */
+        const val STAGE_SPACE_FLOOR = 128L * 1024 * 1024
 
         val ZIP_EXTENSIONS = setOf("zip", "zipx", "jar", "apk", "aab")
 

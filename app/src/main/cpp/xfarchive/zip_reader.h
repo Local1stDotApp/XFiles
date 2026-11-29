@@ -40,12 +40,23 @@ typedef struct xf_zip_stream xf_zip_stream;
 
 /* Returns NULL and fills err on failure. */
 xf_zip *xf_zip_open(const char *path, char *err);
+/*
+ * Opens the archive that occupies length bytes of the file from offset: a zip stored, not
+ * compressed, inside another one. A negative length runs to the end of the file.
+ */
+xf_zip *xf_zip_open_at(const char *path, uint64_t offset, int64_t length, char *err);
 /* Drops the caller's reference; the archive is freed once its last stream closes too. */
 void xf_zip_close(xf_zip *z);
 
 uint32_t xf_zip_count(const xf_zip *z);
 const xf_zip_entry *xf_zip_entry_at(const xf_zip *z, uint32_t index);
 const char *xf_zip_name(const xf_zip *z, const xf_zip_entry *e);
+
+/*
+ * Where entry index's bytes start in the file, for xf_zip_open_at. Only for an entry stored as it
+ * is, neither compressed nor encrypted; returns -1 and fills err for any other, or on failure.
+ */
+int64_t xf_zip_stored_offset(const xf_zip *z, uint32_t index, char *err);
 
 /* Opens entry index for reading. Returns NULL and fills err on failure. */
 xf_zip_stream *xf_zip_stream_open(xf_zip *z, uint32_t index, char *err);

@@ -42,6 +42,34 @@ JNIEXPORT jlong XF_JNI(zipOpen)(JNIEnv *env, jclass clazz, jbyteArray path) {
     return (jlong)(intptr_t)z;
 }
 
+/* Opens the zip in length bytes of the file from offset; a negative length runs to its end. */
+JNIEXPORT jlong XF_JNI(zipOpenAt)(JNIEnv *env, jclass clazz, jbyteArray path, jlong offset,
+                                  jlong length) {
+    char err[XF_ZIP_ERRLEN] = "";
+    char *p;
+    xf_zip *z;
+    (void)clazz;
+    if (offset < 0) {
+        xf_throw_io(env, "Invalid archive offset");
+        return 0;
+    }
+    p = xf_dup_bytes(env, path);
+    if (p == NULL) return 0;
+    z = xf_zip_open_at(p, (uint64_t)offset, (int64_t)length, err);
+    free(p);
+    if (z == NULL) xf_throw_io(env, err);
+    return (jlong)(intptr_t)z;
+}
+
+/* File offset of a stored entry's bytes, or -1 for an entry that is compressed or encrypted. */
+JNIEXPORT jlong XF_JNI(zipStoredOffset)(JNIEnv *env, jclass clazz, jlong handle, jint index) {
+    char err[XF_ZIP_ERRLEN] = "";
+    (void)env;
+    (void)clazz;
+    if (index < 0) return -1;
+    return (jlong)xf_zip_stored_offset((const xf_zip *)(intptr_t)handle, (uint32_t)index, err);
+}
+
 /*
  * Every entry at once, little-endian: a u32 count, then per entry u64 size, u64 compressed size,
  * i64 extra-field mtime (ms, or Long.MIN_VALUE), u32 DOS time, u32 CRC, u32 external attributes,

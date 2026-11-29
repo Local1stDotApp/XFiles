@@ -8,7 +8,8 @@ import androidx.compose.runtime.Immutable
  *
  * Identity is [id]: a URI-like string `scheme://path`, e.g.
  *  - `file:///storage/emulated/0/DCIM`
- *  - `zip:///storage/emulated/0/a.zip!/inner/dir`   (archive file path + `!/` + inner path)
+ *  - `zip:///storage/emulated/0/a.zip!/inner/dir`   (archive file path + `!/` + inner path;
+ *    an archive inside is one more folder on that path: `a.zip!/b.zip/inner/dir`)
  *  - `apps://`                                       (app manager root)
  *  - `apps://com.example.app`                        (one installed app)
  *  - `saf://{locationId}`                            (a granted document tree)

@@ -56,7 +56,8 @@ enum {
 
 struct xf_zip {
     int fd;
-    uint64_t size;
+    uint64_t base; /* where the archive starts in the file: 0, or a stored entry's data offset */
+    uint64_t size; /* the archive's own length; every offset below is from base */
     int64_t delta; /* added to recorded offsets when bytes were prepended to the archive */
     uint32_t count;
     xf_zip_entry *entries;
@@ -136,6 +137,11 @@ static int read_at(int fd, void *buf, size_t len, uint64_t off) {
         off += (uint64_t)n;
     }
     return 0;
+}
+
+/* read_at within the archive: off counts from where the archive starts in its file. */
+static int read_zip(const xf_zip *z, void *buf, size_t len, uint64_t off) {
+    return read_at(z->fd, buf, len, z->base + off);
 }
 
 static void set_read_error(char *err) {
@@ -316,7 +322,7 @@ static int parse(xf_zip *z, char *err) {
         set_error(err, "Out of memory");
         return -1;
     }
-    if (read_at(z->fd, tail, (size_t)tail_len, tail_start) != 0) {
+    if (read_zip(z, tail, (size_t)tail_len, tail_start) != 0) {
         set_read_error(err);
         goto done;
     }
@@ -347,16 +353,16 @@ static int parse(xf_zip *z, char *err) {
     /* Zip64: a locator right before the end record points at the Zip64 end record. */
     if (eocd_pos >= LOCATOR_SIZE + EOCD64_SIZE) {
         uint8_t loc[LOCATOR_SIZE], rec[EOCD64_SIZE];
-        if (read_at(z->fd, loc, sizeof loc, eocd_pos - LOCATOR_SIZE) == 0 &&
+        if (read_zip(z, loc, sizeof loc, eocd_pos - LOCATOR_SIZE) == 0 &&
             le32(loc) == SIG_EOCD64_LOCATOR) {
             uint64_t recorded = le64(loc + 8);
             uint64_t at = recorded;
-            int ok = at <= z->size - EOCD64_SIZE && read_at(z->fd, rec, sizeof rec, at) == 0 &&
+            int ok = at <= z->size - EOCD64_SIZE && read_zip(z, rec, sizeof rec, at) == 0 &&
                      le32(rec) == SIG_EOCD64;
             if (!ok) {
                 /* Prepended data shifts it; it normally sits right before the locator. */
                 at = eocd_pos - LOCATOR_SIZE - EOCD64_SIZE;
-                ok = read_at(z->fd, rec, sizeof rec, at) == 0 && le32(rec) == SIG_EOCD64;
+                ok = read_zip(z, rec, sizeof rec, at) == 0 && le32(rec) == SIG_EOCD64;
             }
             if (ok) {
                 cd_size = le64(rec + 40);
@@ -375,7 +381,7 @@ static int parse(xf_zip *z, char *err) {
     z->delta = (int64_t)cd_start - (int64_t)cd_off;
     if (z->delta != 0 && cd_size > 0) {
         uint8_t sig[4];
-        if (cd_off + 4 <= z->size && read_at(z->fd, sig, 4, cd_off) == 0 &&
+        if (cd_off + 4 <= z->size && read_zip(z, sig, 4, cd_off) == 0 &&
             le32(sig) == SIG_CENTRAL) {
             /* The recorded offset is right after all; something follows the directory. */
             cd_start = cd_off;
@@ -391,7 +397,7 @@ static int parse(xf_zip *z, char *err) {
         set_error(err, "Out of memory");
         goto done;
     }
-    if (cd_size > 0 && read_at(z->fd, cd, (size_t)cd_size, cd_start) != 0) {
+    if (cd_size > 0 && read_zip(z, cd, (size_t)cd_size, cd_start) != 0) {
         set_read_error(err);
         goto done;
     }
@@ -403,9 +409,10 @@ done:
     return ret;
 }
 
-xf_zip *xf_zip_open(const char *path, char *err) {
+xf_zip *xf_zip_open_at(const char *path, uint64_t offset, int64_t length, char *err) {
     struct stat st;
     xf_zip *z;
+    uint64_t file_size;
     int fd = open(path, O_RDONLY | O_CLOEXEC);
     if (fd < 0) {
         set_error(err, "%s", strerror(errno));
@@ -416,6 +423,12 @@ xf_zip *xf_zip_open(const char *path, char *err) {
         close(fd);
         return NULL;
     }
+    file_size = (uint64_t)st.st_size;
+    if (offset > file_size || (length >= 0 && (uint64_t)length > file_size - offset)) {
+        set_error(err, "The archive ends before the file does");
+        close(fd);
+        return NULL;
+    }
     z = calloc(1, sizeof *z);
     if (z == NULL) {
         set_error(err, "Out of memory");
@@ -423,7 +436,8 @@ xf_zip *xf_zip_open(const char *path, char *err) {
         return NULL;
     }
     z->fd = fd;
-    z->size = (uint64_t)st.st_size;
+    z->base = offset;
+    z->size = length >= 0 ? (uint64_t)length : file_size - offset;
     z->refs = 1;
     if (parse(z, err) != 0) {
         close(fd);
@@ -431,6 +445,10 @@ xf_zip *xf_zip_open(const char *path, char *err) {
         return NULL;
     }
     return z;
+}
+
+xf_zip *xf_zip_open(const char *path, char *err) {
+    return xf_zip_open_at(path, 0, -1, err);
 }
 
 static void release(xf_zip *z) {
@@ -468,7 +486,7 @@ static ssize_t fill(xf_zip_stream *s, char *err) {
     if (s->in_cur < s->in_end) return (ssize_t)(s->in_end - s->in_cur);
     if (s->in_left == 0) return 0;
     n = s->in_left < INPUT_BUFFER ? (size_t)s->in_left : INPUT_BUFFER;
-    if (read_at(s->z->fd, s->inbuf, n, s->in_off) != 0) {
+    if (read_zip(s->z, s->inbuf, n, s->in_off) != 0) {
         set_read_error(err);
         return -1;
     }
@@ -514,7 +532,7 @@ static ssize_t decode(xf_zip_stream *s, uint8_t *out, size_t len, char *err) {
             s->decoder_ended = 1;
             return 0;
         }
-        if (read_at(s->z->fd, out, n, s->in_off) != 0) {
+        if (read_zip(s->z, out, n, s->in_off) != 0) {
             set_read_error(err);
             return -1;
         }
@@ -849,10 +867,42 @@ static int init_decoder(xf_zip_stream *s, char *err) {
     return -1;
 }
 
+/* Where the entry's data starts in the archive, checked to lie inside it with all its bytes. */
+static int data_offset(const xf_zip *z, const xf_zip_entry *e, uint64_t *data, char *err) {
+    uint8_t lh[LOCAL_SIZE];
+    /* The local header's name and extra field can differ in length from the central copy. */
+    uint64_t at = e->local_offset + (uint64_t)z->delta;
+    if (z->size < LOCAL_SIZE || at > z->size - LOCAL_SIZE || read_zip(z, lh, sizeof lh, at) != 0 ||
+        le32(lh) != SIG_LOCAL) {
+        set_error(err, "%s: invalid local header", xf_zip_name(z, e));
+        return -1;
+    }
+    *data = at + LOCAL_SIZE + le16(lh + 26) + le16(lh + 28);
+    if (*data > z->size || e->csize > z->size - *data) {
+        set_error(err, "%s is truncated", xf_zip_name(z, e));
+        return -1;
+    }
+    return 0;
+}
+
+int64_t xf_zip_stored_offset(const xf_zip *z, uint32_t index, char *err) {
+    const xf_zip_entry *e = xf_zip_entry_at(z, index);
+    uint64_t data;
+    if (e == NULL) {
+        set_error(err, "No such zip entry");
+        return -1;
+    }
+    if (e->method != METHOD_STORED || (e->flags & FLAG_ENCRYPTED) || e->csize != e->usize) {
+        set_error(err, "%s is not stored as it is", xf_zip_name(z, e));
+        return -1;
+    }
+    if (data_offset(z, e, &data, err) != 0) return -1;
+    return (int64_t)(z->base + data);
+}
+
 xf_zip_stream *xf_zip_stream_open(xf_zip *z, uint32_t index, char *err) {
     const xf_zip_entry *e = xf_zip_entry_at(z, index);
-    uint8_t lh[LOCAL_SIZE];
-    uint64_t at, data;
+    uint64_t data;
     xf_zip_stream *s;
 
     if (e == NULL) {
@@ -863,18 +913,7 @@ xf_zip_stream *xf_zip_stream_open(xf_zip *z, uint32_t index, char *err) {
         set_error(err, "%s is password-protected", xf_zip_name(z, e));
         return NULL;
     }
-    /* The local header's name and extra field can differ in length from the central copy. */
-    at = e->local_offset + (uint64_t)z->delta;
-    if (at > z->size - LOCAL_SIZE || read_at(z->fd, lh, sizeof lh, at) != 0 ||
-        le32(lh) != SIG_LOCAL) {
-        set_error(err, "%s: invalid local header", xf_zip_name(z, e));
-        return NULL;
-    }
-    data = at + LOCAL_SIZE + le16(lh + 26) + le16(lh + 28);
-    if (data > z->size || e->csize > z->size - data) {
-        set_error(err, "%s is truncated", xf_zip_name(z, e));
-        return NULL;
-    }
+    if (data_offset(z, e, &data, err) != 0) return NULL;
     s = calloc(1, sizeof *s);
     if (s == NULL) {
         set_error(err, "Out of memory");
