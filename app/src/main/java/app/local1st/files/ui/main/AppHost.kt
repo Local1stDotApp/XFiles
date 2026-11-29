@@ -42,7 +42,6 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import app.local1st.files.di.Graph
 import app.local1st.files.ui.appinfo.AppInfoScreen
-import app.local1st.files.ui.dialogs.DestinationPickerScreen
 import app.local1st.files.ui.dialogs.MainDialogs
 import app.local1st.files.ui.dialogs.OpsHost
 import app.local1st.files.ui.motion.AppScreenSurface
@@ -224,12 +223,6 @@ private fun AppScreenBody(vm: MainViewModel, entry: AppScreenEntry) {
         is AppScreen.Viewer -> ViewerScreen(
             vm = vm,
             request = screen.request,
-            onBack = { vm.navigateBack(entry.id) },
-        )
-
-        is AppScreen.DestinationPicker -> DestinationPickerScreen(
-            vm = vm,
-            transfer = screen.transfer,
             onBack = { vm.navigateBack(entry.id) },
         )
     }

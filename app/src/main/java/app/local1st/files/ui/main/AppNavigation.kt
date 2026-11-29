@@ -12,7 +12,6 @@ sealed interface AppScreen {
     data object Settings : AppScreen
     data class AppInfo(val packageName: String) : AppScreen
     data class Viewer(val request: ViewerRequest) : AppScreen
-    data class DestinationPicker(val transfer: PendingTransfer) : AppScreen
 }
 
 /** Stable identity lets Compose retain saveable UI state for screens below the current one. */
@@ -20,7 +19,7 @@ class AppScreenEntry internal constructor(
     val id: Long,
     val screen: AppScreen,
 ) {
-    // Viewer and picker payloads may contain long entry lists. Navigation identity is the cheap,
+    // Viewer payloads may contain long entry lists. Navigation identity is the cheap,
     // stable id rather than recursively hashing those payloads whenever the host resolves state.
     override fun equals(other: Any?): Boolean = other is AppScreenEntry && id == other.id
     override fun hashCode(): Int = id.hashCode()

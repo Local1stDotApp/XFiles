@@ -22,8 +22,6 @@
     <string name="select">تحديد</string>
     <string name="deselect">إلغاء التحديد</string>
     <string name="clear">مسح</string>
-    <string name="copy_to">نسخ إلى…</string>
-    <string name="move_to">الانتقال إلى…</string>
     <string name="switch_pane">تبديل الجزء</string>
     <string name="zip">ضغط إلى ZIP</string>
     <string name="compress">ضغط</string>
@@ -187,7 +185,6 @@
     <string name="skip">تخطي</string>
     <string name="keep_both">احتفظ بكليهما</string>
     <string name="overwrite">الكتابة فوق</string>
-    <string name="cannot_open_folder">لا يمكن فتح المجلد</string>
     <string name="compress_to">ضغط إلى</string>
     <string name="copy_to_title">نسخ إلى</string>
     <string name="move_to_title">نقل إلى</string>
@@ -201,9 +198,6 @@
         <item quantity="other">%1$d عنصر</item>
     </plurals>
     <string name="this_device">هذا الجهاز</string>
-    <string name="no_subfolders">لا توجد مجلدات فرعية هنا</string>
-    <string name="move_here">نقل إلى هنا</string>
-    <string name="copy_here">نسخ إلى هنا</string>
     <string name="cannot_create_folder">لا يمكن إنشاء مجلد</string>
     <string name="cannot_create_file">لا يمكن إنشاء ملف</string>
     <string name="cancel_operation">إلغاء</string>

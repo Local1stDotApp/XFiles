@@ -124,10 +124,6 @@ class MainViewModel : ViewModel() {
         navigation.navigate(AppScreen.Viewer(request), replaceTop = replacingViewer)
     }
 
-    private fun showDestinationPicker(transfer: PendingTransfer) {
-        navigation.navigate(AppScreen.DestinationPicker(transfer))
-    }
-
     val snackbar = MutableSharedFlow<String>(extraBufferCapacity = 8)
 
     val activeCtrl: PaneController get() = panes[activePane.value]
@@ -886,45 +882,16 @@ class MainViewModel : ViewModel() {
         activeCtrl.clearSelection()
     }
 
-    /** Secondary one-item workflow: choose a destination instead of using the other pane. */
-    fun chooseTransferDestination(
-        move: Boolean,
-        sources: List<XEntry> = activeCtrl.selectionEntries(),
-    ) {
-        if (sources.isEmpty()) return
-        if (move && !sources.all(::canMoveSource)) {
-            val blocked = sources.first { !canMoveSource(it) }
-            snackbar.tryEmit(text(R.string.cannot_write, blocked.name))
-            return
-        }
-        showDestinationPicker(
-            PendingTransfer(
-                sources = sources,
-                move = move,
-                startDirId = inactiveCtrl.state.value.focusedDirId,
-            ),
-        )
-    }
-
-    /** Called by the picker once the user confirms a destination folder. */
-    fun confirmTransfer(destDir: XEntry) {
-        val current = screenBackStack.last()
-        val transfer = (current.screen as? AppScreen.DestinationPicker)?.transfer ?: return
-        navigateBack(current.id)
-        val validDest = validDestinationOrNotify(destDir) ?: return
-        Graph.opEngine.submit(FileOp.Copy(transfer.sources, validDest, transfer.move))
-        activeCtrl.clearSelection()
-    }
-
-    fun requestDelete(
-        entries: List<XEntry> = activeCtrl.selectionEntries(),
-        permanent: Boolean = false,
-    ) {
+    /**
+     * The one delete: to the recycle bin where the volume has one, permanent elsewhere.
+     * Permanent removal of binned items is Empty recycle bin's job.
+     */
+    fun requestDelete(entries: List<XEntry> = activeCtrl.selectionEntries()) {
         if (entries.isEmpty()) return
         // disposition walks StorageManager when the mount cache is stale.
         viewModelScope.launch {
             val plan = try {
-                withContext(Dispatchers.IO) { Graph.trash.planDelete(entries, permanent) }
+                withContext(Dispatchers.IO) { Graph.trash.planDelete(entries, permanent = false) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
@@ -934,7 +901,6 @@ class MainViewModel : ViewModel() {
             dialog.value = DialogRequest.ConfirmDelete(
                 entries,
                 plan.mode,
-                explicitPermanent = permanent,
                 trashableIds = plan.trashableIds,
             )
         }
@@ -943,7 +909,6 @@ class MainViewModel : ViewModel() {
     fun performDelete(
         entries: List<XEntry>,
         mode: DeleteDisposition,
-        explicitPermanent: Boolean = false,
         trashableIds: Set<String> = emptySet(),
     ) {
         dialog.value = null
@@ -955,9 +920,8 @@ class MainViewModel : ViewModel() {
                     Graph.opEngine.submit(
                         FileOp.Delete(
                             entries,
-                            permanent = explicitPermanent,
-                            mustTrash = !explicitPermanent && mode == DeleteDisposition.TRASH,
-                            trashableIds = if (explicitPermanent) emptySet() else trashableIds,
+                            mustTrash = mode == DeleteDisposition.TRASH,
+                            trashableIds = trashableIds,
                         ),
                     )
                 }
@@ -1277,10 +1241,3 @@ internal fun recoverableLocalPath(entry: XEntry): String? {
 }
 
 private fun currentVolumeRoots(): List<String> = Graph.mountedVolumePaths()
-
-/** A copy or move whose non-pane destination is being chosen. */
-data class PendingTransfer(
-    val sources: List<XEntry>,
-    val move: Boolean,
-    val startDirId: String?,
-)

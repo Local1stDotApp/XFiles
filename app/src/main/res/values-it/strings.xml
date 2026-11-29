@@ -22,8 +22,6 @@
     <string name="select">Seleziona</string>
     <string name="deselect">Deseleziona</string>
     <string name="clear">Cancella</string>
-    <string name="copy_to">Copia in...</string>
-    <string name="move_to">Sposta in…</string>
     <string name="switch_pane">Cambia riquadro</string>
     <string name="zip">Crea ZIP</string>
     <string name="compress">Comprimi</string>
@@ -187,7 +185,6 @@ Monta prima quella posizione come cartella in un’altra app — RCX (rclone), N
     <string name="skip">Salta</string>
     <string name="keep_both">Mantieni entrambi</string>
     <string name="overwrite">Sovrascrivi</string>
-    <string name="cannot_open_folder">Impossibile aprire la cartella</string>
     <string name="compress_to">Comprimi in</string>
     <string name="copy_to_title">Copia in</string>
     <string name="move_to_title">Sposta in</string>
@@ -197,9 +194,6 @@ Monta prima quella posizione come cartella in un’altra app — RCX (rclone), N
         <item quantity="other">%1$d elementi</item>
     </plurals>
     <string name="this_device">Questo dispositivo</string>
-    <string name="no_subfolders">Nessuna sottocartella qui</string>
-    <string name="move_here">Sposta qui</string>
-    <string name="copy_here">Copia qui</string>
     <string name="cannot_create_folder">Impossibile creare la cartella</string>
     <string name="cannot_create_file">Impossibile creare il file</string>
     <string name="cancel_operation">Annulla</string>

@@ -22,8 +22,6 @@
     <string name="select">Zaznacz</string>
     <string name="deselect">Odznacz</string>
     <string name="clear">Wyczyść</string>
-    <string name="copy_to">Kopiuj do…</string>
-    <string name="move_to">Przenieś do…</string>
     <string name="switch_pane">Przełącz panel</string>
     <string name="zip">Utwórz ZIP</string>
     <string name="compress">Kompresuj</string>
@@ -187,7 +185,6 @@ Najpierw zamontuj tę lokalizację w innej aplikacji jako folder — RCX (rclone
     <string name="skip">Pomiń</string>
     <string name="keep_both">Zachowaj oba</string>
     <string name="overwrite">Zastąp</string>
-    <string name="cannot_open_folder">Nie można otworzyć folderu</string>
     <string name="compress_to">Kompresuj do</string>
     <string name="copy_to_title">Kopiuj do</string>
     <string name="move_to_title">Przenieś do</string>
@@ -199,9 +196,6 @@ Najpierw zamontuj tę lokalizację w innej aplikacji jako folder — RCX (rclone
         <item quantity="other">%1$d elementu</item>
     </plurals>
     <string name="this_device">To urządzenie</string>
-    <string name="no_subfolders">Brak podfolderów</string>
-    <string name="move_here">Przenieś tutaj</string>
-    <string name="copy_here">Kopiuj tutaj</string>
     <string name="cannot_create_folder">Nie można utworzyć folderu</string>
     <string name="cannot_create_file">Nie można utworzyć pliku</string>
     <string name="cancel_operation">Anuluj</string>

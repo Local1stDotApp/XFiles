@@ -22,8 +22,6 @@
     <string name="select">Selecionar</string>
     <string name="deselect">Desmarcar</string>
     <string name="clear">Limpar</string>
-    <string name="copy_to">Copiar para…</string>
-    <string name="move_to">Mude para…</string>
     <string name="switch_pane">Alternar painel</string>
     <string name="zip">Criar ZIP</string>
     <string name="compress">Comprimir</string>
@@ -187,7 +185,6 @@ Monte esse local como pasta em outro app primeiro — RCX (rclone), Nextcloud ou
     <string name="skip">Ignorar</string>
     <string name="keep_both">Manter ambos</string>
     <string name="overwrite">Substituir</string>
-    <string name="cannot_open_folder">Não é possível abrir a pasta</string>
     <string name="compress_to">Compactar em</string>
     <string name="copy_to_title">Copiar para</string>
     <string name="move_to_title">Mover para</string>
@@ -197,9 +194,6 @@ Monte esse local como pasta em outro app primeiro — RCX (rclone), Nextcloud ou
         <item quantity="other">%1$d itens</item>
     </plurals>
     <string name="this_device">Este dispositivo</string>
-    <string name="no_subfolders">Não há subpastas aqui</string>
-    <string name="move_here">Mover para cá</string>
-    <string name="copy_here">Copiar para cá</string>
     <string name="cannot_create_folder">Não é possível criar pasta</string>
     <string name="cannot_create_file">Não é possível criar o arquivo</string>
     <string name="cancel_operation">Cancelar</string>

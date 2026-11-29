@@ -22,8 +22,6 @@
     <string name="select">Seç</string>
     <string name="deselect">Seçimi kaldır</string>
     <string name="clear">Temizle</string>
-    <string name="copy_to">Şuraya kopyala:</string>
-    <string name="move_to">Şuraya taşın:</string>
     <string name="switch_pane">Bölmeyi değiştir</string>
     <string name="zip">ZIP oluştur</string>
     <string name="compress">Sıkıştır</string>
@@ -187,7 +185,6 @@
     <string name="skip">Atla</string>
     <string name="keep_both">İkisini de sakla</string>
     <string name="overwrite">Üzerine yaz</string>
-    <string name="cannot_open_folder">Klasör açılamıyor</string>
     <string name="compress_to">Şuraya sıkıştır</string>
     <string name="copy_to_title">Kopyala</string>
     <string name="move_to_title">Şuraya taşı</string>
@@ -197,9 +194,6 @@
         <item quantity="other">%1$d öğe</item>
     </plurals>
     <string name="this_device">Bu cihaz</string>
-    <string name="no_subfolders">Burada alt klasör yok</string>
-    <string name="move_here">Buraya taşı</string>
-    <string name="copy_here">Buraya kopyala</string>
     <string name="cannot_create_folder">Klasör oluşturulamıyor</string>
     <string name="cannot_create_file">Dosya oluşturulamıyor</string>
     <string name="cancel_operation">İptal</string>

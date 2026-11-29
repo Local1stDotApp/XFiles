@@ -22,8 +22,6 @@
     <string name="select">Pilih</string>
     <string name="deselect">Batalkan pilihan</string>
     <string name="clear">Bersihkan</string>
-    <string name="copy_to">Salin ke…</string>
-    <string name="move_to">Pindah ke…</string>
     <string name="switch_pane">Ganti panel</string>
     <string name="zip">Buat ZIP</string>
     <string name="compress">Kompres</string>
@@ -187,7 +185,6 @@ Pasang dulu lokasi itu sebagai folder di aplikasi lain — RCX (rclone), Nextclo
     <string name="skip">Lewati</string>
     <string name="keep_both">Pertahankan keduanya</string>
     <string name="overwrite">Timpa</string>
-    <string name="cannot_open_folder">Tidak dapat membuka folder</string>
     <string name="compress_to">Kompres ke</string>
     <string name="copy_to_title">Salin ke</string>
     <string name="move_to_title">Pindah ke</string>
@@ -197,9 +194,6 @@ Pasang dulu lokasi itu sebagai folder di aplikasi lain — RCX (rclone), Nextclo
         <item quantity="other">%1$d item</item>
     </plurals>
     <string name="this_device">Perangkat ini</string>
-    <string name="no_subfolders">Tidak ada sub-folder di sini</string>
-    <string name="move_here">Pindah ke sini</string>
-    <string name="copy_here">Salin di sini</string>
     <string name="cannot_create_folder">Tidak dapat membuat folder</string>
     <string name="cannot_create_file">Tidak dapat membuat file</string>
     <string name="cancel_operation">Batalkan</string>

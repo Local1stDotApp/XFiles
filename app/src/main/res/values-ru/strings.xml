@@ -22,8 +22,6 @@
     <string name="select">Выбрать</string>
     <string name="deselect">Отменить выбор</string>
     <string name="clear">Очистить</string>
-    <string name="copy_to">Скопировать в…</string>
-    <string name="move_to">Переехать в…</string>
     <string name="switch_pane">Переключить панель</string>
     <string name="zip">Создать ZIP</string>
     <string name="compress">Сжать</string>
@@ -187,7 +185,6 @@
     <string name="skip">Пропустить</string>
     <string name="keep_both">Сохранить оба</string>
     <string name="overwrite">Перезаписать</string>
-    <string name="cannot_open_folder">Не могу открыть папку</string>
     <string name="compress_to">Сжать в</string>
     <string name="copy_to_title">Копировать в</string>
     <string name="move_to_title">Переместить в</string>
@@ -199,9 +196,6 @@
         <item quantity="other">%1$d элемента</item>
     </plurals>
     <string name="this_device">Это устройство</string>
-    <string name="no_subfolders">Здесь нет подпапок</string>
-    <string name="move_here">Переместить сюда</string>
-    <string name="copy_here">Копировать сюда</string>
     <string name="cannot_create_folder">Не могу создать папку</string>
     <string name="cannot_create_file">Не удалось создать файл</string>
     <string name="cancel_operation">Отмена</string>

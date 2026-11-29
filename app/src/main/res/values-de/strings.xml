@@ -22,8 +22,6 @@
     <string name="select">Auswählen</string>
     <string name="deselect">Abwählen</string>
     <string name="clear">Leeren</string>
-    <string name="copy_to">Kopieren nach…</string>
-    <string name="move_to">Verschieben nach…</string>
     <string name="switch_pane">Bereich wechseln</string>
     <string name="zip">ZIP erstellen</string>
     <string name="compress">Komprimieren</string>
@@ -187,7 +185,6 @@ Hängen Sie den Ort zuerst in einer anderen App als Ordner ein — RCX (rclone),
     <string name="skip">Überspringen</string>
     <string name="keep_both">Beide behalten</string>
     <string name="overwrite">Überschreiben</string>
-    <string name="cannot_open_folder">Ordner kann nicht geöffnet werden</string>
     <string name="compress_to">Komprimieren nach</string>
     <string name="copy_to_title">Kopieren nach</string>
     <string name="move_to_title">Verschieben nach</string>
@@ -197,9 +194,6 @@ Hängen Sie den Ort zuerst in einer anderen App als Ordner ein — RCX (rclone),
         <item quantity="other">%1$d Elemente</item>
     </plurals>
     <string name="this_device">Dieses Gerät</string>
-    <string name="no_subfolders">Hier gibt es keine Unterordner</string>
-    <string name="move_here">Hierher verschieben</string>
-    <string name="copy_here">Hier kopieren</string>
     <string name="cannot_create_folder">Ordner kann nicht erstellt werden</string>
     <string name="cannot_create_file">Datei kann nicht erstellt werden</string>
     <string name="cancel_operation">Abbrechen</string>

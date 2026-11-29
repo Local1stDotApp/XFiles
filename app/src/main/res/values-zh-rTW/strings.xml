@@ -22,8 +22,6 @@
     <string name="select">選取</string>
     <string name="deselect">取消選取</string>
     <string name="clear">清除</string>
-    <string name="copy_to">複製到…</string>
-    <string name="move_to">移動到…</string>
     <string name="switch_pane">切換窗格</string>
     <string name="zip">壓縮成 ZIP</string>
     <string name="compress">壓縮</string>
@@ -187,7 +185,6 @@
     <string name="skip">略過</string>
     <string name="keep_both">兩者皆保留</string>
     <string name="overwrite">覆寫</string>
-    <string name="cannot_open_folder">無法開啟資料夾</string>
     <string name="compress_to">壓縮到</string>
     <string name="copy_to_title">複製到</string>
     <string name="move_to_title">移動到</string>
@@ -197,9 +194,6 @@
         <item quantity="other">%1$d 個項目</item>
     </plurals>
     <string name="this_device">這台裝置</string>
-    <string name="no_subfolders">這裡沒有子資料夾</string>
-    <string name="move_here">移動到這裡</string>
-    <string name="copy_here">複製到這裡</string>
     <string name="cannot_create_folder">無法建立資料夾</string>
     <string name="cannot_create_file">無法建立檔案</string>
     <string name="cancel_operation">取消</string>

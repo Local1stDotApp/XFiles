@@ -8,8 +8,6 @@ sealed interface DialogRequest {
     data class ConfirmDelete(
         val entries: List<XEntry>,
         val mode: DeleteDisposition,
-        /** True only when the user chose Delete permanently, not when the bin was unavailable. */
-        val explicitPermanent: Boolean = false,
         /** Ids [DeleteDisposition] saw as trashable. A later mount must not unlink these. */
         val trashableIds: Set<String> = emptySet(),
     ) : DialogRequest

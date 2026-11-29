@@ -22,8 +22,6 @@
     <string name="select">चयन करें</string>
     <string name="deselect">अचयनित करें</string>
     <string name="clear">साफ़ करें</string>
-    <string name="copy_to">यहां कॉपी करें...</string>
-    <string name="move_to">यहां ले जाएं...</string>
     <string name="switch_pane">फलक स्विच करें</string>
     <string name="zip">ज़िप</string>
     <string name="compress">संपीड़ित करें</string>
@@ -187,7 +185,6 @@
     <string name="skip">छोड़ें</string>
     <string name="keep_both">दोनों रखो</string>
     <string name="overwrite">अधिलेखित करें</string>
-    <string name="cannot_open_folder">फ़ोल्डर नहीं खुल सकता</string>
     <string name="compress_to">इसमें संपीड़ित करें</string>
     <string name="copy_to_title">को कॉपी करें</string>
     <string name="move_to_title">यहाँ स्थानांतरित करें</string>
@@ -197,9 +194,6 @@
         <item quantity="other">%1$d आइटम</item>
     </plurals>
     <string name="this_device">यह उपकरण</string>
-    <string name="no_subfolders">यहां कोई उप-फ़ोल्डर नहीं है</string>
-    <string name="move_here">यहाँ स्थानांतरित करें</string>
-    <string name="copy_here">यहां कॉपी करें</string>
     <string name="cannot_create_folder">फ़ोल्डर नहीं बनाया जा सकता</string>
     <string name="cannot_create_file">फ़ाइल नहीं बनाई जा सकती</string>
     <string name="cancel_operation">रद्द करें</string>

@@ -22,8 +22,6 @@
     <string name="select">Sélectionner</string>
     <string name="deselect">Désélectionner</string>
     <string name="clear">Effacer</string>
-    <string name="copy_to">Copier vers…</string>
-    <string name="move_to">Déplacer vers…</string>
     <string name="switch_pane">Changer de volet</string>
     <string name="zip">Créer un ZIP</string>
     <string name="compress">Compresser</string>
@@ -187,7 +185,6 @@ Montez d’abord cet emplacement comme dossier dans une autre appli — RCX (rcl
     <string name="skip">Ignorer</string>
     <string name="keep_both">Conserver les deux</string>
     <string name="overwrite">Écraser</string>
-    <string name="cannot_open_folder">Impossible d\'ouvrir le dossier</string>
     <string name="compress_to">Compresser vers</string>
     <string name="copy_to_title">Copier vers</string>
     <string name="move_to_title">Déplacer vers</string>
@@ -197,9 +194,6 @@ Montez d’abord cet emplacement comme dossier dans une autre appli — RCX (rcl
         <item quantity="other">%1$d éléments</item>
     </plurals>
     <string name="this_device">Cet appareil</string>
-    <string name="no_subfolders">Aucun sous-dossier ici</string>
-    <string name="move_here">Déplacer ici</string>
-    <string name="copy_here">Copier ici</string>
     <string name="cannot_create_folder">Impossible de créer un dossier</string>
     <string name="cannot_create_file">Impossible de créer un fichier</string>
     <string name="cancel_operation">Annuler</string>

@@ -22,8 +22,6 @@
     <string name="select">선택</string>
     <string name="deselect">선택 취소</string>
     <string name="clear">지우기</string>
-    <string name="copy_to">복사 대상…</string>
-    <string name="move_to">다음으로 이동…</string>
     <string name="switch_pane">창 전환</string>
     <string name="zip">ZIP 압축</string>
     <string name="compress">압축</string>
@@ -187,7 +185,6 @@
     <string name="skip">건너뛰기</string>
     <string name="keep_both">둘 다 유지</string>
     <string name="overwrite">덮어쓰기</string>
-    <string name="cannot_open_folder">폴더를 열 수 없습니다</string>
     <string name="compress_to">다음으로 압축</string>
     <string name="copy_to_title">복사 위치</string>
     <string name="move_to_title">다음으로 이동</string>
@@ -197,9 +194,6 @@
         <item quantity="other">%1$d 항목</item>
     </plurals>
     <string name="this_device">이 장치</string>
-    <string name="no_subfolders">여기에는 하위 폴더가 없습니다.</string>
-    <string name="move_here">여기로 이동</string>
-    <string name="copy_here">여기로 복사</string>
     <string name="cannot_create_folder">폴더를 생성할 수 없습니다</string>
     <string name="cannot_create_file">파일을 생성할 수 없습니다</string>
     <string name="cancel_operation">취소</string>

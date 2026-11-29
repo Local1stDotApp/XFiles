@@ -66,8 +66,7 @@ folders under `Android/data` show their owning app's icon.
 
 Multi-select via right-edge checkmarks. **The other pane is the destination** for
 copy, move, zip and extract: set its folder, return to the source pane, then run the
-operation directly. `Copy to…` / `Move to…` in the long-press menu remain available when
-you want a one-off explicit destination.
+operation directly. The long-press menu works the same way.
 
 Deleting on internal storage, an SD card, or a USB drive moves files to the volume's
 **Recycle Bin** for easy restore; emptying the bin — or deleting under Root or a network

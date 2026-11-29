@@ -1,26 +1,66 @@
 package app.local1st.files.ui.dialogs
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.AddToHomeScreen
+import androidx.compose.material.icons.automirrored.outlined.Article
+import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
+import androidx.compose.material.icons.automirrored.outlined.Launch
+import androidx.compose.material.icons.automirrored.outlined.NoteAdd
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.DataObject
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.DriveFileRenameOutline
+import androidx.compose.material.icons.outlined.FolderZip
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.InstallMobile
+import androidx.compose.material.icons.outlined.LinkOff
+import androidx.compose.material.icons.outlined.RestoreFromTrash
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.SettingsApplications
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material.icons.outlined.ToggleOff
+import androidx.compose.material.icons.outlined.ToggleOn
+import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,33 +73,36 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.local1st.files.R
 import app.local1st.files.core.fs.DeleteDisposition
 import app.local1st.files.core.fs.EntryKind
 import app.local1st.files.core.fs.TrashPaths
-import app.local1st.files.core.fs.TrashVolume
 import app.local1st.files.core.fs.XId
 import app.local1st.files.core.fs.addLocationGuideUrl
+import app.local1st.files.core.ops.canMoveSource
 import app.local1st.files.core.util.AppComponents
 import app.local1st.files.core.util.ComponentType
 import app.local1st.files.core.util.FileTypes
 import app.local1st.files.core.util.Format
 import app.local1st.files.core.util.IntentUtils
 import app.local1st.files.di.Graph
-import app.local1st.files.core.ops.canMoveSource
 import app.local1st.files.ui.main.MainViewModel
 import app.local1st.files.ui.main.isFileOperationDestination
 import kotlinx.coroutines.Dispatchers
@@ -104,7 +147,7 @@ fun MainDialogs(vm: MainViewModel) {
                 text = { Text(message, Modifier.verticalScroll(rememberScrollState())) },
                 confirmButton = {
                     Button(onClick = {
-                        vm.performDelete(req.entries, req.mode, req.explicitPermanent, req.trashableIds)
+                        vm.performDelete(req.entries, req.mode, req.trashableIds)
                     }) {
                         Text(stringResource(confirm))
                     }
@@ -302,6 +345,15 @@ private fun NameDialog(
     )
 }
 
+/** One menu action. The menu shows it as a tile or as a row of a group. */
+private class MenuAction(
+    val label: String,
+    val icon: ImageVector,
+    val enabled: Boolean = true,
+    val disabledReason: String? = null,
+    val onClick: () -> Unit,
+)
+
 @Composable
 private fun EntryMenuContent(
     vm: MainViewModel,
@@ -313,232 +365,373 @@ private fun EntryMenuContent(
     val clipboard = LocalClipboardManager.current
     val mountedNow = Graph.roots.mountedVolumes.collectAsState().value
     val volumeRoots = mountedNow.map { it.path }
-    val trashVolumes = mountedNow.map { TrashVolume(it.path, it.label, it.writable) }
     val otherPaneDestination = vm.otherPaneDestination()
     val canUseOtherPane = isFileOperationDestination(otherPaneDestination, volumeRoots)
     val unavailableDestinationReason = stringResource(
         R.string.cannot_write,
         otherPaneDestination?.name ?: stringResource(R.string.this_device),
     )
-    // A long name can push the last rows below the sheet's full height.
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-        if (entry != null) {
-            Text(
-                entry.name,
-                style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            )
+    val requiresLocalFile = stringResource(R.string.requires_local_file)
+
+    // The everyday actions sit in a row of tiles; the rest are grouped rows below them.
+    val tiles = mutableListOf<MenuAction>()
+    val groups = mutableListOf<List<MenuAction>>()
+
+    if (entry?.kind == EntryKind.APP_COMPONENT) {
+        val parsed = AppComponents.parseId(entry.id)
+        // Non-null = the component's current enabled state, and we can actually flip it
+        // (own package, or working root). Resolved off the main thread: the root probe
+        // and PackageManager lookups both block.
+        val toggleEnabled by produceState<Boolean?>(null, entry.id) {
+            value = withContext(Dispatchers.IO) {
+                parsed?.takeIf { AppComponents.canToggle(context, it.packageName) }
+                    ?.let { AppComponents.isEnabled(context, it) }
+            }
         }
-        if (entry?.kind == EntryKind.APP_COMPONENT) {
-            val parsed = AppComponents.parseId(entry.id)
-            parsed?.let {
-                Text(
-                    it.className,
-                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall
-                        .copy(fontFamily = FontFamily.Monospace),
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp),
+        groups.add(buildList {
+            if (parsed?.type == ComponentType.ACTIVITY) {
+                add(MenuAction(stringResource(R.string.launch), Icons.AutoMirrored.Outlined.Launch) {
+                    vm.launchComponent(entry); dismiss()
+                })
+                add(
+                    MenuAction(stringResource(R.string.create_shortcut), Icons.AutoMirrored.Outlined.AddToHomeScreen) {
+                        vm.createComponentShortcut(entry); dismiss()
+                    },
                 )
             }
-            if (parsed?.type == ComponentType.ACTIVITY) {
-                MenuItem(stringResource(R.string.launch)) { vm.launchComponent(entry); dismiss() }
-                MenuItem(stringResource(R.string.create_shortcut)) { vm.createComponentShortcut(entry); dismiss() }
-            }
-            // Non-null = the component's current enabled state, and we can actually flip it
-            // (own package, or working root). Resolved off the main thread: the root probe
-            // and PackageManager lookups both block.
-            val toggleEnabled by produceState<Boolean?>(null, entry.id) {
-                value = withContext(Dispatchers.IO) {
-                    parsed?.takeIf { AppComponents.canToggle(context, it.packageName) }
-                        ?.let { AppComponents.isEnabled(context, it) }
-                }
-            }
             toggleEnabled?.let { enabled ->
-                MenuItem(stringResource(if (enabled) R.string.disable else R.string.enable)) {
-                    vm.setComponentEnabled(entry, !enabled)
-                    dismiss()
-                }
+                add(
+                    MenuAction(
+                        stringResource(if (enabled) R.string.disable else R.string.enable),
+                        if (enabled) Icons.Outlined.ToggleOff else Icons.Outlined.ToggleOn,
+                    ) {
+                        vm.setComponentEnabled(entry, !enabled)
+                        dismiss()
+                    },
+                )
             }
-            MenuItem(stringResource(R.string.copy_class_name)) {
+        })
+        groups.add(buildList {
+            add(MenuAction(stringResource(R.string.copy_class_name), Icons.Outlined.ContentCopy) {
                 clipboard.setText(AnnotatedString(parsed?.className ?: entry.name))
                 dismiss()
-            }
+            })
             parsed?.let { p ->
-                MenuItem(stringResource(R.string.app_details)) { vm.showAppDetails(p.packageName); dismiss() }
+                add(MenuAction(stringResource(R.string.app_details), Icons.Outlined.Info) {
+                    vm.showAppDetails(p.packageName); dismiss()
+                })
             }
-        } else if (entry?.kind == EntryKind.APP) {
-            MenuItem(stringResource(R.string.launch)) { IntentUtils.launchApp(context, entry.path); dismiss() }
-            MenuItem(stringResource(R.string.open_as_zip)) { vm.openAppAsZip(entry); dismiss() }
-            MenuItem(stringResource(R.string.details)) { vm.showAppDetails(entry.path); dismiss() }
-            MenuItem(stringResource(R.string.system_info)) { IntentUtils.appInfo(context, entry.path); dismiss() }
-            entry.localPath?.let {
-                MenuItem(
-                    label = stringResource(R.string.copy_to_other_pane),
-                    enabled = canUseOtherPane,
-                    disabledReason = unavailableDestinationReason,
-                ) {
-                    vm.copySelection(move = false, sources = listOf(entry))
-                    dismiss()
+        })
+    } else if (entry?.kind == EntryKind.APP) {
+        tiles += MenuAction(stringResource(R.string.launch), Icons.AutoMirrored.Outlined.Launch) {
+            IntentUtils.launchApp(context, entry.path); dismiss()
+        }
+        if (entry.localPath != null) {
+            tiles += MenuAction(
+                label = stringResource(R.string.copy),
+                icon = Icons.Outlined.ContentCopy,
+                enabled = canUseOtherPane,
+                disabledReason = unavailableDestinationReason,
+            ) {
+                vm.copySelection(move = false, sources = listOf(entry))
+                dismiss()
+            }
+        }
+        tiles += MenuAction(stringResource(R.string.uninstall), Icons.Outlined.Delete) {
+            IntentUtils.uninstall(context, entry.path); dismiss()
+        }
+        groups.add(listOf(
+            MenuAction(stringResource(R.string.open_as_zip), Icons.Outlined.FolderZip) {
+                vm.openAppAsZip(entry); dismiss()
+            },
+            MenuAction(stringResource(R.string.details), Icons.Outlined.Info) {
+                vm.showAppDetails(entry.path); dismiss()
+            },
+            MenuAction(stringResource(R.string.system_info), Icons.Outlined.SettingsApplications) {
+                IntentUtils.appInfo(context, entry.path); dismiss()
+            },
+        ))
+    } else if (entry?.kind == EntryKind.RECYCLE_BIN) {
+        groups.add(listOf(
+            MenuAction(stringResource(R.string.empty_recycle_bin), Icons.Outlined.DeleteSweep) {
+                vm.requestEmptyTrash()
+            },
+        ))
+    } else if (entry != null) {
+        val entryPath = entry.localPath ?: entry.path
+        val binSymlink = entry.scheme == XId.SCHEME_FILE &&
+            (TrashPaths.isVolumeBinSymlink(entryPath, volumeRoots) ||
+                TrashPaths.crossesVolumeBin(entryPath, volumeRoots))
+        val topLevelTrash = entry.scheme == XId.SCHEME_FILE &&
+            TrashPaths.isRestorableBinItem(entryPath, volumeRoots)
+        val underTrash = entry.scheme == XId.SCHEME_FILE &&
+            TrashPaths.isInsideVolumeBin(entryPath, volumeRoots)
+        val hasLocalFile = entry.localPath != null
+        // FileProvider follows a bin symlink and would hand the live target to another app.
+        val canHandoff = !binSymlink && (hasLocalFile || entry.scheme == XId.SCHEME_SAF)
+        // A volume or `/` root is writable, but deleting it empties the whole storage.
+        // Move deletes the source, so it, Rename and Delete only take writable files and folders:
+        // a location or volume root refuses the delete after the copy has already landed.
+        val canChange = canMoveSource(entry)
+
+        if (topLevelTrash) {
+            tiles += MenuAction(stringResource(R.string.restore), Icons.Outlined.RestoreFromTrash) {
+                vm.restore(listOf(entry))
+                dismiss()
+            }
+        }
+        // Copy and Move always go to the other pane's folder, as in the toolbar.
+        tiles += MenuAction(
+            label = stringResource(R.string.copy),
+            icon = Icons.Outlined.ContentCopy,
+            enabled = canUseOtherPane,
+            disabledReason = unavailableDestinationReason,
+        ) {
+            vm.copySelection(move = false, sources = listOf(entry))
+            dismiss()
+        }
+        if (canChange) {
+            tiles += MenuAction(
+                label = stringResource(R.string.move),
+                icon = Icons.AutoMirrored.Outlined.DriveFileMove,
+                enabled = canUseOtherPane,
+                disabledReason = unavailableDestinationReason,
+            ) {
+                vm.copySelection(move = true, sources = listOf(entry))
+                dismiss()
+            }
+        }
+        if (canChange && !topLevelTrash) {
+            tiles += MenuAction(stringResource(R.string.rename), Icons.Outlined.DriveFileRenameOutline) {
+                vm.requestRename(entry)
+            }
+        }
+        if (!entry.isDir) {
+            tiles += MenuAction(
+                label = stringResource(R.string.share),
+                icon = Icons.Outlined.Share,
+                enabled = canHandoff,
+                disabledReason = requiresLocalFile,
+            ) { vm.shareSelection(listOf(entry)); dismiss() }
+        }
+        // One delete: to the recycle bin where there is one. Emptying the bin removes for good.
+        if (canChange) {
+            tiles += MenuAction(stringResource(R.string.delete), Icons.Outlined.Delete) {
+                vm.requestDelete(listOf(entry))
+            }
+        }
+
+        if (!entry.isDir) {
+            groups.add(buildList {
+                add(
+                    MenuAction(
+                        label = stringResource(R.string.open_with),
+                        icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                        enabled = canHandoff,
+                        disabledReason = requiresLocalFile,
+                    ) { vm.openWith(entry); dismiss() },
+                )
+                if (hasLocalFile && !binSymlink) {
+                    add(MenuAction(stringResource(R.string.open_as_text), Icons.AutoMirrored.Outlined.Article) {
+                        vm.openAsText(entry); dismiss()
+                    })
+                    add(MenuAction(stringResource(R.string.open_as_hex), Icons.Outlined.DataObject) {
+                        vm.openAsHex(entry); dismiss()
+                    })
+                }
+            })
+        }
+
+        // Pin files/folders/archives as top-level shortcuts. Anything already at the top level
+        // (volumes, App manager, Root) is excluded: pinning it again would be a silent no-op.
+        // Pinned rows themselves stay, for "Remove from favorites".
+        val canFavorite = (entry.kind == EntryKind.DIR || entry.kind == EntryKind.FILE ||
+            entry.kind == EntryKind.ARCHIVE) &&
+            !underTrash &&
+            (entry.pinned || !vm.activeCtrl.isTopLevelRoot(entry.id))
+        // The Graph cache is warm from startup, so the row renders with the right label on the
+        // first frame (null only before the very first DataStore read).
+        val favorites = if (canFavorite) Graph.favorites.collectAsState().value else null
+        groups.add(buildList {
+            if (entry.kind == EntryKind.ARCHIVE) {
+                add(
+                    MenuAction(
+                        label = stringResource(R.string.extract_to_other_pane),
+                        icon = Icons.Outlined.Unarchive,
+                        enabled = canUseOtherPane,
+                        disabledReason = unavailableDestinationReason,
+                    ) {
+                        vm.extractArchive(entry)
+                        dismiss()
+                    },
+                )
+                if (FileTypes.isInstallable(entry.extension)) {
+                    add(
+                        MenuAction(
+                            label = stringResource(R.string.install),
+                            icon = Icons.Outlined.InstallMobile,
+                            enabled = hasLocalFile && !binSymlink,
+                            disabledReason = requiresLocalFile,
+                        ) { vm.installPackage(entry); dismiss() },
+                    )
                 }
             }
-            MenuItem(stringResource(R.string.uninstall)) { IntentUtils.uninstall(context, entry.path); dismiss() }
-        } else if (entry?.kind == EntryKind.RECYCLE_BIN) {
-            MenuItem(stringResource(R.string.empty_recycle_bin)) { vm.requestEmptyTrash() }
-        } else if (entry != null) {
-            MenuItem(stringResource(R.string.details)) { vm.dialog.value = DialogRequest.Details(entry) }
             if (entry.isDir && vm.canCreateFileIn(entry)) {
                 // Replaces the bottom-sheet request with the naming dialog. Calling dismiss after it
                 // would immediately clear that new request again.
-                MenuItem(stringResource(R.string.new_text_file)) { vm.requestNewTextFile(entry) }
+                add(MenuAction(stringResource(R.string.new_text_file), Icons.AutoMirrored.Outlined.NoteAdd) {
+                    vm.requestNewTextFile(entry)
+                })
             }
-
-            // Pin files/folders/archives as top-level shortcuts. Anything already at the
-            // top level (volumes, App manager, Root) is excluded: pinning it again would
-            // be a silent no-op. Pinned rows
-            // themselves stay, for "Remove from favorites".
-            if (entry.kind == EntryKind.LOCATION && vm.activeCtrl.isTopLevelRoot(entry.id)) {
-                MenuItem(stringResource(R.string.remove_location)) {
-                    vm.removeLocation(entry)
-                    dismiss()
-                }
-            }
-
-            val entryPath = entry.localPath ?: entry.path
-            val binSymlink = entry.scheme == XId.SCHEME_FILE &&
-                (TrashPaths.isVolumeBinSymlink(entryPath, volumeRoots) ||
-                    TrashPaths.crossesVolumeBin(entryPath, volumeRoots))
-            val topLevelTrash = entry.scheme == XId.SCHEME_FILE &&
-                TrashPaths.isRestorableBinItem(entryPath, volumeRoots)
-            val underTrash = entry.scheme == XId.SCHEME_FILE &&
-                TrashPaths.isInsideVolumeBin(entryPath, volumeRoots)
-            if (topLevelTrash) {
-                MenuItem(stringResource(R.string.restore)) {
-                    vm.restore(listOf(entry))
-                    dismiss()
-                }
-            }
-
-            if ((entry.kind == EntryKind.DIR || entry.kind == EntryKind.FILE ||
-                    entry.kind == EntryKind.ARCHIVE) &&
-                !underTrash &&
-                (entry.pinned || !vm.activeCtrl.isTopLevelRoot(entry.id))
-            ) {
-                // The Graph cache is warm from startup, so the item renders with the right
-                // label on the first frame (null only before the very first DataStore read).
-                val favorites by Graph.favorites.collectAsState()
-                favorites?.let { favs ->
-                    val pinned = favs.any { it.id == entry.id }
-                    MenuItem(
+            add(
+                MenuAction(
+                    label = stringResource(R.string.zip),
+                    icon = Icons.Outlined.Archive,
+                    enabled = canUseOtherPane,
+                    disabledReason = unavailableDestinationReason,
+                ) { vm.requestCompress(listOf(entry)); dismiss() },
+            )
+            favorites?.let { favs ->
+                val pinned = favs.any { it.id == entry.id }
+                add(
+                    MenuAction(
                         stringResource(if (pinned) R.string.remove_from_favorites else R.string.add_to_favorites),
+                        if (pinned) Icons.Outlined.Star else Icons.Outlined.StarBorder,
                     ) {
                         vm.toggleFavorite(entry)
                         dismiss()
-                    }
-                }
+                    },
+                )
             }
+            if (entry.kind == EntryKind.LOCATION && vm.activeCtrl.isTopLevelRoot(entry.id)) {
+                add(MenuAction(stringResource(R.string.remove_location), Icons.Outlined.LinkOff) {
+                    vm.removeLocation(entry)
+                    dismiss()
+                })
+            }
+            add(MenuAction(stringResource(R.string.details), Icons.Outlined.Info) {
+                vm.dialog.value = DialogRequest.Details(entry)
+            })
+        })
+    }
 
-            if (!entry.isDir) {
-                val hasLocalFile = entry.localPath != null
-                // FileProvider follows a bin symlink and would hand the live target to another app.
-                val canHandoff = !binSymlink && (hasLocalFile || entry.scheme == XId.SCHEME_SAF)
-                MenuItem(
-                    label = stringResource(R.string.open_with),
-                    enabled = canHandoff,
-                    disabledReason = stringResource(R.string.requires_local_file),
-                ) { vm.openWith(entry); dismiss() }
-                if (hasLocalFile && !binSymlink) {
-                    MenuItem(stringResource(R.string.open_as_text)) { vm.openAsText(entry); dismiss() }
-                    MenuItem(stringResource(R.string.open_as_hex)) { vm.openAsHex(entry); dismiss() }
-                }
-                MenuItem(
-                    label = stringResource(R.string.share),
-                    enabled = canHandoff,
-                    disabledReason = stringResource(R.string.requires_local_file),
-                ) { vm.shareSelection(listOf(entry)); dismiss() }
-            }
-            // Secondary explicit-location workflow; toolbar copy/move use the other pane directly.
-            MenuItem(stringResource(R.string.copy_to)) {
-                vm.chooseTransferDestination(move = false, sources = listOf(entry))
+    if (req.showSettings) {
+        groups.add(listOf(
+            MenuAction(stringResource(R.string.settings), Icons.Outlined.Settings) {
+                vm.openSettings()
                 dismiss()
-            }
-            // Move deletes the source, so only writable files/folders — not location or volume
-            // roots, whose delete is refused after the copy has already landed.
-            if (canMoveSource(entry)) {
-                MenuItem(stringResource(R.string.move_to)) {
-                    vm.chooseTransferDestination(move = true, sources = listOf(entry))
-                    dismiss()
-                }
-            }
-            MenuItem(
-                label = stringResource(R.string.zip),
-                enabled = canUseOtherPane,
-                disabledReason = unavailableDestinationReason,
-            ) { vm.requestCompress(listOf(entry)); dismiss() }
-            if (entry.kind == EntryKind.ARCHIVE) {
-                MenuItem(
-                    label = stringResource(R.string.extract_to_other_pane),
-                    enabled = canUseOtherPane,
-                    disabledReason = unavailableDestinationReason,
-                ) {
-                    vm.extractArchive(entry)
-                    dismiss()
-                }
-                if (FileTypes.isInstallable(entry.extension)) {
-                    MenuItem(
-                        label = stringResource(R.string.install),
-                        enabled = entry.localPath != null && !binSymlink,
-                        disabledReason = stringResource(R.string.requires_local_file),
-                    ) { vm.installPackage(entry); dismiss() }
-                }
-            }
-            // A volume or `/` root is writable, but deleting it empties the whole storage.
-            // Rename and delete follow the move rule.
-            if (canMoveSource(entry) && !topLevelTrash) {
-                MenuItem(stringResource(R.string.rename)) { vm.requestRename(entry) }
-            }
-            if (canMoveSource(entry)) {
-                MenuItem(stringResource(R.string.delete)) { vm.requestDelete(listOf(entry)) }
-                if (!underTrash && Graph.trash.canTrash(entry, trashVolumes)) {
-                    MenuItem(stringResource(R.string.delete_permanently)) {
-                        vm.requestDelete(listOf(entry), permanent = true)
+            },
+        ))
+    }
+
+    // A lone tile would stretch across the sheet; it reads better as the first row.
+    if (tiles.size == 1) {
+        groups.add(0, tiles.toList())
+        tiles.clear()
+    }
+
+    // A long name can push the last rows below the sheet's full height.
+    Column(
+        Modifier
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (entry != null) {
+            Column(Modifier.padding(horizontal = 8.dp)) {
+                Text(entry.name, style = MaterialTheme.typography.titleMedium)
+                if (entry.kind == EntryKind.APP_COMPONENT) {
+                    AppComponents.parseId(entry.id)?.let {
+                        Text(
+                            it.className,
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
         }
+        if (tiles.isNotEmpty()) MenuTiles(tiles)
+        groups.filter { it.isNotEmpty() }.forEach { MenuGroup(it) }
+    }
+}
 
-        if (req.showSettings) {
-            if (entry != null) {
-                HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+/** The everyday actions as a row of equal tiles, with the reason under it when one is off. */
+@Composable
+private fun MenuTiles(actions: List<MenuAction>) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            actions.forEach { action ->
+                MenuTile(action, Modifier.weight(1f).fillMaxHeight())
             }
-            MenuItem(stringResource(R.string.settings)) {
-                vm.openSettings()
-                dismiss()
-            }
+        }
+        val reasons = actions.filter { !it.enabled }.mapNotNull { it.disabledReason }.distinct()
+        if (reasons.isNotEmpty()) {
+            Text(
+                reasons.joinToString("\n"),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
         }
     }
 }
 
 @Composable
-private fun MenuItem(
-    label: String,
-    enabled: Boolean = true,
-    disabledReason: String? = null,
-    onClick: () -> Unit,
-) {
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp),
+private fun MenuTile(action: MenuAction, modifier: Modifier = Modifier) {
+    val labelStyle = MaterialTheme.typography.labelMedium
+    FilledTonalButton(
+        onClick = action.onClick,
+        // Expressive: rounded at rest, squarer under the finger.
+        shapes = ButtonShapes(shape = RoundedCornerShape(20.dp), pressedShape = RoundedCornerShape(10.dp)),
+        enabled = action.enabled,
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 12.dp),
+        modifier = modifier.heightIn(min = 72.dp),
     ) {
-        Column(Modifier.fillMaxWidth()) {
-            Text(label)
-            if (!enabled && disabledReason != null) {
-                Text(
-                    disabledReason,
-                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(action.icon, contentDescription = null)
+            Spacer(Modifier.height(6.dp))
+            // Long single words (Umbenennen, Переименовать) shrink, then hyphenate onto a
+            // second line, instead of breaking mid-word.
+            Text(
+                action.label,
+                style = labelStyle.copy(hyphens = Hyphens.Auto),
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = 10.sp,
+                    maxFontSize = labelStyle.fontSize,
+                    stepSize = 0.5.sp,
+                ),
+            )
+        }
+    }
+}
+
+/** Material 3 Expressive segmented list: rows of one group share a container, split by small gaps. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun MenuGroup(actions: List<MenuAction>) {
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        actions.forEachIndexed { index, action ->
+            SegmentedListItem(
+                onClick = action.onClick,
+                shapes = ListItemDefaults.segmentedShapes(index = index, count = actions.size),
+                enabled = action.enabled,
+                // The default container is darker than the sheet in the dark theme, so the rows
+                // looked sunk into it. surfaceBright sits above the sheet in both themes.
+                colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
+                leadingContent = { Icon(action.icon, contentDescription = null) },
+                supportingContent = action.disabledReason
+                    ?.takeIf { !action.enabled }
+                    ?.let { reason -> { Text(reason) } },
+            ) {
+                Text(action.label)
             }
         }
     }

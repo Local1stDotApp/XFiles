@@ -23,8 +23,6 @@
     <string name="select">Select</string>
     <string name="deselect">Deselect</string>
     <string name="clear">Clear</string>
-    <string name="copy_to">Copy to…</string>
-    <string name="move_to">Move to…</string>
     <string name="switch_pane">Switch pane</string>
     <string name="zip">Zip</string>
     <string name="compress">Compress</string>
@@ -188,16 +186,12 @@
     <string name="skip">Skip</string>
     <string name="keep_both">Keep both</string>
     <string name="overwrite">Overwrite</string>
-    <string name="cannot_open_folder">Cannot open folder</string>
     <string name="compress_to">Compress to</string>
     <string name="copy_to_title">Copy to</string>
     <string name="move_to_title">Move to</string>
     <string name="item_count">%1$d item</string>
     <plurals name="item_count_plural"><item quantity="one">%1$d item</item><item quantity="other">%1$d items</item></plurals>
     <string name="this_device">This device</string>
-    <string name="no_subfolders">No sub-folders here</string>
-    <string name="move_here">Move here</string>
-    <string name="copy_here">Copy here</string>
     <string name="cannot_create_folder">Cannot create folder</string>
     <string name="cannot_create_file">Cannot create file</string>
     <string name="cancel_operation">Cancel</string>

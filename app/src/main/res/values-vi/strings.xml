@@ -22,8 +22,6 @@
     <string name="select">Chọn</string>
     <string name="deselect">Bỏ chọn</string>
     <string name="clear">Xóa</string>
-    <string name="copy_to">Sao chép vào…</string>
-    <string name="move_to">Di chuyển đến…</string>
     <string name="switch_pane">Chuyển ngăn</string>
     <string name="zip">Tạo tệp ZIP</string>
     <string name="compress">Nén</string>
@@ -187,7 +185,6 @@ Hãy gắn vị trí đó thành thư mục trong ứng dụng khác trước �
     <string name="skip">Bỏ qua</string>
     <string name="keep_both">Giữ cả hai</string>
     <string name="overwrite">Ghi đè</string>
-    <string name="cannot_open_folder">Không thể mở thư mục</string>
     <string name="compress_to">Nén vào</string>
     <string name="copy_to_title">Sao chép vào</string>
     <string name="move_to_title">Di chuyển đến</string>
@@ -197,9 +194,6 @@ Hãy gắn vị trí đó thành thư mục trong ứng dụng khác trước �
         <item quantity="other">%1$d mục</item>
     </plurals>
     <string name="this_device">Thiết bị này</string>
-    <string name="no_subfolders">Không có thư mục con ở đây</string>
-    <string name="move_here">Di chuyển vào đây</string>
-    <string name="copy_here">Sao chép vào đây</string>
     <string name="cannot_create_folder">Không thể tạo thư mục</string>
     <string name="cannot_create_file">Không thể tạo tệp</string>
     <string name="cancel_operation">Hủy bỏ</string>

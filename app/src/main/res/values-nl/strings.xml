@@ -22,8 +22,6 @@
     <string name="select">Selecteren</string>
     <string name="deselect">Selectie opheffen</string>
     <string name="clear">Wissen</string>
-    <string name="copy_to">Kopiëren naar...</string>
-    <string name="move_to">Ga naar…</string>
     <string name="switch_pane">Wissel van venster</string>
     <string name="zip">ZIP maken</string>
     <string name="compress">Comprimeren</string>
@@ -187,7 +185,6 @@ Koppel die locatie eerst in een andere app als map — RCX (rclone), Nextcloud, 
     <string name="skip">Overslaan</string>
     <string name="keep_both">Bewaar beide</string>
     <string name="overwrite">Overschrijven</string>
-    <string name="cannot_open_folder">Kan map niet openen</string>
     <string name="compress_to">Comprimeren naar</string>
     <string name="copy_to_title">Kopiëren naar</string>
     <string name="move_to_title">Verplaats naar</string>
@@ -197,9 +194,6 @@ Koppel die locatie eerst in een andere app als map — RCX (rclone), Nextcloud, 
         <item quantity="other">%1$d items</item>
     </plurals>
     <string name="this_device">Dit apparaat</string>
-    <string name="no_subfolders">Geen submappen hier</string>
-    <string name="move_here">Verplaats hierheen</string>
-    <string name="copy_here">Kopieer hier</string>
     <string name="cannot_create_folder">Kan geen map maken</string>
     <string name="cannot_create_file">Kan geen bestand maken</string>
     <string name="cancel_operation">Annuleren</string>
