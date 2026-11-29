@@ -168,6 +168,8 @@
     <string name="move_to_recycle_bin_confirmation">هل تريد نقل %1$s%2$s إلى سلة المحذوفات؟</string>
     <string name="mixed_delete_confirmation">سيتم نقل %1$s%2$s إلى سلة المحذوفات. ما لا يمكن استرداده يُحذف نهائيًا.</string>
     <string name="delete_permanently">حذف نهائي</string>
+    <string name="confirm_recycle_bin">السؤال قبل النقل إلى سلة المحذوفات</string>
+    <string name="confirm_recycle_bin_summary">الحذف النهائي يطلب التأكيد دائمًا</string>
     <string name="restore">استعادة</string>
     <string name="empty_recycle_bin">إفراغ سلة المحذوفات</string>
     <string name="empty_recycle_bin_confirmation">هل تريد حذف كل محتويات سلة المحذوفات نهائيًا؟ لا يمكن التراجع عن هذا.</string>

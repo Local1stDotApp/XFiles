@@ -168,6 +168,8 @@ Monta prima quella posizione come cartella in un’altra app — RCX (rclone), N
     <string name="move_to_recycle_bin_confirmation">Spostare %1$s%2$s nel cestino?</string>
     <string name="mixed_delete_confirmation">%1$s%2$s verrà spostato nel cestino. Ciò che non può essere recuperato viene eliminato definitivamente.</string>
     <string name="delete_permanently">Elimina definitivamente</string>
+    <string name="confirm_recycle_bin">Chiedi prima di spostare nel cestino</string>
+    <string name="confirm_recycle_bin_summary">L\'eliminazione definitiva chiede sempre conferma</string>
     <string name="restore">Ripristina</string>
     <string name="empty_recycle_bin">Svuota cestino</string>
     <string name="empty_recycle_bin_confirmation">Eliminare definitivamente tutto il contenuto del cestino? Questa operazione non può essere annullata.</string>

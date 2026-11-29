@@ -168,6 +168,8 @@ Koppel die locatie eerst in een andere app als map — RCX (rclone), Nextcloud, 
     <string name="move_to_recycle_bin_confirmation">%1$s%2$s naar de prullenbak verplaatsen?</string>
     <string name="mixed_delete_confirmation">%1$s%2$s wordt naar de prullenbak verplaatst. Wat niet hersteld kan worden, wordt permanent verwijderd.</string>
     <string name="delete_permanently">Permanent verwijderen</string>
+    <string name="confirm_recycle_bin">Vragen vóór verplaatsen naar de prullenbak</string>
+    <string name="confirm_recycle_bin_summary">Bij permanent verwijderen wordt altijd eerst gevraagd</string>
     <string name="restore">Herstellen</string>
     <string name="empty_recycle_bin">Prullenbak legen</string>
     <string name="empty_recycle_bin_confirmation">Alles in de prullenbak permanent verwijderen? Dit kan niet ongedaan worden gemaakt.</string>

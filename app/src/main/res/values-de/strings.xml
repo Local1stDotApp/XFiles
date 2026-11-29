@@ -168,6 +168,8 @@ Hängen Sie den Ort zuerst in einer anderen App als Ordner ein — RCX (rclone),
     <string name="move_to_recycle_bin_confirmation">%1$s%2$s in den Papierkorb verschieben?</string>
     <string name="mixed_delete_confirmation">%1$s%2$s wird in den Papierkorb verschoben. Was sich nicht wiederherstellen lässt, wird endgültig gelöscht.</string>
     <string name="delete_permanently">Endgültig löschen</string>
+    <string name="confirm_recycle_bin">Vor dem Verschieben in den Papierkorb fragen</string>
+    <string name="confirm_recycle_bin_summary">Vor endgültigem Löschen wird immer gefragt</string>
     <string name="restore">Wiederherstellen</string>
     <string name="empty_recycle_bin">Papierkorb leeren</string>
     <string name="empty_recycle_bin_confirmation">Alles im Papierkorb endgültig löschen? Dies kann nicht rückgängig gemacht werden.</string>

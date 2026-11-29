@@ -169,6 +169,8 @@
     <string name="move_to_recycle_bin_confirmation">Move %1$s%2$s to the Recycle Bin?</string>
     <string name="mixed_delete_confirmation">Move %1$s%2$s to the Recycle Bin. Anything that cannot be recovered is deleted permanently.</string>
     <string name="delete_permanently">Delete permanently</string>
+    <string name="confirm_recycle_bin">Ask before moving to the Recycle Bin</string>
+    <string name="confirm_recycle_bin_summary">Deleting permanently always asks first</string>
     <string name="restore">Restore</string>
     <string name="empty_recycle_bin">Empty Recycle Bin</string>
     <string name="empty_recycle_bin_confirmation">Permanently delete everything in the Recycle Bin? This cannot be undone.</string>

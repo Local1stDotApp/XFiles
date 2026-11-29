@@ -168,6 +168,8 @@
     <string name="move_to_recycle_bin_confirmation">%1$s%2$s को रीसायकल बिन में ले जाएँ?</string>
     <string name="mixed_delete_confirmation">%1$s%2$s रीसायकल बिन में ले जाया जाएगा। जिसे वापस नहीं लाया जा सकता, उसे स्थायी रूप से हटा दिया जाएगा।</string>
     <string name="delete_permanently">स्थायी रूप से हटाएँ</string>
+    <string name="confirm_recycle_bin">रीसायकल बिन में ले जाने से पहले पूछें</string>
+    <string name="confirm_recycle_bin_summary">स्थायी रूप से हटाने से पहले हमेशा पूछा जाता है</string>
     <string name="restore">पुनर्स्थापित करें</string>
     <string name="empty_recycle_bin">रीसायकल बिन खाली करें</string>
     <string name="empty_recycle_bin_confirmation">रीसायकल बिन की हर चीज़ स्थायी रूप से हटाएँ? इसे वापस नहीं लाया जा सकता।</string>

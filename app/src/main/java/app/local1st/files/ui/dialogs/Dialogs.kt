@@ -2,6 +2,7 @@ package app.local1st.files.ui.dialogs
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -50,6 +51,7 @@ import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -146,13 +148,32 @@ fun MainDialogs(vm: MainViewModel) {
                 // Three long names can outgrow the dialog.
                 text = { Text(message, Modifier.verticalScroll(rememberScrollState())) },
                 confirmButton = {
-                    Button(onClick = {
-                        vm.performDelete(req.entries, req.mode, req.trashableIds)
-                    }) {
-                        Text(stringResource(confirm))
+                    // Where the three are wider than the dialog, which they are in English on
+                    // a phone, the permanent delete takes a line of its own and the other two
+                    // stay together.
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        // Only where the bin was the plan: the other two already delete for good.
+                        if (req.mode == DeleteDisposition.TRASH) {
+                            TextButton(
+                                onClick = { vm.performDelete(req.entries, req.mode, permanent = true) },
+                                colors = ButtonDefaults.textButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.error,
+                                ),
+                            ) { Text(stringResource(R.string.delete_permanently)) }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) }
+                            Button(onClick = {
+                                vm.performDelete(req.entries, req.mode, req.trashableIds)
+                            }) {
+                                Text(stringResource(confirm))
+                            }
+                        }
                     }
                 },
-                dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) } },
             )
         }
 

@@ -168,6 +168,8 @@ Montez d’abord cet emplacement comme dossier dans une autre appli — RCX (rcl
     <string name="move_to_recycle_bin_confirmation">Déplacer %1$s%2$s vers la corbeille ?</string>
     <string name="mixed_delete_confirmation">%1$s%2$s sera déplacé vers la corbeille. Ce qui ne peut pas être récupéré est supprimé définitivement.</string>
     <string name="delete_permanently">Supprimer définitivement</string>
+    <string name="confirm_recycle_bin">Demander avant de déplacer vers la corbeille</string>
+    <string name="confirm_recycle_bin_summary">La suppression définitive demande toujours confirmation</string>
     <string name="restore">Restaurer</string>
     <string name="empty_recycle_bin">Vider la corbeille</string>
     <string name="empty_recycle_bin_confirmation">Supprimer définitivement tout le contenu de la corbeille ? Cela ne peut pas être annulé.</string>

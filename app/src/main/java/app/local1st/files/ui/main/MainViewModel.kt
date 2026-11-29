@@ -49,6 +49,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import app.local1st.files.ui.browser.PaneController
 import app.local1st.files.ui.browser.RestoreListingSession
 import app.local1st.files.ui.dialogs.DialogRequest
+import app.local1st.files.ui.dialogs.deleteAsksFirst
 import app.local1st.files.ui.viewer.ViewerRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -898,6 +899,11 @@ class MainViewModel : ViewModel() {
                 snackbar.tryEmit(e.message ?: text(R.string.cannot_read_folder))
                 return@launch
             }
+            if (!deleteAsksFirst(plan.mode, Graph.settings.confirmRecycleBin.first())) {
+                // Everything goes to the bin, and the op refuses to unlink if it cannot.
+                performDelete(entries, plan.mode, plan.trashableIds)
+                return@launch
+            }
             dialog.value = DialogRequest.ConfirmDelete(
                 entries,
                 plan.mode,
@@ -906,10 +912,12 @@ class MainViewModel : ViewModel() {
         }
     }
 
+    /** [permanent] is the user choosing to skip the Recycle Bin for things that could go there. */
     fun performDelete(
         entries: List<XEntry>,
         mode: DeleteDisposition,
         trashableIds: Set<String> = emptySet(),
+        permanent: Boolean = false,
     ) {
         dialog.value = null
         viewModelScope.launch {
@@ -918,11 +926,15 @@ class MainViewModel : ViewModel() {
                 // Inferred "permanent" is not latched: the worker asks the bin again.
                 withContext(Dispatchers.IO) {
                     Graph.opEngine.submit(
-                        FileOp.Delete(
-                            entries,
-                            mustTrash = mode == DeleteDisposition.TRASH,
-                            trashableIds = trashableIds,
-                        ),
+                        if (permanent) {
+                            FileOp.Delete(entries, permanent = true)
+                        } else {
+                            FileOp.Delete(
+                                entries,
+                                mustTrash = mode == DeleteDisposition.TRASH,
+                                trashableIds = trashableIds,
+                            )
+                        },
                     )
                 }
             } catch (cancelled: CancellationException) {

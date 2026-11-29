@@ -255,6 +255,7 @@ class SettingsRepo(private val context: Context) {
     private val keySortDescending = booleanPreferencesKey("sort_descending")
     private val keyDirsFirst = booleanPreferencesKey("dirs_first")
     private val keyCollapseSiblingFolders = booleanPreferencesKey("collapse_sibling_folders")
+    private val keyConfirmRecycleBin = booleanPreferencesKey("confirm_recycle_bin")
     private val keyThemeMode = stringPreferencesKey("theme_mode")
     private val keyDynamicColor = booleanPreferencesKey("dynamic_color")
     private val keyTextWrap = booleanPreferencesKey("text_wrap")
@@ -304,6 +305,11 @@ class SettingsRepo(private val context: Context) {
     /** Accordion-style tree navigation is the default; an explicit saved choice still wins. */
     val collapseSiblingFolders: Flow<Boolean> =
         setting { it[keyCollapseSiblingFolders] ?: true }
+    /**
+     * Whether a delete that only moves things to the Recycle Bin asks first. Off by default:
+     * the move can be undone from the bin. A delete that removes anything for good always asks.
+     */
+    val confirmRecycleBin: Flow<Boolean> = setting { it[keyConfirmRecycleBin] ?: false }
     val themeMode: Flow<ThemeMode> =
         setting { runCatching { ThemeMode.valueOf(it[keyThemeMode] ?: "") }.getOrDefault(ThemeMode.SYSTEM) }
     val dynamicColor: Flow<Boolean> = setting { it[keyDynamicColor] ?: true }
@@ -454,6 +460,9 @@ class SettingsRepo(private val context: Context) {
     suspend fun setDirsFirst(value: Boolean) = context.dataStore.edit { it[keyDirsFirst] = value }
     suspend fun setCollapseSiblingFolders(value: Boolean) = context.dataStore.edit {
         it[keyCollapseSiblingFolders] = value
+    }
+    suspend fun setConfirmRecycleBin(value: Boolean) = context.dataStore.edit {
+        it[keyConfirmRecycleBin] = value
     }
     suspend fun setThemeMode(value: ThemeMode) {
         context.dataStore.edit { it[keyThemeMode] = value.name }

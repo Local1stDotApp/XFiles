@@ -168,6 +168,8 @@
     <string name="move_to_recycle_bin_confirmation">%1$s%2$s をゴミ箱に移動しますか？</string>
     <string name="mixed_delete_confirmation">%1$s%2$s をゴミ箱に移動します。復元できない項目は完全に削除されます。</string>
     <string name="delete_permanently">完全に削除</string>
+    <string name="confirm_recycle_bin">ゴミ箱に移動する前に確認</string>
+    <string name="confirm_recycle_bin_summary">完全に削除する場合は常に確認します</string>
     <string name="restore">復元</string>
     <string name="empty_recycle_bin">ゴミ箱を空にする</string>
     <string name="empty_recycle_bin_confirmation">ゴミ箱の中身を完全に削除しますか？この操作は元に戻せません。</string>

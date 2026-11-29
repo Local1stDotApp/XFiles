@@ -168,6 +168,8 @@
     <string name="move_to_recycle_bin_confirmation">%1$s%2$s을(를) 휴지통으로 이동할까요?</string>
     <string name="mixed_delete_confirmation">%1$s%2$s을(를) 휴지통으로 이동합니다. 복구할 수 없는 항목은 영구적으로 삭제됩니다.</string>
     <string name="delete_permanently">영구 삭제</string>
+    <string name="confirm_recycle_bin">휴지통으로 이동하기 전에 확인</string>
+    <string name="confirm_recycle_bin_summary">영구 삭제는 항상 먼저 확인합니다</string>
     <string name="restore">복원</string>
     <string name="empty_recycle_bin">휴지통 비우기</string>
     <string name="empty_recycle_bin_confirmation">휴지통의 모든 항목을 영구적으로 삭제할까요? 이 작업은 취소할 수 없습니다.</string>

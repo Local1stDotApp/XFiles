@@ -168,6 +168,8 @@ Monta esa ubicación como carpeta en otra app primero — RCX (rclone), Nextclou
     <string name="move_to_recycle_bin_confirmation">¿Mover %1$s%2$s a la papelera?</string>
     <string name="mixed_delete_confirmation">%1$s%2$s se moverá a la papelera. Lo que no se pueda recuperar se eliminará de forma permanente.</string>
     <string name="delete_permanently">Eliminar permanentemente</string>
+    <string name="confirm_recycle_bin">Preguntar antes de mover a la papelera</string>
+    <string name="confirm_recycle_bin_summary">Antes de eliminar permanentemente siempre se pregunta</string>
     <string name="restore">Restaurar</string>
     <string name="empty_recycle_bin">Vaciar papelera</string>
     <string name="empty_recycle_bin_confirmation">¿Eliminar permanentemente todo el contenido de la papelera? No se puede deshacer.</string>

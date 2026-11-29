@@ -91,6 +91,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     val showHidden = settings.showHidden.collectSetting(false)
     val dirsFirst = settings.dirsFirst.collectSetting(true)
     val collapseSiblingFolders = settings.collapseSiblingFolders.collectSetting(true)
+    val confirmRecycleBin = settings.confirmRecycleBin.collectSetting(false)
     val sortBy = settings.sortBy.collectSetting(SortBy.NAME)
     val sortDescending = settings.sortDescending.collectSetting(false)
     val rootEnabled = settings.rootEnabled.collectSetting(DEFAULT_ROOT_ENABLED)
@@ -215,6 +216,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                     subtitle = stringResource(R.string.descending_summary),
                     checked = sortDescending,
                     onCheckedChange = { scope.launch { settings.setSortDescending(it) } },
+                )
+                SwitchRow(
+                    title = stringResource(R.string.confirm_recycle_bin),
+                    subtitle = stringResource(R.string.confirm_recycle_bin_summary),
+                    checked = confirmRecycleBin,
+                    onCheckedChange = { scope.launch { settings.setConfirmRecycleBin(it) } },
                 )
 
                 SectionHeader(stringResource(R.string.locations))

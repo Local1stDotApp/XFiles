@@ -168,6 +168,8 @@
     <string name="move_to_recycle_bin_confirmation">%1$s%2$s Geri Dönüşüm Kutusu\'na taşınsın mı?</string>
     <string name="mixed_delete_confirmation">%1$s%2$s Geri Dönüşüm Kutusu\'na taşınır. Kurtarılamayan öğeler kalıcı olarak silinir.</string>
     <string name="delete_permanently">Kalıcı olarak sil</string>
+    <string name="confirm_recycle_bin">Geri Dönüşüm Kutusu\'na taşımadan önce sor</string>
+    <string name="confirm_recycle_bin_summary">Kalıcı silme her zaman önce sorar</string>
     <string name="restore">Geri yükle</string>
     <string name="empty_recycle_bin">Geri Dönüşüm Kutusu\'nu boşalt</string>
     <string name="empty_recycle_bin_confirmation">Geri Dönüşüm Kutusu\'ndaki her şey kalıcı olarak silinsin mi? Bu geri alınamaz.</string>

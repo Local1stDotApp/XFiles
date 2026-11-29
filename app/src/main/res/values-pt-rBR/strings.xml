@@ -168,6 +168,8 @@ Monte esse local como pasta em outro app primeiro — RCX (rclone), Nextcloud ou
     <string name="move_to_recycle_bin_confirmation">Mover %1$s%2$s para a lixeira?</string>
     <string name="mixed_delete_confirmation">%1$s%2$s será movido para a lixeira. O que não puder ser recuperado será excluído permanentemente.</string>
     <string name="delete_permanently">Excluir permanentemente</string>
+    <string name="confirm_recycle_bin">Perguntar antes de mover para a lixeira</string>
+    <string name="confirm_recycle_bin_summary">A exclusão permanente sempre pede confirmação</string>
     <string name="restore">Restaurar</string>
     <string name="empty_recycle_bin">Esvaziar lixeira</string>
     <string name="empty_recycle_bin_confirmation">Excluir permanentemente tudo na lixeira? Isto não pode ser desfeito.</string>

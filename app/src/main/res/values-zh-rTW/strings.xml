@@ -168,6 +168,8 @@
     <string name="move_to_recycle_bin_confirmation">要將 %1$s%2$s 移至資源回收筒嗎？</string>
     <string name="mixed_delete_confirmation">將 %1$s%2$s 移至資源回收筒。無法復原的項目會永久刪除。</string>
     <string name="delete_permanently">永久刪除</string>
+    <string name="confirm_recycle_bin">移至資源回收筒前先詢問</string>
+    <string name="confirm_recycle_bin_summary">永久刪除時一律先詢問</string>
     <string name="restore">還原</string>
     <string name="empty_recycle_bin">清空資源回收筒</string>
     <string name="empty_recycle_bin_confirmation">要永久刪除資源回收筒中的所有項目嗎？此操作無法復原。</string>

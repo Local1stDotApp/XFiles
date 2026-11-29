@@ -3,6 +3,14 @@ package app.local1st.files.ui.dialogs
 import app.local1st.files.core.fs.DeleteDisposition
 import app.local1st.files.core.fs.XEntry
 
+/**
+ * Whether a delete asks first. One that only moves things to the Recycle Bin can be undone
+ * from there, so it asks only when the user wants it to ([confirmRecycleBin]). One that
+ * removes anything for good always asks.
+ */
+internal fun deleteAsksFirst(mode: DeleteDisposition, confirmRecycleBin: Boolean): Boolean =
+    mode != DeleteDisposition.TRASH || confirmRecycleBin
+
 /** Modal UI requested by MainViewModel; rendered by MainDialogs (ui/dialogs/Dialogs.kt). */
 sealed interface DialogRequest {
     data class ConfirmDelete(

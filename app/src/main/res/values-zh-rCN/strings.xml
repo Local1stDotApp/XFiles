@@ -166,6 +166,8 @@
     <string name="move_to_recycle_bin_confirmation">将 %1$s%2$s 移到回收站？</string>
     <string name="mixed_delete_confirmation">将 %1$s%2$s 移到回收站。无法恢复的项目会被永久删除。</string>
     <string name="delete_permanently">永久删除</string>
+    <string name="confirm_recycle_bin">移到回收站前询问</string>
+    <string name="confirm_recycle_bin_summary">永久删除时始终先询问</string>
     <string name="restore">还原</string>
     <string name="empty_recycle_bin">清空回收站</string>
     <string name="empty_recycle_bin_confirmation">永久删除回收站中的全部内容？此操作无法撤销。</string>

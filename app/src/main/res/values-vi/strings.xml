@@ -168,6 +168,8 @@ Hãy gắn vị trí đó thành thư mục trong ứng dụng khác trước �
     <string name="move_to_recycle_bin_confirmation">Chuyển %1$s%2$s vào Thùng rác?</string>
     <string name="mixed_delete_confirmation">%1$s%2$s sẽ được chuyển vào Thùng rác. Mục không thể khôi phục sẽ bị xóa vĩnh viễn.</string>
     <string name="delete_permanently">Xóa vĩnh viễn</string>
+    <string name="confirm_recycle_bin">Hỏi trước khi chuyển vào Thùng rác</string>
+    <string name="confirm_recycle_bin_summary">Xóa vĩnh viễn luôn hỏi trước</string>
     <string name="restore">Khôi phục</string>
     <string name="empty_recycle_bin">Dọn sạch Thùng rác</string>
     <string name="empty_recycle_bin_confirmation">Xóa vĩnh viễn mọi thứ trong Thùng rác? Không thể hoàn tác thao tác này.</string>
