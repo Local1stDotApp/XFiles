@@ -116,6 +116,42 @@ class NestedArchiveTest {
     }
 
     @Test
+    fun filesPickedFromSeveralArchivesAreReadTogether() {
+        val tar = tarGz("a/1.txt" to "one", "a/2.txt" to "two", "b/3.txt" to "three")
+        val outer = archive(
+            "outer.zip",
+            stored("pack.tar.gz" to tar, "base.apk" to zip("x" to "in the apk"), "top.txt" to "top".toByteArray()),
+        )
+        // Not in the order the archives have them.
+        val ids = listOf(
+            XId.zip(outer.path, "pack.tar.gz/b/3.txt"),
+            XId.zip(outer.path, "top.txt"),
+            XId.zip(outer.path, "base.apk/x"),
+            XId.zip(outer.path, "pack.tar.gz/a/1.txt"),
+        )
+
+        val seen = LinkedHashMap<String, String>()
+        fileSystem.readFiles(ids) { id, input -> seen[id] = input.readBytes().decodeToString() }
+
+        assertEquals(ids.toSet(), seen.keys)
+        assertEquals(listOf("three", "top", "in the apk", "one"), ids.map(seen::getValue))
+        // Each archive in its own order: the tar's first file before its last.
+        assertTrue(seen.keys.indexOf(ids[3]) < seen.keys.indexOf(ids[0]))
+    }
+
+    @Test
+    fun readingTogetherRefusesFoldersAndMissingFiles() {
+        val outer = archive("outer.zip", zip("docs/note.txt" to "note"))
+
+        assertThrows(IOException::class.java) {
+            fileSystem.readFiles(listOf(XId.zip(outer.path, "docs"))) { _, _ -> }
+        }
+        assertThrows(IOException::class.java) {
+            fileSystem.readFiles(listOf(XId.zip(outer.path, "docs/missing.txt"))) { _, _ -> }
+        }
+    }
+
+    @Test
     fun pathsThatLeadNowhereAreNotFound() {
         val bundle = archive("app.apks", stored("base.apk" to zip("inside" to "x"), "notes.txt" to "plain".toByteArray()))
 

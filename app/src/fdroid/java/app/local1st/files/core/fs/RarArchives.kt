@@ -24,8 +24,12 @@ internal object RarArchives {
     @Suppress("UNUSED_PARAMETER")
     fun openEntry(archiveFile: File, rawName: String, index: Int): InputStream = throw unsupported(archiveFile)
 
-    fun forEachFile(archiveFile: File, visit: (rawName: String, index: Int, input: InputStream) -> Unit): Unit =
-        throw unsupported(archiveFile)
+    @Suppress("UNUSED_PARAMETER")
+    fun forEachFile(
+        archiveFile: File,
+        more: () -> Boolean = { true },
+        visit: (rawName: String, index: Int, input: InputStream) -> Unit,
+    ): Unit = throw unsupported(archiveFile)
 
     private fun unsupported(archiveFile: File) = IOException("Cannot open archive ${archiveFile.name}")
 }

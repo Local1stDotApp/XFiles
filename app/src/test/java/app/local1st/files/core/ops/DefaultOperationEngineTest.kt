@@ -28,6 +28,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry
+import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
+import org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStream
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -224,6 +227,102 @@ class DefaultOperationEngineTest {
         assertEquals("the manifest", File(copied.path, "manifest").readText())
         assertEquals("the strings", File(copied.path, "res/values/strings").readText())
         assertEquals(base.toList(), File(copied.path, "base.apk").readBytes().toList())
+    }
+
+    @Test
+    fun filesPickedInsideATarGzReplaceWhatIsThere() {
+        val (engine, archives, local) = archiveEngine()
+        val archive = archiveEntry(
+            "pack.tar.gz",
+            tarGzOf("docs/a" to "new a", "docs/b" to "new b", "docs/deep/c" to "c", "other" to "other"),
+        )
+        val docs = archives.list(archives.list(archive).first { it.name == "docs" })
+        val destFile = temporaryFolder.newFolder("dest").apply {
+            resolve("a").writeText("old a")
+            resolve("deep").mkdir()
+            resolve("deep/stale").writeText("stale")
+        }
+
+        val copy = runOp(
+            engine,
+            FileOp.Copy(docs, checkNotNull(local.stat(XId.file(destFile.absolutePath)))),
+            ConflictResolution(ConflictChoice.OVERWRITE, applyToAll = true),
+        )
+
+        assertTrue(copy.message, copy.success)
+        assertEquals("new a", destFile.resolve("a").readText())
+        assertEquals("new b", destFile.resolve("b").readText())
+        // A folder is replaced whole, as it is when the source is on disk.
+        assertEquals(listOf("c"), destFile.resolve("deep").list()!!.toList())
+        assertEquals("c", destFile.resolve("deep/c").readText())
+        assertEquals(setOf("a", "b", "deep"), destFile.list()!!.toSet())
+    }
+
+    @Test
+    fun sameNamedFilesOfOneArchiveAreAskedAboutInTurn() {
+        val (engine, archives, local) = archiveEngine()
+        val archive = archiveEntry("pack.zip", zipOf("one/x" to "first".toByteArray(), "two/x" to "second".toByteArray()))
+        val picked = archives.list(archive).map { archives.list(it).single() }
+        assertEquals(listOf("first", "second"), picked.map { archives.openIn(it).use { s -> String(s.readBytes()) } })
+        fun dest(name: String) = temporaryFolder.newFolder(name)
+
+        val kept = dest("kept")
+        val keep = runOp(
+            engine,
+            FileOp.Copy(picked, checkNotNull(local.stat(XId.file(kept.absolutePath)))),
+            ConflictResolution(ConflictChoice.RENAME),
+        )
+        assertTrue(keep.message, keep.success)
+        assertEquals("first", kept.resolve("x").readText())
+        assertEquals("second", kept.resolve("x (1)").readText())
+
+        // The second replaces the first, not whichever the archive happens to hold last.
+        for (order in listOf(picked, picked.reversed())) {
+            val replaced = dest("replaced-${order.first().id.hashCode()}")
+            val replace = runOp(
+                engine,
+                FileOp.Copy(order, checkNotNull(local.stat(XId.file(replaced.absolutePath)))),
+                ConflictResolution(ConflictChoice.OVERWRITE),
+            )
+            assertTrue(replace.message, replace.success)
+            assertEquals(listOf("x"), replaced.list()!!.toList())
+            assertEquals(archives.openIn(order.last()).use { String(it.readBytes()) }, replaced.resolve("x").readText())
+        }
+    }
+
+    private fun archiveEngine(): Triple<DefaultOperationEngine, ArchiveFileSystem, LocalFileSystem> {
+        val local = LocalFileSystem()
+        val archives = ArchiveFileSystem(mimeOf = { null })
+        val engine = DefaultOperationEngine(
+            scope,
+            FsRegistry().apply { register(local); register(archives) },
+            temporaryFolder.newFolder(),
+        )
+        return Triple(engine, archives, local)
+    }
+
+    private fun archiveEntry(name: String, bytes: ByteArray): XEntry {
+        val file = temporaryFolder.newFile(name).apply { writeBytes(bytes) }
+        return XEntry(
+            id = XId.file(file.absolutePath),
+            name = file.name,
+            isDir = false,
+            kind = EntryKind.ARCHIVE,
+            localPath = file.absolutePath,
+        )
+    }
+
+    private fun tarGzOf(vararg members: Pair<String, String>): ByteArray {
+        val out = ByteArrayOutputStream()
+        TarArchiveOutputStream(GzipCompressorOutputStream(out)).use { tar ->
+            members.forEach { (name, content) ->
+                val bytes = content.toByteArray()
+                tar.putArchiveEntry(TarArchiveEntry(name).apply { size = bytes.size.toLong() })
+                tar.write(bytes)
+                tar.closeArchiveEntry()
+            }
+        }
+        return out.toByteArray()
     }
 
     private fun zipOf(vararg members: Pair<String, ByteArray>, stored: Boolean = false): ByteArray {

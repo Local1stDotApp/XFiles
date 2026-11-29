@@ -196,69 +196,84 @@ class DefaultOperationEngine(
 
         var remembered: ConflictChoice? = null
         var processed = movedFast
-        for ((i, src) in pending.withIndex()) {
-            t.ensureActive()
-            var name = appExports[src.id]?.name ?: src.name
-            if (isConcealedBinName(destDir, name)) {
-                name = uniqueName(name, src.isDir, destNames)
-            }
-            var displaced: TrashRecord? = null
-            var copiedApp = false
-            try {
-                if (name in destNames) {
-                    val choice = remembered ?: t.awaitConflict(Conflict(src, name)).let { res ->
-                        if (res.applyToAll) remembered = res.choice
-                        res.choice
-                    }
-                    when (choice) {
-                        ConflictChoice.SKIP -> {
-                            t.skipItems(perSource[i])
-                            continue
+        // A source inside an archive has its folders made in its turn; its files wait for
+        // one pass over the archive. See ArchiveFill.
+        val fill = ArchiveFill(destDir, t, dirty)
+        try {
+            for ((i, src) in pending.withIndex()) {
+                t.ensureActive()
+                var name = appExports[src.id]?.name ?: src.name
+                if (isConcealedBinName(destDir, name)) {
+                    name = uniqueName(name, src.isDir, destNames)
+                }
+                val fromArchive = fill.reads(src)
+                // Anything copied the usual way comes after the sources before it, as it always
+                // did. A name still waiting has to be on disk before it is asked about.
+                if (!fromArchive || name in fill.names) fill.write()
+                var displaced: TrashRecord? = null
+                var copiedApp = false
+                try {
+                    if (name in destNames) {
+                        val choice = remembered ?: t.awaitConflict(Conflict(src, name)).let { res ->
+                            if (res.applyToAll) remembered = res.choice
+                            res.choice
                         }
-                        ConflictChoice.OVERWRITE -> {
-                            // Overwriting a dir replaces it wholesale, not per child.
-                            // Overwriting the source itself would destroy the bytes we
-                            // are about to read, so skip instead.
-                            val existing = childNamed(destDir, name)
-                            if (existing != null && isSelfOrInside(src, existing)) {
+                        when (choice) {
+                            ConflictChoice.SKIP -> {
                                 t.skipItems(perSource[i])
                                 continue
                             }
-                            if (existing != null) displaced = displaceForOverwrite(existing, dirty)
+                            ConflictChoice.OVERWRITE -> {
+                                // Overwriting a dir replaces it wholesale, not per child.
+                                // Overwriting the source itself would destroy the bytes we
+                                // are about to read, so skip instead.
+                                val existing = childNamed(destDir, name)
+                                if (existing != null && isSelfOrInside(src, existing)) {
+                                    t.skipItems(perSource[i])
+                                    continue
+                                }
+                                if (existing != null) displaced = displaceForOverwrite(existing, dirty)
+                            }
+                            ConflictChoice.RENAME -> name = uniqueName(name, src.isDir, destNames)
                         }
-                        ConflictChoice.RENAME -> name = uniqueName(name, src.isDir, destNames)
                     }
-                }
-                val export = appExports[src.id]
-                if (export != null) {
-                    copyAppPackage(src, destDir, name, export, t)
-                    copiedApp = true
-                } else {
-                    copyTree(src, destDir, name, t, carryBin = op.move)
-                }
-                if (displaced != null) {
-                    try {
-                        trash.purge(displaced)
-                    } catch (_: IOException) {
-                        // The replacement is already in place. The occupant stays recoverable.
+                    val export = appExports[src.id]
+                    if (export != null) {
+                        copyAppPackage(src, destDir, name, export, t)
+                        copiedApp = true
+                    } else if (fromArchive) {
+                        fill.add(src, name)
+                        // The occupant is the fill's to purge or put back from here on.
+                        fill.replaced(displaced, name)
+                        displaced = null
+                    } else {
+                        copyTree(src, destDir, name, t, carryBin = op.move)
                     }
-                    dirty += XId.TRASH_ROOT
+                    if (displaced != null) {
+                        try {
+                            trash.purge(displaced)
+                        } catch (_: IOException) {
+                            // The replacement is already in place. The occupant stays recoverable.
+                        }
+                        dirty += XId.TRASH_ROOT
+                    }
+                } catch (failure: Exception) {
+                    undoOverwrite(displaced, destDir, name)
+                    throw failure
                 }
-            } catch (cancelled: CancellationException) {
-                undoOverwrite(displaced, destDir, name)
-                throw cancelled
-            } catch (failure: Exception) {
-                undoOverwrite(displaced, destDir, name)
-                throw failure
+                destNames += name
+                // An app isn't a real file on a writable fs — there's nothing to remove after a "move".
+                if (op.move && !copiedApp) {
+                    deleteSource(src, siblings)
+                    forgetTrash(src, dirty)
+                    XId.parent(src.id)?.let(dirty::add)
+                }
+                processed++
             }
-            destNames += name
-            // An app isn't a real file on a writable fs — there's nothing to remove after a "move".
-            if (op.move && !copiedApp) {
-                deleteSource(src, siblings)
-                forgetTrash(src, dirty)
-                XId.parent(src.id)?.let(dirty::add)
-            }
-            processed++
+            fill.write()
+        } catch (failure: Exception) {
+            fill.undo()
+            throw failure
         }
         return when {
             rejected > 0 && processed == 0 -> "Cannot copy a folder into itself"
@@ -804,6 +819,12 @@ class DefaultOperationEngine(
         taken += registry.forEntry(destDir).list(destDir).map { it.name }
         if (isConcealedBinName(destDir, TrashPaths.DIR_NAME)) taken += TrashPaths.DIR_NAME
         val targets = HashMap<String, Pair<XEntry, String>>()
+        // The archive's path as the ids of its entries have it.
+        val archivePath = if (archiveRoot.scheme == XId.SCHEME_ZIP) {
+            XId.zipArchivePath(archiveRoot.id)
+        } else {
+            archiveRoot.localPath ?: archiveRoot.path
+        }
         for (child in children) {
             val childName = if (isConcealedBinName(destDir, child.name)) {
                 uniqueName(child.name, child.isDir, taken).also { taken += it }
@@ -819,21 +840,85 @@ class DefaultOperationEngine(
         if (archiveFs is ArchiveFileSystem) {
             // Archive order, so a tar.xz or a solid 7z/RAR decodes once rather than once per file.
             archiveFs.forEachFile(archiveRoot) { innerPath, input ->
-                val (parent, name) = targets.remove(innerPath) ?: return@forEachFile
+                val (parent, name) = targets.remove(XId.zip(archivePath, innerPath)) ?: return@forEachFile
                 t.ensureActive()
                 t.current(name)
                 writeFile(input, parent, name, t)
                 t.itemsDone(1)
             }
-            targets.keys.firstOrNull()?.let { throw IOException("Cannot extract $it from ${archive.name}") }
+            targets.keys.firstOrNull()?.let {
+                throw IOException("Cannot extract ${XId.zipInnerPath(it)} from ${archive.name}")
+            }
         }
         return "Extracted ${archive.name}"
     }
 
     /**
-     * [copyTree]'s walk for an archive being extracted: makes the folders the same way, and
-     * records where each file goes, keyed by its path inside the archive, for one pass over
-     * the archive to fill in.
+     * The files of one copy that are inside archives. Opening each on its own opens its
+     * archive again every time, and a tar.gz or a solid 7z is then decoded from the top once
+     * per file. So a source inside an archive only has its folders made when its turn comes
+     * ([add]); [write] streams the files of all such sources in one pass over each archive.
+     */
+    private inner class ArchiveFill(
+        private val destDir: XEntry,
+        private val t: RunningOpImpl,
+        private val dirty: MutableSet<String>,
+    ) {
+        /** Entry id to the folder and the name its bytes go to. */
+        private val targets = HashMap<String, Pair<XEntry, String>>()
+
+        /** What the sources still waiting replaced in [destDir], and under which name. */
+        private val displaced = ArrayList<Pair<TrashRecord, String>>()
+
+        /** The names in [destDir] that sources still waiting take. */
+        val names: MutableSet<String> = nameSetFor(destDir)
+
+        fun reads(src: XEntry): Boolean =
+            src.scheme == XId.SCHEME_ZIP && registry.forScheme(XId.SCHEME_ZIP) is ArchiveFileSystem
+
+        fun add(src: XEntry, name: String) {
+            names += name
+            planExtract(src, destDir, name, t, targets)
+        }
+
+        fun replaced(occupant: TrashRecord?, name: String) {
+            if (occupant != null) displaced += occupant to name
+        }
+
+        fun write() {
+            if (targets.isNotEmpty()) {
+                val archives = registry.forScheme(XId.SCHEME_ZIP) as ArchiveFileSystem
+                archives.readFiles(targets.keys.toList()) { id, input ->
+                    val (parent, name) = targets.remove(id) ?: return@readFiles
+                    t.ensureActive()
+                    t.current(name)
+                    writeFile(input, parent, name, t)
+                    t.itemsDone(1)
+                }
+                targets.keys.firstOrNull()?.let { throw IOException("Cannot copy ${it.substringAfterLast('/')}") }
+            }
+            for ((occupant, _) in displaced) {
+                try {
+                    trash.purge(occupant)
+                } catch (_: IOException) {
+                    // The replacement is already in place. The occupant stays recoverable.
+                }
+                dirty += XId.TRASH_ROOT
+            }
+            displaced.clear()
+            names.clear()
+        }
+
+        /** After a failure: every occupant goes back where its replacement never became whole. */
+        fun undo() {
+            for ((occupant, name) in displaced) undoOverwrite(occupant, destDir, name)
+            displaced.clear()
+        }
+    }
+
+    /**
+     * [copyTree]'s walk for files inside an archive: makes the folders the same way, and
+     * records where each file goes, keyed by its id, for one pass over the archive to fill in.
      */
     private fun planExtract(
         src: XEntry,
@@ -852,7 +937,7 @@ class DefaultOperationEngine(
                 planExtract(child, newDir, child.name, t, targets)
             }
         } else {
-            targets[XId.zipInnerPath(src.id)] = destParent to name
+            targets[src.id] = destParent to name
         }
     }
 

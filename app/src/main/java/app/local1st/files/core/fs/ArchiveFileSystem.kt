@@ -114,37 +114,95 @@ class ArchiveFileSystem(
         val (archivePath, innerPath) = resolveTarget(archive)
         val at = locate(archivePath, innerPath, enter = true)
             ?: throw IOException("Entry not found in ${File(archivePath).name}: /$innerPath")
-        val source = at.source
-        val tree = at.tree
-        val prefix = at.prefix
+        streamFiles(at.source, at.tree, wanted = null) { node, input -> visit(at.prefix + node.innerPath, input) }
+    }
+
+    /**
+     * Streams the files [ids] name, the way [forEachFile] streams a whole archive: each archive
+     * they are in is opened once and read in its own order, no further than the last file
+     * asked for. [openIn] for each file opens the archive again every time, and in a tar.gz or
+     * a solid 7z decodes everything before that file again, so the work grows with the square
+     * of the number of files.
+     */
+    fun readFiles(ids: Collection<String>, visit: (id: String, input: InputStream) -> Unit) {
+        class Batch(val source: Source, val tree: ArchiveTree) {
+            val nodes = HashMap<Int, Node>()
+            val ids = HashMap<Int, String>()
+        }
+        // The archive on disk is checked once, not once per file: a stat through FUSE is slow.
+        val roots = HashMap<String, Source>()
+        val batches = LinkedHashMap<CacheKey, Batch>()
+        for (id in ids) {
+            if (XId.schemeOf(id) != XId.SCHEME_ZIP) throw IOException("Not an archive entry: $id")
+            val archivePath = XId.zipArchivePath(id)
+            val innerPath = XId.zipInnerPath(id)
+            val root = roots.getOrPut(archivePath) { fileSource(requireArchiveFile(archivePath)) }
+            val at = locate(root, innerPath, enter = false)
+                ?: throw IOException("Entry not found in ${root.name}: /$innerPath")
+            if (at.node.isDir) throw IOException("Cannot open a folder as a file: ${at.node.name}")
+            val batch = batches.getOrPut(at.source.key) { Batch(at.source, at.tree) }
+            batch.nodes[at.node.index] = at.node
+            batch.ids[at.node.index] = id
+        }
+        for (batch in batches.values) {
+            streamFiles(batch.source, batch.tree, batch.nodes) { node, input ->
+                visit(batch.ids.getValue(node.index), input)
+            }
+        }
+    }
+
+    /**
+     * One pass over the archive at [source], in its own order. [visit] gets each file of
+     * [wanted], which is keyed by [Node.index], or every file when that is null, with a stream
+     * that is only valid during the call. The pass ends with the last file wanted.
+     */
+    private fun streamFiles(
+        source: Source,
+        tree: ArchiveTree,
+        wanted: Map<Int, Node>?,
+        visit: (node: Node, input: InputStream) -> Unit,
+    ) {
         val format = formatOf(source.name)
+        var left = wanted?.size ?: -1
         /** The node an archive entry fills, unless a later entry or a folder took its place. */
         fun target(rawName: String, index: Int): Node? {
+            if (wanted != null && index !in wanted) return null
             val node = tree.byPath[ArchivePaths.normalize(rawName)] ?: return null
             return node.takeIf { !it.isDir && it.index == index }
         }
         when {
             format == ArchiveFormat.ZIP -> openZip(source).use { zip ->
-                for (zipEntry in zip.entries) {
-                    if (zipEntry.isDirectory) continue
-                    val node = target(zipEntry.name, zipEntry.index) ?: continue
-                    zip.openEntry(zipEntry.index).use { visit(prefix + node.innerPath, it) }
+                if (wanted != null) {
+                    // By index: no list of every entry is built to read a few of them.
+                    for (index in wanted.keys.sorted()) {
+                        zip.openEntry(index).use { visit(wanted.getValue(index), it) }
+                    }
+                } else {
+                    for (zipEntry in zip.entries) {
+                        if (zipEntry.isDirectory) continue
+                        val node = target(zipEntry.name, zipEntry.index) ?: continue
+                        zip.openEntry(zipEntry.index).use { visit(node, it) }
+                    }
                 }
             }
             format == ArchiveFormat.SINGLE -> {
                 val node = tree.root.children.values.firstOrNull() ?: return
-                openSingleCompressed(source).use { visit(prefix + node.innerPath, it) }
+                openSingleCompressed(source).use { visit(node, it) }
             }
             format == ArchiveFormat.RAR && RarArchives.readsItself(source.file) ->
-                RarArchives.forEachFile(source.file) { rawName, index, input ->
-                    target(rawName, index)?.let { visit(prefix + it.innerPath, input) }
+                RarArchives.forEachFile(source.file, more = { left != 0 }) { rawName, index, input ->
+                    target(rawName, index)?.let {
+                        visit(it, input)
+                        left--
+                    }
                 }
             else -> openLibArchive(source, format, forData = true).use { reader ->
-                while (true) {
+                while (left != 0) {
                     val e = reader.next() ?: break
                     if (!e.isFile) continue
                     val node = target(entryName(e, source), e.ordinal) ?: continue
-                    visit(prefix + node.innerPath, reader.entryStream())
+                    visit(node, reader.entryStream())
+                    left--
                 }
             }
         }
@@ -515,8 +573,12 @@ class ArchiveFileSystem(
      * With [enter], a path that names an archive gives that archive's root, to list it; without,
      * its entry in the archive around it, to stat or read it. Null when nothing has the path.
      */
-    private fun locate(archivePath: String, innerPath: String, enter: Boolean): Located? {
-        var source = fileSource(requireArchiveFile(archivePath))
+    private fun locate(archivePath: String, innerPath: String, enter: Boolean): Located? =
+        locate(fileSource(requireArchiveFile(archivePath)), innerPath, enter)
+
+    /** [locate] from [root], the archive on disk. */
+    private fun locate(root: Source, innerPath: String, enter: Boolean): Located? {
+        var source = root
         var rest = innerPath
         var prefix = ""
         repeat(MAX_NESTING) {
@@ -530,7 +592,7 @@ class ArchiveFileSystem(
             prefix += inner.innerPath + "/"
             rest = rest.substring(inner.innerPath.length).trimStart('/')
         }
-        throw IOException("Too many archives inside one another: ${File(archivePath).name}")
+        throw IOException("Too many archives inside one another: ${root.name}")
     }
 
     /** The archive entry of [tree] that [path] goes through, if it does. */

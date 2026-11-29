@@ -69,10 +69,18 @@ internal object RarArchives {
         }
     }
 
-    /** Streams every member in archive order, decoding the solid stream once. */
-    fun forEachFile(archiveFile: File, visit: (rawName: String, index: Int, input: InputStream) -> Unit) {
+    /**
+     * Streams every member in archive order, decoding the solid stream once, for as long as
+     * [more] says a member is still wanted.
+     */
+    fun forEachFile(
+        archiveFile: File,
+        more: () -> Boolean = { true },
+        visit: (rawName: String, index: Int, input: InputStream) -> Unit,
+    ) {
         open(archiveFile).use { rar ->
             for ((index, header) in rar.archive.fileHeaders.withIndex()) {
+                if (!more()) return
                 if (header.isDirectory) continue
                 check(rar, header, archiveFile)
                 val stream = ExtractedStream(header.fileName, sizeOf(header), onDone = {}) { sink ->
