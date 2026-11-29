@@ -1,11 +1,13 @@
 package app.local1st.files.di
 
+import android.media.MediaScannerConnection
 import android.os.Build
 import app.local1st.files.R
 import app.local1st.files.core.fs.AppsFileSystem
 import app.local1st.files.core.fs.ArchiveFileSystem
 import app.local1st.files.core.fs.DefaultRootsRepository
 import app.local1st.files.core.fs.LocalFileSystem
+import app.local1st.files.core.fs.MediaIndexSync
 import app.local1st.files.core.fs.ResolverDocumentsBackend
 import app.local1st.files.core.fs.RootFileSystem
 import app.local1st.files.core.fs.SafFileSystem
@@ -17,12 +19,14 @@ import app.local1st.files.core.fs.TrashVolume
 import app.local1st.files.core.fs.VolumeTrashMover
 import app.local1st.files.core.fs.unionFileAndGrantNames
 import app.local1st.files.core.fs.writeUtf8Atomically
+import java.io.File
 import java.nio.file.Files
 import app.local1st.files.core.fs.priv.PrivilegedAccess
 import app.local1st.files.core.fs.priv.ShizukuGate
 import app.local1st.files.core.ops.DefaultOperationEngine
 import app.local1st.files.core.search.DefaultSearchEngine
 import app.local1st.files.core.search.MediaStoreFileIndex
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /** Wires concrete implementations into [Graph]. */
@@ -35,10 +39,27 @@ fun initGraph(graph: Graph) {
         runCatching { graph.roots.currentMountedVolumes().map { it.path } }.getOrDefault(emptyList())
     }
     val rootFs = RootFileSystem(volumeRoots)
+    // From Android 11 MediaProvider serves shared storage, and its scanner takes a folder
+    // whole and drops the rows of a path that is gone. Before that no file path kept the
+    // index in step, and the app does not read it there.
+    val mediaIndex = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        MediaIndexSync(
+            journal = File(Graph.appContext.noBackupFilesDir, "media-index-journal"),
+            scan = { paths, scanned ->
+                MediaScannerConnection.scanFile(Graph.appContext, paths.toTypedArray(), null) { path, _ ->
+                    scanned(path)
+                }
+            },
+        )
+    } else {
+        null
+    }
+    val onChanged: (String) -> Unit = { path -> mediaIndex?.changed(path) }
     val localFs = LocalFileSystem(
         graph.legacySaf,
         privilegedFallback = rootFs,
         volumeRoots = volumeRoots,
+        onChanged = onChanged,
     )
     val saf = graph.legacySaf
     val trash = TrashStore(
@@ -101,6 +122,7 @@ fun initGraph(graph: Graph) {
                 if (document == null) null else saf.openInput(document)
             }
         },
+        onChanged = onChanged,
     )
     graph.trash = trash
     graph.fsRegistry.register(localFs)
@@ -153,9 +175,13 @@ fun initGraph(graph: Graph) {
         graph.fsRegistry,
         Graph.appContext.cacheDir,
         trash,
+        index = mediaIndex,
     )
-    // From Android 11 MediaStore keeps every shared-storage name current, so a search of
-    // all storage reads it instead of walking each volume. Older releases only rescan it.
+    // What a process that died had changed and not yet seen scanned.
+    if (mediaIndex != null) Graph.appScope.launch(Dispatchers.IO) { mediaIndex.replay() }
+    // From Android 11 MediaStore has every shared-storage name, with mediaIndex adding what
+    // the app itself changes, so a search of all storage reads it instead of walking each
+    // volume. Older releases only rescan it.
     graph.fileNameIndex = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         MediaStoreFileIndex(Graph.appContext)
     } else {

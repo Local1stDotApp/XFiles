@@ -5,6 +5,7 @@ import app.local1st.files.core.fs.DocumentsBackend
 import app.local1st.files.core.fs.EntryKind
 import app.local1st.files.core.fs.FsRegistry
 import app.local1st.files.core.fs.LocalFileSystem
+import app.local1st.files.core.fs.MediaIndexSync
 import app.local1st.files.core.fs.MemoryDocumentsBackend
 import app.local1st.files.core.fs.SafFileSystem
 import app.local1st.files.core.fs.XEntry
@@ -288,6 +289,47 @@ class DefaultOperationEngineTest {
             assertEquals(listOf("x"), replaced.list()!!.toList())
             assertEquals(archives.openIn(order.last()).use { String(it.readBytes()) }, replaced.resolve("x").readText())
         }
+    }
+
+    @Test
+    fun anOperationsChangesAreScannedTogetherWhenItIsOver() {
+        val scans = java.util.Collections.synchronizedList(ArrayList<List<String>>())
+        val index = MediaIndexSync(
+            journal = temporaryFolder.newFile("journal"),
+            scan = { paths, _ -> scans += paths },
+            indexed = { true },
+        )
+        val local = LocalFileSystem(onChanged = index::changed)
+        val engine = DefaultOperationEngine(
+            scope,
+            FsRegistry().apply { register(local) },
+            temporaryFolder.newFolder(),
+            index = index,
+        )
+        val source = temporaryFolder.newFolder("photos").apply {
+            resolve("a").writeText("a")
+            resolve("album").mkdir()
+            resolve("album/b").writeText("b")
+        }
+        val loose = temporaryFolder.newFile("loose")
+        val dest = temporaryFolder.newFolder("dest")
+        fun entry(file: File) = checkNotNull(local.stat(XId.file(file.absolutePath)))
+
+        val copy = runOp(engine, FileOp.Copy(listOf(entry(source), entry(loose)), entry(dest)))
+        assertTrue(copy.message, copy.success)
+        // One scan call, with the copied folder as one path.
+        assertEquals(listOf(listOf(File(dest, "photos").path, File(dest, "loose").path)), scans.toList())
+
+        scans.clear()
+        val other = temporaryFolder.newFolder("other")
+        val move = runOp(engine, FileOp.Copy(listOf(entry(File(dest, "photos"))), entry(other), move = true))
+        assertTrue(move.message, move.success)
+        assertEquals(listOf(listOf(File(dest, "photos").path, File(other, "photos").path)), scans.toList())
+
+        scans.clear()
+        val delete = runOp(engine, FileOp.Delete(listOf(entry(File(other, "photos"))), permanent = true))
+        assertTrue(delete.message, delete.success)
+        assertEquals(listOf(listOf(File(other, "photos").path)), scans.toList())
     }
 
     private fun archiveEngine(): Triple<DefaultOperationEngine, ArchiveFileSystem, LocalFileSystem> {

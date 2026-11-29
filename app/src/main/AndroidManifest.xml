@@ -34,6 +34,10 @@
         android:name="android.hardware.usb.host"
         android:required="false" />
 
+    <!-- requestRawExternalStorageAccess (Android 12+, needs all-files access): MediaProvider
+         stops writing an index row for every file the app creates, renames or deletes through a
+         path, which took about 14 ms each. The app has what it changed scanned in afterwards:
+         see MediaIndexSync. -->
     <application
         android:name=".XFilesApp"
         android:allowBackup="true"
@@ -41,6 +45,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:requestLegacyExternalStorage="true"
+        android:requestRawExternalStorageAccess="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.XFiles">
 

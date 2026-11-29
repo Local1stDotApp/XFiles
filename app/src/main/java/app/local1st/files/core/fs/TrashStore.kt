@@ -120,6 +120,8 @@ class TrashStore(
     private val openRead: (File) -> java.io.InputStream? = { file ->
         if (file.isFile) file.inputStream() else null
     },
+    /** Told each path a file or folder left or came back to. See [MediaIndexSync]. */
+    private val onChanged: (String) -> Unit = {},
 ) {
     /** List, move, and restore share a volume's bin files. */
     private val gate = Any()
@@ -244,6 +246,8 @@ class TrashStore(
             abandonBucket(bucket, source)
             throw IOException("Cannot move ${entry.name} to the Recycle Bin")
         }
+        // Gone from where it was. Also said when the move is undone below: a scan settles it.
+        onChanged(path)
         val stored = File(bucket, source.name)
         // mover returned true only after the bytes were placed in the bucket. A stale
         // File.exists on the old path must not discard that and delete the new child.
@@ -344,6 +348,7 @@ class TrashStore(
                     // occupant back on top of the copy that just landed.
                 }
             }
+            onChanged(dest.path)
             return dest
         } finally {
             synchronized(gate) { releaseBinOwner(record.id) }
@@ -650,6 +655,8 @@ class TrashStore(
                 }
             }
         }
+        // A merged save changed the file's size.
+        changed.forEach(onChanged)
         return changed
     }
 

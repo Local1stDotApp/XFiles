@@ -57,6 +57,11 @@ class LocalFileSystem(
     private val grantSize: (File) -> Long? = { file ->
         legacySaf?.persistedDocument(file)?.takeIf { !it.isDirectory }?.size?.takeIf { it >= 0 }
     },
+    /**
+     * Told the path of everything made, written, renamed or deleted here, once per call and
+     * not once per file below it. See [MediaIndexSync].
+     */
+    private val onChanged: (String) -> Unit = {},
 ) : XFileSystem {
 
     override val scheme: String = XId.SCHEME_FILE
@@ -197,6 +202,13 @@ class LocalFileSystem(
     }
 
     override fun openOut(parentDir: XEntry, name: String): OutputStream {
+        val out = openOutput(parentDir, name)
+        val path = File(parentDir.path, name).path
+        // When it closes: a scan before that would take the file's size as it is half written.
+        return ReportingOutputStream(out) { onChanged(path) }
+    }
+
+    private fun openOutput(parentDir: XEntry, name: String): OutputStream {
         requireSafeEntryName(name)
         val parent = File(parentDir.path)
         refuseVolumeBinName(parent, name)
@@ -229,7 +241,10 @@ class LocalFileSystem(
         }
     }
 
-    override fun createFile(parentDir: XEntry, name: String): XEntry {
+    override fun createFile(parentDir: XEntry, name: String): XEntry =
+        createFileNode(parentDir, name).also { onChanged(File(parentDir.path, name).path) }
+
+    private fun createFileNode(parentDir: XEntry, name: String): XEntry {
         requireSafeEntryName(name)
         val file = File(parentDir.path, name)
         refuseVolumeBinName(file.parentFile, name)
@@ -264,9 +279,9 @@ class LocalFileSystem(
         refuseVolumeBinName(File(parentDir.path), name)
         // Idempotent: copy ops re-create destination subfolders that may already exist.
         if (dir.isDirectory) return toEntry(dir, readAttrs(dir))
-        if (!dir.mkdirs()) {
+        val made = if (!dir.mkdirs()) {
             val directError = IOException("Cannot create folder $name in ${parentDir.name}")
-            return withSafWrite(dir, directError) { saf, volume, tree ->
+            withSafWrite(dir, directError) { saf, volume, tree ->
                 val parent = saf.resolve(volume, tree, File(parentDir.path)) ?: throw directError
                 val existing = saf.child(tree, parent, name)
                 val document = when {
@@ -276,14 +291,27 @@ class LocalFileSystem(
                 }
                 toEntry(dir, document)
             }
+        } else {
+            toEntry(dir, readAttrs(dir))
         }
-        return toEntry(dir, readAttrs(dir))
+        // Only a folder made here: what a copy then puts in it is scanned with it.
+        onChanged(dir.path)
+        return made
     }
 
     override fun delete(entry: XEntry) = delete(entry, EditorSiblingScan())
 
     /** [delete] as one of several. [siblings] keeps each folder's listing for the next one. */
     fun delete(entry: XEntry, siblings: EditorSiblingScan) {
+        try {
+            deleteNode(entry, siblings)
+        } finally {
+            // Also when it failed part way through a folder: some of it is gone.
+            onChanged(File(entry.path).path)
+        }
+    }
+
+    private fun deleteNode(entry: XEntry, siblings: EditorSiblingScan) {
         val file = File(entry.path)
         // The link node itself can be unlinked. A path reached through it deletes the target.
         val linkNode = Files.isSymbolicLink(file.toPath())
@@ -449,7 +477,13 @@ class LocalFileSystem(
         // Failing here aborts before the bin record is dropped and hides the ready copy.
     }
 
-    override fun rename(entry: XEntry, newName: String): XEntry {
+    override fun rename(entry: XEntry, newName: String): XEntry =
+        renameNode(entry, newName).also { renamed ->
+            onChanged(File(entry.path).path)
+            onChanged(File(renamed.path).path)
+        }
+
+    private fun renameNode(entry: XEntry, newName: String): XEntry {
         requireSafeEntryName(newName)
         val file = File(entry.path)
         refuseCrossBin(file, entry.name)
@@ -515,7 +549,15 @@ class LocalFileSystem(
      * @return true if the edits were written; false if a previous complete tmp was restored
      *   instead, so the caller must reload from disk rather than treat its buffers as saved.
      */
-    fun replaceRanges(entry: XEntry, edits: List<ByteRangeEdit>, expected: FileStamp? = null): Boolean {
+    fun replaceRanges(entry: XEntry, edits: List<ByteRangeEdit>, expected: FileStamp? = null): Boolean =
+        try {
+            replaceRangesOf(entry, edits, expected)
+        } finally {
+            // The index holds the file's size and time.
+            onChanged(File(entry.localPath ?: entry.path).path)
+        }
+
+    private fun replaceRangesOf(entry: XEntry, edits: List<ByteRangeEdit>, expected: FileStamp?): Boolean {
         val target = File(entry.localPath ?: entry.path)
         // RandomAccessFile and FileInputStream follow links. A trashed symlink must not
         // write the live target.
@@ -1107,5 +1149,31 @@ internal fun skipExactly(input: InputStream, count: Long) {
         val n = input.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
         if (n < 0) throw IOException("Unexpected end of file")
         left -= n
+    }
+}
+
+/** [out], with [onClose] called once after it is closed, whether or not the close threw. */
+private class ReportingOutputStream(
+    private val out: OutputStream,
+    private val onClose: () -> Unit,
+) : OutputStream() {
+    private var closed = false
+
+    override fun write(b: Int) = out.write(b)
+
+    override fun write(b: ByteArray) = out.write(b)
+
+    override fun write(b: ByteArray, off: Int, len: Int) = out.write(b, off, len)
+
+    override fun flush() = out.flush()
+
+    override fun close() {
+        if (closed) return
+        closed = true
+        try {
+            out.close()
+        } finally {
+            onClose()
+        }
     }
 }

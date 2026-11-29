@@ -16,12 +16,6 @@ interface FileNameIndex {
      * root's recycle bin.
      */
     fun matchingPaths(query: String, roots: List<String>, limit: Int): List<String>
-
-    /**
-     * Adds the folder the app just made at [path]. The index may not learn of an empty
-     * folder on its own, and a search would then miss it by name. Returns at once.
-     */
-    fun addFolder(path: String)
 }
 
 /** The WHERE clause of a MediaStore files query. Plain strings, so JVM tests can check it. */

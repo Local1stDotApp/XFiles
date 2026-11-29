@@ -6,6 +6,7 @@ import app.local1st.files.core.fs.EntryKind
 import app.local1st.files.core.fs.FsRegistry
 import app.local1st.files.core.fs.HiddenBin
 import app.local1st.files.core.fs.LocalFileSystem
+import app.local1st.files.core.fs.MediaIndexSync
 import app.local1st.files.core.fs.TrashPaths
 import app.local1st.files.core.fs.TrashRecord
 import app.local1st.files.core.fs.TrashStore
@@ -30,6 +31,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.asContextElement
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val COPY_BUFFER_SIZE = 128 * 1024
 
@@ -73,6 +76,8 @@ class DefaultOperationEngine(
     private val registry: FsRegistry,
     private val cacheDir: File,
     private val trash: TrashStore = TrashStore(volumes = { emptyList() }),
+    /** Scans what each operation changed once it is over. Null where nothing needs it. */
+    private val index: MediaIndexSync? = null,
 ) : OperationEngine {
 
     private val nextId = AtomicLong(1L)
@@ -95,7 +100,22 @@ class DefaultOperationEngine(
         return running
     }
 
+    /** [run] with the operation's changes to the media index held until it is over. */
     private suspend fun execute(op: FileOp, running: RunningOpImpl) {
+        val batch = index?.Batch()
+        try {
+            if (index == null || batch == null) {
+                run(op, running)
+            } else {
+                // The file systems report on whichever thread the coroutine is resumed on.
+                withContext(index.current.asContextElement(batch)) { run(op, running) }
+            }
+        } finally {
+            batch?.close()
+        }
+    }
+
+    private suspend fun run(op: FileOp, running: RunningOpImpl) {
         val dirty = LinkedHashSet<String>()
         try {
             val message = when (op) {
@@ -292,8 +312,13 @@ class DefaultOperationEngine(
         if (src.name in destNames) return false
         // Sidecar display names are not filesystem names and may contain a slash.
         if (!isSafeFastRenameName(src.name)) return false
-        val renamed = File(src.path).renameTo(File(destDir.path, src.name))
-        if (renamed) destNames += src.name
+        val target = File(destDir.path, src.name)
+        val renamed = File(src.path).renameTo(target)
+        if (renamed) {
+            destNames += src.name
+            index?.changed(File(src.path).path)
+            index?.changed(target.path)
+        }
         return renamed
     }
 
@@ -367,6 +392,7 @@ class DefaultOperationEngine(
             LinkOption.NOFOLLOW_LINKS,
             StandardCopyOption.REPLACE_EXISTING,
         )
+        index?.changed(dest.toString())
         return true
     }
 
@@ -802,6 +828,8 @@ class DefaultOperationEngine(
                 throw e
             } finally {
                 publisher.cancel()
+                // ZipTurbo writes the files itself. Part of them are there when it fails, too.
+                index?.changed(destFile.path)
             }
             t.setBytesDone(done.get())
             return "Extracted ${archive.name}"

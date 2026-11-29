@@ -2,7 +2,6 @@ package app.local1st.files.core.search
 
 import android.content.ContentResolver
 import android.content.Context
-import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.Bundle
 import android.os.storage.StorageManager
@@ -14,9 +13,11 @@ import java.io.File
  * MediaStore's files table as a [FileNameIndex].
  *
  * From Android 11 the FUSE daemon that serves shared storage is MediaProvider itself, and it
- * writes the table as files are created, renamed and deleted, so the names stay current. With
- * all-files access the table also lists non-media files. It has no rows for Android/data or
- * Android/obb, nor for what is inside an archive.
+ * writes the table as other apps create, rename and delete files, so the names stay current.
+ * What this app changes it has scanned in itself: see
+ * [app.local1st.files.core.fs.MediaIndexSync]. With all-files access the table also lists
+ * non-media files. It has no rows for Android/data or Android/obb, nor for what is inside an
+ * archive.
  */
 @RequiresApi(Build.VERSION_CODES.R)
 class MediaStoreFileIndex(private val context: Context) : FileNameIndex {
@@ -55,13 +56,5 @@ class MediaStoreFileIndex(private val context: Context) : FileNameIndex {
             while (cursor.moveToNext()) cursor.getString(0)?.let(paths::add)
         }
         return paths
-    }
-
-    /**
-     * A folder gets a row when a file is created in it or a scan reaches it, so a new empty one
-     * has none. Scanning it adds the row. The scan runs on a background thread.
-     */
-    override fun addFolder(path: String) {
-        MediaScannerConnection.scanFile(context, arrayOf(path), null, null)
     }
 }

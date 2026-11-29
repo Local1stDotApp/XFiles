@@ -52,8 +52,6 @@ class AllStorageSearchTest {
         override fun coveredRoots(volumeRoots: List<String>) = covered
 
         override fun matchingPaths(query: String, roots: List<String>, limit: Int) = paths.take(limit)
-
-        override fun addFolder(path: String) = Unit
     }
 
     private fun File.file(path: String) = File(this, path).apply {
@@ -103,8 +101,6 @@ class AllStorageSearchTest {
 
             override fun matchingPaths(query: String, roots: List<String>, limit: Int): List<String> =
                 throw SecurityException("all-files access revoked")
-
-            override fun addFolder(path: String) = Unit
         }
 
         assertEquals(listOf("match"), engine(listOf(phone), index).allStorageHits("match").map { it.entry.name })
