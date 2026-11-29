@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.Android
-import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
@@ -13,13 +12,14 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.FolderSpecial
 import androidx.compose.material.icons.outlined.FolderZip
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Podcasts
 import androidx.compose.material.icons.outlined.SdCard
-import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Sync
@@ -74,14 +74,16 @@ object EntryIcons {
         return StandardDirs.of(entry.id)?.let(StandardDirBadges::forDir)
     }
 
+    // The pane roots sit in one column, so their glyphs are all plain 2-unit outlines: a solid
+    // or half-filled one (Apps, Security) reads as a different weight next to the others.
     private fun forKind(entry: XEntry, expanded: Boolean): ImageVector = when (entry.kind) {
         EntryKind.VOLUME_INTERNAL -> Icons.Outlined.Smartphone
         EntryKind.VOLUME_SD -> Icons.Outlined.SdCard
         EntryKind.VOLUME_USB -> Icons.Outlined.Usb
-        EntryKind.APPS_ROOT -> Icons.Outlined.Apps
+        EntryKind.APPS_ROOT -> Icons.Outlined.GridView
         EntryKind.APP -> Icons.Outlined.Android
         EntryKind.APP_COMPONENT_GROUP, EntryKind.APP_COMPONENT -> componentIcon(entry)
-        EntryKind.ROOT -> Icons.Outlined.Security
+        EntryKind.ROOT -> Icons.Outlined.Shield
         EntryKind.LOCATION -> Icons.Outlined.Cloud
         EntryKind.RECYCLE_BIN -> Icons.Outlined.DeleteOutline
         // An installable file opens like a zip, but it is a package first.

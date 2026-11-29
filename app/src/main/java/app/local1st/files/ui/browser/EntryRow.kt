@@ -271,7 +271,7 @@ fun EntryRow(
                     entry,
                     tint = if (entry.isContainer) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(if (isVolume) 28.dp else 24.dp),
+                    modifier = Modifier.size(24.dp),
                     expanded = node.expanded,
                 )
             }
@@ -542,7 +542,6 @@ private fun StartupEntryRow(
     val iconSize = when {
         entry.kind == EntryKind.APP -> 32.dp
         wantsThumbnail -> 36.dp
-        isVolume -> 28.dp
         else -> 24.dp
     }
 
