@@ -107,7 +107,7 @@ import app.local1st.files.R
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.ui.components.TooltipIconButton
 import app.local1st.files.ui.navigationBarsStable
-import app.local1st.files.ui.statusBarsStable
+import app.local1st.files.ui.topBarsStable
 import app.local1st.files.ui.theme.DarkSystemBars
 import java.util.Locale
 import kotlin.math.abs
@@ -334,7 +334,7 @@ fun VideoPlayerScreen(
     // IgnoringVisibility: the bars come and go with this chrome, and chrome anchored to the
     // live insets would collapse into the top/bottom edges as they leave (and jump when they
     // or transient bars return). The close row keeps one status-bar height of clearance regardless.
-    val statusBarsIns = WindowInsets.statusBarsStable
+    val statusBarsIns = WindowInsets.topBarsStable
     val navBarsIns = WindowInsets.navigationBarsStable
     val cutout = WindowInsets.displayCutout
     var parentHeightPx by remember { mutableIntStateOf(0) }

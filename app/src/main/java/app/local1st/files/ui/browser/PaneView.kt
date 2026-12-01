@@ -52,7 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.local1st.files.R
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.fs.XId
-import app.local1st.files.ui.statusBarsStable
+import app.local1st.files.ui.topBarsStable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
@@ -184,7 +184,7 @@ fun PaneView(
             // the top inset only keeps row 0 initially clear of both.
             // IgnoringVisibility so a hidden bar in the viewer does not reflow this list;
             // union with live insets because pre-R IgnoringVisibility can stick at 0 after return.
-            val statusPad = WindowInsets.statusBarsStable
+            val statusPad = WindowInsets.topBarsStable
                 .asPaddingValues().calculateTopPadding()
 
             if (state.loadingRoots && state.nodes.isEmpty()) {
@@ -323,7 +323,7 @@ private fun BoxScope.PaneHeader(
         modifier = Modifier
             .align(Alignment.TopCenter)
             .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.statusBarsStable)
+            .windowInsetsPadding(WindowInsets.topBarsStable)
             .padding(
                 start = headerStartPadding,
                 top = 4.dp,

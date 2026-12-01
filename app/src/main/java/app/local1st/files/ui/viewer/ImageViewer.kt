@@ -69,7 +69,7 @@ import androidx.core.net.toUri
 import coil3.compose.AsyncImage
 import app.local1st.files.R
 import app.local1st.files.ui.components.TooltipIconButton
-import app.local1st.files.ui.statusBarsStable
+import app.local1st.files.ui.topBarsStable
 import app.local1st.files.ui.theme.DarkSystemBars
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.di.Graph
@@ -152,7 +152,7 @@ fun ImageViewer(
                     // IgnoringVisibility: the status bar is gone while the bar is hidden, and the
                     // row would otherwise fade back in at the wrong height and then jump.
                     .windowInsetsPadding(
-                        WindowInsets.statusBarsStable.union(
+                        WindowInsets.topBarsStable.union(
                             WindowInsets.displayCutout.only(
                                 WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
                             ),

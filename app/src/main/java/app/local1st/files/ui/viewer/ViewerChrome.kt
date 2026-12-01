@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -87,7 +86,9 @@ fun ViewerChrome(
     collapsible: Boolean = true,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    // The bar's own top inset rather than the status bar's: in a freeform window that is the
+    // caption bar, and the status bar is absent.
+    val statusBar = TopAppBarDefaults.windowInsets.asPaddingValues().calculateTopPadding()
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val barHeight = statusBar + TopAppBarDefaults.TopAppBarExpandedHeight
     val barHeightPx = with(LocalDensity.current) { barHeight.toPx() }

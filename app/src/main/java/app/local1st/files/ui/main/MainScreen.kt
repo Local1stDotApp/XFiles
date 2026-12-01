@@ -83,7 +83,7 @@ import app.local1st.files.core.fs.TrashPaths
 import app.local1st.files.core.fs.XId
 import app.local1st.files.di.Graph
 import app.local1st.files.ui.navigationBarsStable
-import app.local1st.files.ui.statusBarsStable
+import app.local1st.files.ui.topBarsStable
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.ui.browser.CrumbBarHeight
 import app.local1st.files.ui.browser.PaneView
@@ -279,7 +279,7 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
         // IgnoringVisibility so a hidden bar in the viewer does not reflow this page
         // underneath; union with live insets because pre-R IgnoringVisibility can
         // stick at 0 after the viewer restores the bars.
-        val statusPad = WindowInsets.statusBarsStable
+        val statusPad = WindowInsets.topBarsStable
             .asPaddingValues().calculateTopPadding()
         Box(
             Modifier

@@ -79,7 +79,7 @@ import app.local1st.files.ui.components.TooltipIconButton
 import app.local1st.files.ui.dialogs.searchHitLocation
 import app.local1st.files.ui.main.MainViewModel
 import app.local1st.files.ui.navigationBarsStable
-import app.local1st.files.ui.statusBarsStable
+import app.local1st.files.ui.topBarsStable
 import java.io.IOException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.coroutineScope
@@ -204,7 +204,7 @@ fun SearchScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         ) {
-            Column(Modifier.windowInsetsPadding(WindowInsets.statusBarsStable)) {
+            Column(Modifier.windowInsetsPadding(WindowInsets.topBarsStable)) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
