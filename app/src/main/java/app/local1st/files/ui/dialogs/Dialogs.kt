@@ -1,6 +1,7 @@
 package app.local1st.files.ui.dialogs
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -63,8 +64,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -77,7 +81,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -90,8 +101,12 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.fastAny
+import androidx.compose.ui.util.fastFold
+import androidx.compose.ui.util.fastForEach
 import app.local1st.files.R
 import app.local1st.files.core.fs.DeleteDisposition
 import app.local1st.files.core.fs.EntryKind
@@ -108,6 +123,10 @@ import app.local1st.files.di.Graph
 import app.local1st.files.ui.main.MainViewModel
 import app.local1st.files.ui.main.isFileOperationDestination
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -246,16 +265,22 @@ fun MainDialogs(vm: MainViewModel) {
             )
         }
 
-        is DialogRequest.EntryMenu -> ModalBottomSheet(
-            onDismissRequest = dismiss,
-            // Keep the sheet below the status bar. Under it, Material3 pads the content by the
-            // part of the status bar the sheet covers, so a menu within that much of the screen's
-            // height grows while it is dragged up. AnchoredDraggableState then reports a running
-            // animation for good, and the sheet takes every touch as the start of a drag: no row
-            // can be tapped.
-            modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
-        ) {
-            EntryMenuContent(vm, req, dismiss)
+        is DialogRequest.EntryMenu -> {
+            val sheetState = rememberModalBottomSheetState()
+            ModalBottomSheet(
+                onDismissRequest = dismiss,
+                sheetState = sheetState,
+                // Keep the sheet below the status bar. Under it, Material3 pads the content by the
+                // part of the status bar the sheet covers, so a menu within that much of the
+                // screen's height grows while it is dragged up. AnchoredDraggableState then reports
+                // a running animation for good, and the sheet takes every touch as the start of a
+                // drag: no row can be tapped.
+                modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
+            ) {
+                Box(Modifier.wheelMovesSheet(sheetState)) {
+                    EntryMenuContent(vm, req, dismiss)
+                }
+            }
         }
 
         is DialogRequest.LocationGuide -> LocationGuideDialog(
@@ -264,6 +289,88 @@ fun MainDialogs(vm: MainViewModel) {
         )
     }
 }
+
+/**
+ * Lets the mouse wheel move the sheet as a touch drag does.
+ *
+ * Compose drops a wheel event when the content under the pointer has nothing to scroll in that
+ * direction, without offering it to nested scrolling. A menu that fits the full-height sheet has
+ * nothing to scroll, yet in the half-open sheet its lower rows are below the window's edge: the
+ * wheel reached neither the menu nor the sheet. A menu taller than the sheet scrolls by the wheel
+ * on its own and arrives here consumed.
+ *
+ * Down opens a half-open sheet at the first notch: showing more costs nothing. Up is handed to the
+ * sheet as the scroll a drag would be, a short way per notch, and settled by the sheet once the
+ * wheel rests: a notch or two springs back, and it takes a deliberate turn to fold the sheet or
+ * close it. A whole stage per notch would close the menu at a touch of the wheel.
+ *
+ * Goes on the sheet's content: on the sheet's own modifier it received no pointer events at all.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Modifier.wheelMovesSheet(sheetState: SheetState): Modifier {
+    val dispatcher = remember { NestedScrollDispatcher() }
+    return nestedScroll(NoNestedScroll, dispatcher).pointerInput(sheetState) {
+        val stepPx = WHEEL_SHEET_STEP.toPx()
+        coroutineScope {
+            // Waiting for the wheel to rest, then the sheet's own settle to an anchor.
+            var settle: Job? = null
+            var settling = false
+            awaitPointerEventScope {
+                while (true) {
+                    // Main pass, after the content: an event it scrolled by arrives consumed.
+                    val event = awaitPointerEvent()
+                    if (event.type != PointerEventType.Scroll) continue
+                    if (event.changes.fastAny { it.isConsumed }) continue
+                    val dy = event.changes.fastFold(0f) { sum, change -> sum + change.scrollDelta.y }
+                    if (dy == 0f) continue
+                    event.changes.fastForEach { it.consume() }
+                    if (settling) continue
+                    val atRest = settle == null
+                    if (dy > 0f && atRest && sheetState.currentValue == SheetValue.PartiallyExpanded) {
+                        if (sheetState.targetValue == SheetValue.PartiallyExpanded) {
+                            launch { sheetState.expand() }
+                        }
+                        continue
+                    }
+                    // The sheet takes an upward scroll before the content and a downward one after
+                    // it, as it does for a drag on a scrolling menu.
+                    val available = Offset(0f, -dy * stepPx)
+                    val before = dispatcher.dispatchPreScroll(available, NestedScrollSource.UserInput)
+                    val after = dispatcher.dispatchPostScroll(
+                        consumed = Offset.Zero,
+                        available = available - before,
+                        source = NestedScrollSource.UserInput,
+                    )
+                    if (atRest && before == Offset.Zero && after == Offset.Zero) continue
+                    // A token speed, for its direction: at rest the sheet settles on the nearest
+                    // anchor, and its two open ones can be a notch apart; moving, it lets go of
+                    // the anchor behind only past its threshold, as for a slow drag.
+                    val drift = Velocity(0f, if (dy < 0f) 1f else -1f)
+                    settle?.cancel()
+                    settle = launch {
+                        delay(WHEEL_REST_MILLIS)
+                        settling = true
+                        try {
+                            dispatcher.dispatchPostFling(Velocity.Zero, drift)
+                        } finally {
+                            settling = false
+                            settle = null
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private object NoNestedScroll : NestedScrollConnection
+
+/** How far one wheel notch carries the sheet; the sheet lets go of an anchor past 56 dp. */
+private val WHEEL_SHEET_STEP = 24.dp
+
+/** A wheel quiet for this long has come to rest. */
+private const val WHEEL_REST_MILLIS = 150L
 
 @Composable
 fun LocationGuideDialog(
