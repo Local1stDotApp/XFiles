@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +54,10 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -64,6 +69,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.fastForEach
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import app.local1st.files.R
@@ -135,6 +141,31 @@ fun AddLocationRow(
             overflow = TextOverflow.Ellipsis,
             color = MaterialTheme.colorScheme.onSurface,
         )
+    }
+}
+
+/**
+ * A right click opens what a long press does. On Android, Compose's clickables take a press of
+ * any mouse button for a click, so a right click on a row would otherwise open it like a left
+ * click; nothing maps it to the long click.
+ *
+ * Read on the way down the tree, before the row's own buttons and its click: a right click
+ * anywhere on the row is for the row.
+ */
+@Composable
+private fun Modifier.onSecondaryClick(enabled: Boolean, onSecondaryClick: () -> Unit): Modifier {
+    if (!enabled) return this
+    val current by rememberUpdatedState(onSecondaryClick)
+    return pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                    event.changes.fastForEach { it.consume() }
+                    current()
+                }
+            }
+        }
     }
 }
 
@@ -234,6 +265,7 @@ fun EntryRow(
                     )
                 },
             )
+            .onSecondaryClick(enabled, onLongClick)
             .combinedClickable(
                 enabled = enabled,
                 onClick = onClick,
