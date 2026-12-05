@@ -34,7 +34,7 @@ sealed interface FileOp {
     /** Put Recycle Bin items back at their original paths. */
     data class Restore(override val sources: List<XEntry>) : FileOp
 
-    /** Pack [sources] into a new zip named [archiveName] inside [destDir]. */
+    /** Pack [sources] into a new zip inside [destDir], named [archiveName], or numbered if that is taken. */
     data class Compress(
         override val sources: List<XEntry>,
         val destDir: XEntry,
@@ -119,6 +119,18 @@ internal fun uniqueExtractFolderName(
         name = numberedName(desired, i).also { i++ }
     }
     return name
+}
+
+/**
+ * The name Zip gives an archive of [sources], without asking: the first one's name, a file's
+ * type swapped for .zip. A folder's dot is part of its name. Cut to fit [MAX_NAME_BYTES].
+ */
+internal fun zipNameFor(sources: List<XEntry>): String {
+    val first = sources.first()
+    val stem = (if (first.isDir) first.name else first.name.substringBeforeLast('.').ifBlank { first.name })
+        .ifBlank { "archive" }
+    val room = MAX_NAME_BYTES - ".zip".length
+    return (if (stem.utf8Size() <= room) stem else cutBetweenCharacters(stem, room).trimEnd()) + ".zip"
 }
 
 /**

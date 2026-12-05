@@ -61,7 +61,7 @@
 Pasang dulu lokasi itu sebagai folder di aplikasi lain — RCX (rclone), Nextcloud, atau aplikasi berkas apa pun yang muncul di pemilih sistem — lalu pilih folder itu di sini. XFiles menyalin berkas; aplikasi itulah yang daring.</string>
     <string name="location_guide_continue">Pilih folder</string>
     <string name="location_guide_open">Buka panduan lengkap</string>
-    <string name="location_guide_dont_remind">Jangan ingatkan lagi</string>
+    <string name="dont_remind_next_time">Jangan ingatkan lagi</string>
     <string name="enable">Aktifkan</string>
     <string name="disable">Nonaktifkan</string>
     <string name="copied">Disalin</string>
@@ -176,7 +176,6 @@ Pasang dulu lokasi itu sebagai folder di aplikasi lain — RCX (rclone), Nextclo
     <string name="recycle_bin_empty">Tong Sampah kosong</string>
     <string name="recycle_bin_unknown_location">%1$s · lokasi asli tidak diketahui</string>
     <string name="and_more">\u0020dan %1$d lainnya</string>
-    <string name="create_zip_in">Buat ZIP di %1$s</string>
     <string name="location">Lokasi: %1$s</string>
     <string name="size">Ukuran: %1$s</string>
     <string name="modified">Dimodifikasi: %1$s</string>
@@ -190,6 +189,13 @@ Pasang dulu lokasi itu sebagai folder di aplikasi lain — RCX (rclone), Nextclo
     <string name="compress_to">Kompres ke</string>
     <string name="copy_to_title">Salin ke</string>
     <string name="move_to_title">Pindah ke</string>
+    <string name="extract">Ekstrak</string>
+    <string name="copy_goes_to">Salin ke %1$s</string>
+    <string name="copy_and_move_go_to">Salin dan Pindah ke %1$s</string>
+    <string name="destination_guide_title">File masuk ke panel lain</string>
+    <string name="destination_guide_body">Salin, Pindah, Kompres, dan Ekstrak menaruh file di folder yang terbuka di panel lain. Saat ini foldernya:</string>
+    <string name="destination_guide_other_folder">Untuk memakai folder lain, buka dulu folder itu di panel lain.</string>
+    <string name="destination_guide_reach">Geser ke samping, atau ketuk “%1$s” di atas, untuk pindah ke panel lain.</string>
     <string name="item_count">%1$d item</string>
     <plurals name="item_count_plural">
         <item quantity="one">%1$d item</item>

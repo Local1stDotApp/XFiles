@@ -61,7 +61,7 @@
 Önce o konumu başka bir uygulamada klasör olarak bağlayın — RCX (rclone), Nextcloud veya sistem seçicisinde görünen herhangi bir dosya uygulaması — sonra o klasörü burada seçin. Kopyalamayı XFiles yapar; ağa diğer uygulama çıkar.</string>
     <string name="location_guide_continue">Klasör seç</string>
     <string name="location_guide_open">Tam kılavuzu aç</string>
-    <string name="location_guide_dont_remind">Bir daha hatırlatma</string>
+    <string name="dont_remind_next_time">Bir daha hatırlatma</string>
     <string name="enable">Etkinleştir</string>
     <string name="disable">Devre dışı bırak</string>
     <string name="copied">Kopyalandı</string>
@@ -176,7 +176,6 @@
     <string name="recycle_bin_empty">Geri Dönüşüm Kutusu boş</string>
     <string name="recycle_bin_unknown_location">%1$s · özgün konum bilinmiyor</string>
     <string name="and_more">\u0020ve %1$d öğe daha</string>
-    <string name="create_zip_in">%1$s konumunda ZIP oluştur</string>
     <string name="location">Konum: %1$s</string>
     <string name="size">Boyut: %1$s</string>
     <string name="modified">Değiştirildi: %1$s</string>
@@ -190,6 +189,13 @@
     <string name="compress_to">Şuraya sıkıştır</string>
     <string name="copy_to_title">Kopyala</string>
     <string name="move_to_title">Şuraya taşı</string>
+    <string name="extract">Çıkar</string>
+    <string name="copy_goes_to">Kopyalama hedefi: %1$s</string>
+    <string name="copy_and_move_go_to">Kopyalama ve taşıma hedefi: %1$s</string>
+    <string name="destination_guide_title">Dosyalar diğer bölmeye gider</string>
+    <string name="destination_guide_body">Kopyalama, taşıma, sıkıştırma ve çıkarma, dosyaları diğer bölmede açık olan klasöre koyar. Şu anda bu klasör:</string>
+    <string name="destination_guide_other_folder">Başka bir klasör kullanmak için önce onu diğer bölmede açın.</string>
+    <string name="destination_guide_reach">Diğer bölmeye geçmek için yana kaydırın veya üstteki “%1$s” öğesine dokunun.</string>
     <string name="item_count">%1$d öğe</string>
     <plurals name="item_count_plural">
         <item quantity="one">%1$d öğe</item>

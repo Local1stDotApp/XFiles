@@ -1,5 +1,6 @@
 package app.local1st.files.ui.dialogs
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,8 +61,11 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetState
@@ -70,6 +74,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -90,16 +95,19 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -231,14 +239,6 @@ fun MainDialogs(vm: MainViewModel) {
             onConfirm = { vm.performNewTextFile(req.parent, it) },
         )
 
-        is DialogRequest.CompressTo -> NameDialog(
-            title = stringResource(R.string.create_zip_in, req.destDir.name),
-            initial = (req.sources.firstOrNull()?.name?.substringBeforeLast('.') ?: "archive") + ".zip",
-            confirmLabel = stringResource(R.string.compress),
-            onDismiss = dismiss,
-            onConfirm = { vm.performCompress(req.sources, req.destDir, it) },
-        )
-
         is DialogRequest.Details -> {
             val detailRoots = Graph.roots.mountedVolumes.collectAsState().value.map { it.path }
             val detailBin = stringResource(R.string.recycle_bin)
@@ -287,6 +287,30 @@ fun MainDialogs(vm: MainViewModel) {
             onContinue = { vm.finishLocationGuide(continueToPicker = true, dontRemind = it) },
             onDismiss = { vm.finishLocationGuide(continueToPicker = false, dontRemind = it) },
         )
+
+        is DialogRequest.DestinationGuide -> {
+            val guideRoots = Graph.roots.mountedVolumes.collectAsState().value.map { it.path }
+            val folderPath = paneLocationPath(
+                req.destDir,
+                null,
+                guideRoots,
+                stringResource(R.string.recycle_bin),
+            )
+            DestinationGuideDialog(
+                // What the other pane's chip shows.
+                folderName = req.destDir.name.ifBlank { folderPath },
+                folderPath = folderPath,
+                confirmLabel = stringResource(
+                    when (val op = req.op) {
+                        is OtherPaneOp.Transfer -> if (op.move) R.string.move else R.string.copy
+                        is OtherPaneOp.Compress -> R.string.compress
+                        is OtherPaneOp.Extract -> R.string.extract
+                    },
+                ),
+                onContinue = { vm.finishDestinationGuide(req, proceed = true, dontRemind = it) },
+                onDismiss = { vm.finishDestinationGuide(req, proceed = false, dontRemind = it) },
+            )
+        }
     }
 }
 
@@ -391,24 +415,7 @@ fun LocationGuideDialog(
                 ) {
                     Text(stringResource(R.string.location_guide_open))
                 }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .padding(top = 20.dp)
-                        .fillMaxWidth()
-                        .toggleable(
-                            value = dontRemind,
-                            role = Role.Checkbox,
-                            onValueChange = { dontRemind = it },
-                        ),
-                ) {
-                    Checkbox(
-                        checked = dontRemind,
-                        onCheckedChange = null,
-                        modifier = Modifier.padding(end = 8.dp),
-                    )
-                    Text(stringResource(R.string.location_guide_dont_remind))
-                }
+                DontRemindRow(dontRemind, onChange = { dontRemind = it })
             }
         },
         confirmButton = {
@@ -422,6 +429,79 @@ fun LocationGuideDialog(
             }
         },
     )
+}
+
+/**
+ * Before the first Copy, Move, Compress or Extract: they put files in the folder open in the
+ * other pane, which on a phone is out of sight. The box starts ticked, as in the location
+ * guide, so either button ends the guide for good unless the user unticks it.
+ */
+@Composable
+private fun DestinationGuideDialog(
+    folderName: String,
+    folderPath: String,
+    confirmLabel: String,
+    onContinue: (dontRemind: Boolean) -> Unit,
+    onDismiss: (dontRemind: Boolean) -> Unit,
+) {
+    var dontRemind by remember { mutableStateOf(true) }
+    // MainScreen's breakpoint: below it the panes are pages, and the other one is off screen.
+    val onePaneAtATime = LocalConfiguration.current.screenWidthDp < 700
+    AlertDialog(
+        onDismissRequest = { onDismiss(dontRemind) },
+        title = { Text(stringResource(R.string.destination_guide_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.destination_guide_body))
+                Text(
+                    folderPath,
+                    // Its own direction, or a right-to-left locale moves the leading slash.
+                    style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.Content),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(vertical = 12.dp),
+                )
+                Text(stringResource(R.string.destination_guide_other_folder))
+                if (onePaneAtATime) {
+                    Text(
+                        stringResource(R.string.destination_guide_reach, folderName),
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+                DontRemindRow(dontRemind, onChange = { dontRemind = it })
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onContinue(dontRemind) }) { Text(confirmLabel) }
+        },
+        dismissButton = {
+            TextButton(onClick = { onDismiss(dontRemind) }) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
+    )
+}
+
+/** The one-time guides' "Don't remind me next time" box, as a row the whole width can toggle. */
+@Composable
+private fun DontRemindRow(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .padding(top = 20.dp)
+            .fillMaxWidth()
+            .toggleable(
+                value = checked,
+                role = Role.Checkbox,
+                onValueChange = onChange,
+            ),
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = null,
+            modifier = Modifier.padding(end = 8.dp),
+        )
+        Text(stringResource(R.string.dont_remind_next_time))
+    }
 }
 
 @Composable
@@ -479,8 +559,57 @@ private class MenuAction(
     val icon: ImageVector,
     val enabled: Boolean = true,
     val disabledReason: String? = null,
+    /** Shown under the action while it can be used, where [disabledReason] goes when it cannot. */
+    val note: MenuNote? = null,
     val onClick: () -> Unit,
 )
+
+/**
+ * A line under an action. One that names a folder keeps the words around it in [before] and
+ * [after], so only [path] is cut, in the middle, when the line is too narrow: its start still
+ * says which storage, and its end which folder.
+ */
+private data class MenuNote(val before: String, val path: String? = null, val after: String = "")
+
+/** [sentence], whose %1$s is [path], split around the path. */
+@Composable
+private fun folderNote(@StringRes sentence: Int, path: String): MenuNote {
+    val marked = stringResource(sentence, PATH_MARK)
+    return MenuNote(
+        before = marked.substringBefore(PATH_MARK),
+        path = path,
+        after = marked.substringAfter(PATH_MARK, missingDelimiterValue = ""),
+    )
+}
+
+/** Holds the path's place while a translation is split around it. No translation has one. */
+private const val PATH_MARK = "\uE000"
+
+/** [note] in the current text style. One that names a folder keeps to one line. */
+@Composable
+private fun MenuNoteLine(note: MenuNote) {
+    val path = note.path
+    if (path == null) {
+        Text(note.before)
+        return
+    }
+    // One sentence, with the whole path, for a screen reader.
+    Row(Modifier.semantics(mergeDescendants = true) {}) {
+        Text(note.before, Modifier.alignByBaseline(), maxLines = 1, softWrap = false)
+        Text(
+            path,
+            Modifier.alignByBaseline().weight(1f, fill = false),
+            maxLines = 1,
+            overflow = TextOverflow.MiddleEllipsis,
+            // Its own direction: in a right-to-left sentence, a path's leading slash otherwise
+            // goes to its far end.
+            style = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
+        )
+        if (note.after.isNotEmpty()) {
+            Text(note.after, Modifier.alignByBaseline(), maxLines = 1, softWrap = false)
+        }
+    }
+}
 
 @Composable
 private fun EntryMenuContent(
@@ -500,6 +629,16 @@ private fun EntryMenuContent(
         otherPaneDestination?.name ?: stringResource(R.string.this_device),
     )
     val requiresLocalFile = stringResource(R.string.requires_local_file)
+    // The tiles only say Copy and Move, and on a phone the other pane is out of sight. The whole
+    // path, as the destination guide shows it: two folders can share a name.
+    val destinationPath = paneLocationPath(
+        otherPaneDestination,
+        null,
+        volumeRoots,
+        stringResource(R.string.recycle_bin),
+    )
+    val copyNote = folderNote(R.string.copy_goes_to, destinationPath)
+    val copyAndMoveNote = folderNote(R.string.copy_and_move_go_to, destinationPath)
 
     // The everyday actions sit in a row of tiles; the rest are grouped rows below them.
     val tiles = mutableListOf<MenuAction>()
@@ -560,9 +699,12 @@ private fun EntryMenuContent(
                 icon = Icons.Outlined.ContentCopy,
                 enabled = canUseOtherPane,
                 disabledReason = unavailableDestinationReason,
+                note = copyNote,
             ) {
-                vm.copySelection(move = false, sources = listOf(entry))
+                // Dismiss first: the copy may open the destination guide, which a dismiss after
+                // it would close at once.
                 dismiss()
+                vm.copySelection(move = false, sources = listOf(entry))
             }
         }
         tiles += MenuAction(stringResource(R.string.uninstall), Icons.Outlined.Delete) {
@@ -608,15 +750,19 @@ private fun EntryMenuContent(
                 dismiss()
             }
         }
-        // Copy and Move always go to the other pane's folder, as in the toolbar.
+        // Copy and Move always go to the other pane's folder, as in the toolbar. One note under
+        // the tiles names that folder for both. Dismiss first: either may open the destination
+        // guide, which a dismiss after it would close at once.
+        val transferNote = if (canChange) copyAndMoveNote else copyNote
         tiles += MenuAction(
             label = stringResource(R.string.copy),
             icon = Icons.Outlined.ContentCopy,
             enabled = canUseOtherPane,
             disabledReason = unavailableDestinationReason,
+            note = transferNote,
         ) {
-            vm.copySelection(move = false, sources = listOf(entry))
             dismiss()
+            vm.copySelection(move = false, sources = listOf(entry))
         }
         if (canChange) {
             tiles += MenuAction(
@@ -624,9 +770,10 @@ private fun EntryMenuContent(
                 icon = Icons.AutoMirrored.Outlined.DriveFileMove,
                 enabled = canUseOtherPane,
                 disabledReason = unavailableDestinationReason,
+                note = transferNote,
             ) {
-                vm.copySelection(move = true, sources = listOf(entry))
                 dismiss()
+                vm.copySelection(move = true, sources = listOf(entry))
             }
         }
         if (canChange && !topLevelTrash) {
@@ -689,8 +836,9 @@ private fun EntryMenuContent(
                         enabled = canUseOtherPane,
                         disabledReason = unavailableDestinationReason,
                     ) {
-                        vm.extractArchive(entry)
+                        // First, or it would close the destination guide the extract may open.
                         dismiss()
+                        vm.extractArchive(entry)
                     },
                 )
                 if (FileTypes.isInstallable(entry.extension)) {
@@ -717,7 +865,11 @@ private fun EntryMenuContent(
                     icon = Icons.Outlined.Archive,
                     enabled = canUseOtherPane,
                     disabledReason = unavailableDestinationReason,
-                ) { vm.requestCompress(listOf(entry)); dismiss() },
+                ) {
+                    // First, or it would close the destination guide that requestCompress may open.
+                    dismiss()
+                    vm.requestCompress(listOf(entry))
+                },
             )
             favorites?.let { favs ->
                 val pinned = favs.any { it.id == entry.id }
@@ -785,7 +937,10 @@ private fun EntryMenuContent(
     }
 }
 
-/** The everyday actions as a row of equal tiles, with the reason under it when one is off. */
+/**
+ * The everyday actions as a row of equal tiles. Under it: the reason when one is off, and the
+ * note of one that is on (where Copy and Move put files).
+ */
 @Composable
 private fun MenuTiles(actions: List<MenuAction>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -797,14 +952,17 @@ private fun MenuTiles(actions: List<MenuAction>) {
                 MenuTile(action, Modifier.weight(1f).fillMaxHeight())
             }
         }
-        val reasons = actions.filter { !it.enabled }.mapNotNull { it.disabledReason }.distinct()
-        if (reasons.isNotEmpty()) {
-            Text(
-                reasons.joinToString("\n"),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 8.dp),
-            )
+        val lines = actions.mapNotNull { action ->
+            if (action.enabled) action.note else action.disabledReason?.let { MenuNote(it) }
+        }.distinct()
+        if (lines.isNotEmpty()) {
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                ProvideTextStyle(MaterialTheme.typography.bodySmall) {
+                    Column(Modifier.padding(horizontal = 8.dp)) {
+                        lines.forEach { MenuNoteLine(it) }
+                    }
+                }
+            }
         }
     }
 }
@@ -855,9 +1013,9 @@ private fun MenuGroup(actions: List<MenuAction>) {
                 // looked sunk into it. surfaceBright sits above the sheet in both themes.
                 colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
                 leadingContent = { Icon(action.icon, contentDescription = null) },
-                supportingContent = action.disabledReason
-                    ?.takeIf { !action.enabled }
-                    ?.let { reason -> { Text(reason) } },
+                // A lone Copy tile becomes a row and keeps its note here.
+                supportingContent = (if (action.enabled) action.note else action.disabledReason?.let { MenuNote(it) })
+                    ?.let { line -> { MenuNoteLine(line) } },
             ) {
                 Text(action.label)
             }

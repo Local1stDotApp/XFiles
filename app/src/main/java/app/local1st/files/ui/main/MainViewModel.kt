@@ -23,6 +23,7 @@ import app.local1st.files.core.ops.OpsService
 import app.local1st.files.core.ops.canEditCreatedTextFile
 import app.local1st.files.core.ops.canMoveSource
 import app.local1st.files.core.ops.uniqueExtractFolderName
+import app.local1st.files.core.ops.zipNameFor
 import app.local1st.files.core.util.AabConverter
 import app.local1st.files.core.util.ApkInstaller
 import app.local1st.files.core.util.AppComponents
@@ -49,6 +50,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import app.local1st.files.ui.browser.PaneController
 import app.local1st.files.ui.browser.RestoreListingSession
 import app.local1st.files.ui.dialogs.DialogRequest
+import app.local1st.files.ui.dialogs.OtherPaneOp
 import app.local1st.files.ui.dialogs.deleteAsksFirst
 import app.local1st.files.ui.viewer.ViewerRequest
 import kotlinx.coroutines.CancellationException
@@ -879,8 +881,43 @@ class MainViewModel : ViewModel() {
             return
         }
         val destDir = validDestinationOrNotify(otherPaneDestination()) ?: return
-        Graph.opEngine.submit(FileOp.Copy(sources, destDir, move))
-        activeCtrl.clearSelection()
+        intoOtherPane(OtherPaneOp.Transfer(sources, move), destDir)
+    }
+
+    /**
+     * Runs [op], which writes into the other pane's [destDir]. Until the user has ticked "don't
+     * remind" once, it first explains that the other pane is where these actions put files; the
+     * explanation's own button then goes on with [op].
+     */
+    private fun intoOtherPane(op: OtherPaneOp, destDir: XEntry) {
+        viewModelScope.launch {
+            if (Graph.settings.destinationGuideSeen.first()) {
+                runIntoOtherPane(op, destDir)
+            } else {
+                dialog.value = DialogRequest.DestinationGuide(op, destDir)
+            }
+        }
+    }
+
+    fun finishDestinationGuide(req: DialogRequest.DestinationGuide, proceed: Boolean, dontRemind: Boolean) {
+        dialog.value = null
+        if (dontRemind) viewModelScope.launch { Graph.settings.setDestinationGuideSeen(true) }
+        // Cancel keeps the selection, so the user can pick the folder in the other pane and retry.
+        if (proceed) runIntoOtherPane(req.op, req.destDir)
+    }
+
+    private fun runIntoOtherPane(op: OtherPaneOp, destDir: XEntry) {
+        when (op) {
+            is OtherPaneOp.Transfer -> {
+                Graph.opEngine.submit(FileOp.Copy(op.sources, destDir, op.move))
+                activeCtrl.clearSelection()
+            }
+            is OtherPaneOp.Compress -> {
+                Graph.opEngine.submit(FileOp.Compress(op.sources, destDir, zipNameFor(op.sources)))
+                activeCtrl.clearSelection()
+            }
+            is OtherPaneOp.Extract -> extractInto(op.archive, destDir)
+        }
     }
 
     /**
@@ -984,22 +1021,23 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    /** Creates a new zip in the other pane after asking only for its filename. */
+    /**
+     * Zips [sources] into the other pane's folder without asking for a name. A different one is
+     * a rename of the zip afterwards.
+     */
     fun requestCompress(sources: List<XEntry> = activeCtrl.selectionEntries()) {
         if (sources.isEmpty()) return
         val destDir = validDestinationOrNotify(otherPaneDestination()) ?: return
-        dialog.value = DialogRequest.CompressTo(sources, destDir)
-    }
-
-    fun performCompress(sources: List<XEntry>, destDir: XEntry, archiveName: String) {
-        dialog.value = null
-        Graph.opEngine.submit(FileOp.Compress(sources, destDir, archiveName))
-        activeCtrl.clearSelection()
+        intoOtherPane(OtherPaneOp.Compress(sources), destDir)
     }
 
     /** Extracts [archive] into a uniquely named subfolder in the other pane. */
     fun extractArchive(archive: XEntry) {
         val destDir = validDestinationOrNotify(otherPaneDestination()) ?: return
+        intoOtherPane(OtherPaneOp.Extract(archive), destDir)
+    }
+
+    private fun extractInto(archive: XEntry, destDir: XEntry) {
         val extractName = archive.name.substringBeforeLast('.').ifBlank { archive.name }
         viewModelScope.launch {
             val folder = withContext(Dispatchers.IO) {

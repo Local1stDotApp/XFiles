@@ -61,7 +61,7 @@
 Monta prima quella posizione come cartella in un’altra app — RCX (rclone), Nextcloud o qualsiasi app File che compare nel selettore di sistema — poi scegli quella cartella qui. XFiles copia i file; è l’altra app a connettersi.</string>
     <string name="location_guide_continue">Scegli una cartella</string>
     <string name="location_guide_open">Apri la guida completa</string>
-    <string name="location_guide_dont_remind">Non ricordarmelo la prossima volta</string>
+    <string name="dont_remind_next_time">Non ricordarmelo la prossima volta</string>
     <string name="enable">Abilita</string>
     <string name="disable">Disabilita</string>
     <string name="copied">Copiato</string>
@@ -176,7 +176,6 @@ Monta prima quella posizione come cartella in un’altra app — RCX (rclone), N
     <string name="recycle_bin_empty">Il cestino è vuoto</string>
     <string name="recycle_bin_unknown_location">%1$s · posizione originale sconosciuta</string>
     <string name="and_more">\u0020e %1$d altri</string>
-    <string name="create_zip_in">Crea ZIP in %1$s</string>
     <string name="location">Posizione: %1$s</string>
     <string name="size">Taglia: %1$s</string>
     <string name="modified">Modificato: %1$s</string>
@@ -190,6 +189,13 @@ Monta prima quella posizione come cartella in un’altra app — RCX (rclone), N
     <string name="compress_to">Comprimi in</string>
     <string name="copy_to_title">Copia in</string>
     <string name="move_to_title">Sposta in</string>
+    <string name="extract">Estrai</string>
+    <string name="copy_goes_to">Copia in %1$s</string>
+    <string name="copy_and_move_go_to">Copia e Sposta in %1$s</string>
+    <string name="destination_guide_title">I file vanno nell’altro riquadro</string>
+    <string name="destination_guide_body">Copia, Sposta, Comprimi ed Estrai mettono i file nella cartella aperta nell’altro riquadro. Al momento è:</string>
+    <string name="destination_guide_other_folder">Per usare un’altra cartella, aprila prima nell’altro riquadro.</string>
+    <string name="destination_guide_reach">Scorri di lato o tocca «%1$s» in alto per passare all’altro riquadro.</string>
     <string name="item_count">%1$d elemento</string>
     <plurals name="item_count_plural">
         <item quantity="one">%1$d elemento</item>

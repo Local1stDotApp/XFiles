@@ -61,7 +61,7 @@
 先に別のアプリでその場所をフォルダとしてマウントし、ここで選んでください。RCX（rclone）、Nextcloud、システムピッカーに出るファイルアプリが使えます。コピーは XFiles が行い、通信は相手のアプリが担当します。</string>
     <string name="location_guide_continue">フォルダを選ぶ</string>
     <string name="location_guide_open">詳しいガイドを開く</string>
-    <string name="location_guide_dont_remind">次回から表示しない</string>
+    <string name="dont_remind_next_time">次回から表示しない</string>
     <string name="enable">有効にする</string>
     <string name="disable">無効にする</string>
     <string name="copied">コピーしました</string>
@@ -176,7 +176,6 @@
     <string name="recycle_bin_empty">ゴミ箱は空です</string>
     <string name="recycle_bin_unknown_location">%1$s · 元の場所は不明</string>
     <string name="and_more">、ほか %1$d 件</string>
-    <string name="create_zip_in">%1$s に ZIP を作成</string>
     <string name="location">場所: %1$s</string>
     <string name="size">サイズ: %1$s</string>
     <string name="modified">更新日時: %1$s</string>
@@ -190,6 +189,13 @@
     <string name="compress_to">圧縮先</string>
     <string name="copy_to_title">コピー先</string>
     <string name="move_to_title">移動先</string>
+    <string name="extract">展開</string>
+    <string name="copy_goes_to">コピー先: %1$s</string>
+    <string name="copy_and_move_go_to">コピー・移動先: %1$s</string>
+    <string name="destination_guide_title">ファイルはもう一方のペインに入ります</string>
+    <string name="destination_guide_body">コピー、移動、圧縮、展開は、もう一方のペインで開いているフォルダーにファイルを置きます。現在のフォルダー:</string>
+    <string name="destination_guide_other_folder">別のフォルダーを使うには、先にもう一方のペインでそのフォルダーを開いてください。</string>
+    <string name="destination_guide_reach">横にスワイプするか、上部の「%1$s」をタップすると、もう一方のペインに移れます。</string>
     <string name="item_count">%1$d 件</string>
     <plurals name="item_count_plural">
         <item quantity="other">%1$d 件</item>

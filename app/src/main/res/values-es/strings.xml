@@ -61,7 +61,7 @@
 Monta esa ubicación como carpeta en otra app primero — RCX (rclone), Nextcloud o cualquier app de archivos que aparezca en el selector del sistema — y elige esa carpeta aquí. XFiles copia los archivos; la otra app es la que se conecta.</string>
     <string name="location_guide_continue">Elegir carpeta</string>
     <string name="location_guide_open">Abrir la guía completa</string>
-    <string name="location_guide_dont_remind">No volver a recordármelo</string>
+    <string name="dont_remind_next_time">No volver a recordármelo</string>
     <string name="enable">Activar</string>
     <string name="disable">Desactivar</string>
     <string name="copied">Copiado</string>
@@ -176,7 +176,6 @@ Monta esa ubicación como carpeta en otra app primero — RCX (rclone), Nextclou
     <string name="recycle_bin_empty">La papelera está vacía</string>
     <string name="recycle_bin_unknown_location">%1$s · ubicación original desconocida</string>
     <string name="and_more">\u0020y %1$d más</string>
-    <string name="create_zip_in">Crear ZIP en %1$s</string>
     <string name="location">Ubicación: %1$s</string>
     <string name="size">Tamaño: %1$s</string>
     <string name="modified">Modificado: %1$s</string>
@@ -190,6 +189,13 @@ Monta esa ubicación como carpeta en otra app primero — RCX (rclone), Nextclou
     <string name="compress_to">Comprimir en</string>
     <string name="copy_to_title">Copiar a</string>
     <string name="move_to_title">Mover a</string>
+    <string name="extract">Extraer</string>
+    <string name="copy_goes_to">Copiar va a %1$s</string>
+    <string name="copy_and_move_go_to">Copiar y Mover van a %1$s</string>
+    <string name="destination_guide_title">Los archivos van al otro panel</string>
+    <string name="destination_guide_body">Copiar, Mover, Comprimir y Extraer ponen los archivos en la carpeta abierta en el otro panel. Ahora mismo es:</string>
+    <string name="destination_guide_other_folder">Para usar otra carpeta, ábrela primero en el otro panel.</string>
+    <string name="destination_guide_reach">Desliza hacia un lado o toca «%1$s» arriba para ir al otro panel.</string>
     <string name="item_count">%1$d elemento</string>
     <plurals name="item_count_plural">
         <item quantity="one">%1$d elemento</item>

@@ -268,6 +268,7 @@ class SettingsRepo(private val context: Context) {
     private val keyFavorites = stringPreferencesKey("favorites")
     private val keySafLocations = stringPreferencesKey("saf_locations")
     private val keyLocationGuideSeen = booleanPreferencesKey("location_guide_seen")
+    private val keyDestinationGuideSeen = booleanPreferencesKey("destination_guide_seen")
     private val keySessionActivePane = intPreferencesKey("session_active_pane")
     private val keySessionExpanded = listOf(
         stringSetPreferencesKey("session_expanded_0"),
@@ -368,6 +369,12 @@ class SettingsRepo(private val context: Context) {
 
     /** False until the user continues past the one-time Add location explanation. */
     val locationGuideSeen: Flow<Boolean> = setting { it[keyLocationGuideSeen] ?: false }
+
+    /**
+     * False until the one-time explanation that Copy, Move, Compress and Extract put files in
+     * the other pane's folder is closed with its "don't remind" box ticked.
+     */
+    val destinationGuideSeen: Flow<Boolean> = setting { it[keyDestinationGuideSeen] ?: false }
 
     /** Granted document trees, in display order. Separate from API 26–29 [safVolumeTrees]. */
     val safLocations: Flow<List<SafLocation>> = setting { prefs ->
@@ -478,5 +485,8 @@ class SettingsRepo(private val context: Context) {
     }
     suspend fun setLocationGuideSeen(value: Boolean) = context.dataStore.edit {
         it[keyLocationGuideSeen] = value
+    }
+    suspend fun setDestinationGuideSeen(value: Boolean) = context.dataStore.edit {
+        it[keyDestinationGuideSeen] = value
     }
 }

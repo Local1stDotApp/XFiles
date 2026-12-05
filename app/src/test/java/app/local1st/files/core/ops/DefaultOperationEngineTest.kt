@@ -157,6 +157,32 @@ class DefaultOperationEngineTest {
     }
 
     @Test
+    fun zipToATakenNameNumbersItWithoutAsking() {
+        val local = LocalFileSystem()
+        val engine = DefaultOperationEngine(
+            scope,
+            FsRegistry().apply { register(local) },
+            temporaryFolder.newFolder(),
+        )
+        // No extensions: a typed name would ask MimeTypeMap, which JVM tests don't have.
+        val src = temporaryFolder.newFolder("src")
+        val dest = temporaryFolder.newFolder("dest")
+        val note = File(src, "note").apply { writeText("new") }
+        File(dest, "note").writeText("old")
+        fun entry(file: File) = checkNotNull(local.stat(XId.file(file.absolutePath)))
+
+        // No answer to give: an op that stopped to ask would never finish.
+        val event = runOp(engine, FileOp.Compress(listOf(entry(note)), entry(dest), "note"))
+
+        assertTrue(event.message, event.success)
+        assertEquals("old", File(dest, "note").readText())
+        val names = java.util.zip.ZipFile(File(dest, "note (1)")).use { zip ->
+            zip.entries().asSequence().map { it.name }.toList()
+        }
+        assertEquals(listOf("note"), names)
+    }
+
+    @Test
     fun keepBothShortensANameWithNoRoomForTheNumber() {
         val local = LocalFileSystem()
         val engine = DefaultOperationEngine(

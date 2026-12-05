@@ -61,7 +61,7 @@
 Montez d’abord cet emplacement comme dossier dans une autre appli — RCX (rclone), Nextcloud, ou toute appli Fichiers qui apparaît dans le sélecteur système — puis choisissez ce dossier ici. XFiles copie les fichiers ; c’est l’autre appli qui se connecte.</string>
     <string name="location_guide_continue">Choisir un dossier</string>
     <string name="location_guide_open">Ouvrir le guide complet</string>
-    <string name="location_guide_dont_remind">Ne plus me le rappeler</string>
+    <string name="dont_remind_next_time">Ne plus me le rappeler</string>
     <string name="enable">Activer</string>
     <string name="disable">Désactiver</string>
     <string name="copied">Copié</string>
@@ -176,7 +176,6 @@ Montez d’abord cet emplacement comme dossier dans une autre appli — RCX (rcl
     <string name="recycle_bin_empty">La corbeille est vide</string>
     <string name="recycle_bin_unknown_location">%1$s · emplacement d\'origine inconnu</string>
     <string name="and_more">\u0020et %1$d autres</string>
-    <string name="create_zip_in">Créer un zip dans %1$s</string>
     <string name="location">Emplacement : %1$s</string>
     <string name="size">Taille : %1$s</string>
     <string name="modified">Modifié : %1$s</string>
@@ -190,6 +189,13 @@ Montez d’abord cet emplacement comme dossier dans une autre appli — RCX (rcl
     <string name="compress_to">Compresser vers</string>
     <string name="copy_to_title">Copier vers</string>
     <string name="move_to_title">Déplacer vers</string>
+    <string name="extract">Extraire</string>
+    <string name="copy_goes_to">Copier vers %1$s</string>
+    <string name="copy_and_move_go_to">Copier et Déplacer vers %1$s</string>
+    <string name="destination_guide_title">Les fichiers vont dans l’autre volet</string>
+    <string name="destination_guide_body">Copier, Déplacer, Compresser et Extraire placent les fichiers dans le dossier ouvert dans l’autre volet. Pour l’instant, c’est :</string>
+    <string name="destination_guide_other_folder">Pour utiliser un autre dossier, ouvrez-le d’abord dans l’autre volet.</string>
+    <string name="destination_guide_reach">Balayez sur le côté ou touchez « %1$s » en haut pour atteindre l’autre volet.</string>
     <string name="item_count">%1$d élément</string>
     <plurals name="item_count_plural">
         <item quantity="one">%1$d élément</item>

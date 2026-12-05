@@ -60,7 +60,7 @@
     <string name="location_guide_body">XFiles has no network permission, so it cannot open SFTP, SMB, WebDAV, Google Drive, or any other remote location itself.\n\nMount that location as a folder in another app first — RCX (rclone), Nextcloud, or any file app that appears in the system picker — then choose that folder here. XFiles copies the files; the other app is what goes online.</string>
     <string name="location_guide_continue">Choose a folder</string>
     <string name="location_guide_open">Open the full guide</string>
-    <string name="location_guide_dont_remind">Don’t remind me next time</string>
+    <string name="dont_remind_next_time">Don’t remind me next time</string>
     <string name="enable">Enable</string>
     <string name="disable">Disable</string>
     <string name="copied">Copied</string>
@@ -177,7 +177,6 @@
     <string name="recycle_bin_empty">Recycle Bin is empty</string>
     <string name="recycle_bin_unknown_location">%1$s · original location unknown</string>
     <string name="and_more">\u0020and %1$d more</string>
-    <string name="create_zip_in">Create zip in %1$s</string>
     <string name="location">Location: %1$s</string>
     <string name="size">Size: %1$s</string>
     <string name="modified">Modified: %1$s</string>
@@ -191,6 +190,13 @@
     <string name="compress_to">Compress to</string>
     <string name="copy_to_title">Copy to</string>
     <string name="move_to_title">Move to</string>
+    <string name="extract">Extract</string>
+    <string name="copy_goes_to">Copy goes to %1$s</string>
+    <string name="copy_and_move_go_to">Copy and Move go to %1$s</string>
+    <string name="destination_guide_title">Files go to the other pane</string>
+    <string name="destination_guide_body">Copy, Move, Compress and Extract put files in the folder that is open in the other pane. Right now that is:</string>
+    <string name="destination_guide_other_folder">To use another folder, open it in the other pane first.</string>
+    <string name="destination_guide_reach">Swipe sideways, or tap “%1$s” at the top, to reach the other pane.</string>
     <string name="item_count">%1$d item</string>
     <plurals name="item_count_plural"><item quantity="one">%1$d item</item><item quantity="other">%1$d items</item></plurals>
     <string name="this_device">This device</string>

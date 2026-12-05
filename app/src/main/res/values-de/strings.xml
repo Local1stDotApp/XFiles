@@ -61,7 +61,7 @@
 Hängen Sie den Ort zuerst in einer anderen App als Ordner ein — RCX (rclone), Nextcloud oder jede Datei-App, die im Systemauswahl erscheint — und wählen Sie diesen Ordner hier. XFiles kopiert die Dateien; die andere App geht online.</string>
     <string name="location_guide_continue">Ordner wählen</string>
     <string name="location_guide_open">Ausführliche Anleitung öffnen</string>
-    <string name="location_guide_dont_remind">Nicht mehr erinnern</string>
+    <string name="dont_remind_next_time">Nicht mehr erinnern</string>
     <string name="enable">Aktivieren</string>
     <string name="disable">Deaktivieren</string>
     <string name="copied">Kopiert</string>
@@ -176,7 +176,6 @@ Hängen Sie den Ort zuerst in einer anderen App als Ordner ein — RCX (rclone),
     <string name="recycle_bin_empty">Der Papierkorb ist leer</string>
     <string name="recycle_bin_unknown_location">%1$s · ursprünglicher Ort unbekannt</string>
     <string name="and_more">\u0020und %1$d mehr</string>
-    <string name="create_zip_in">ZIP-Datei in %1$s erstellen</string>
     <string name="location">Speicherort: %1$s</string>
     <string name="size">Größe: %1$s</string>
     <string name="modified">Geändert: %1$s</string>
@@ -190,6 +189,13 @@ Hängen Sie den Ort zuerst in einer anderen App als Ordner ein — RCX (rclone),
     <string name="compress_to">Komprimieren nach</string>
     <string name="copy_to_title">Kopieren nach</string>
     <string name="move_to_title">Verschieben nach</string>
+    <string name="extract">Extrahieren</string>
+    <string name="copy_goes_to">Kopieren nach %1$s</string>
+    <string name="copy_and_move_go_to">Kopieren und Verschieben nach %1$s</string>
+    <string name="destination_guide_title">Dateien landen im anderen Bereich</string>
+    <string name="destination_guide_body">Kopieren, Verschieben, Komprimieren und Extrahieren legen Dateien in dem Ordner ab, der im anderen Bereich geöffnet ist. Zurzeit ist das:</string>
+    <string name="destination_guide_other_folder">Für einen anderen Ordner öffnen Sie ihn zuerst im anderen Bereich.</string>
+    <string name="destination_guide_reach">Wischen Sie seitwärts oder tippen Sie oben auf „%1$s“, um zum anderen Bereich zu wechseln.</string>
     <string name="item_count">%1$d Element</string>
     <plurals name="item_count_plural">
         <item quantity="one">%1$d Element</item>

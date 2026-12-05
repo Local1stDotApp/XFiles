@@ -25,6 +25,24 @@ internal fun detailLocationOf(entry: XEntry, volumeRoots: List<String>, binName:
     return entry.badge?.takeIf { it.isNotBlank() } ?: binLabel
 }
 
+/**
+ * Where a pane is, as a path: the other-pane chip's tooltip and the destination guide name
+ * the folder this way. [destination] may still be loading; [focusedDirId] stands in for it.
+ */
+internal fun paneLocationPath(
+    destination: XEntry?,
+    focusedDirId: String?,
+    volumeRoots: List<String>,
+    binName: String,
+): String {
+    val id = destination?.id ?: focusedDirId ?: return "…"
+    if (XId.schemeOf(id) == XId.SCHEME_SAF) return destination?.name ?: "Location"
+    if (XId.schemeOf(id) == XId.SCHEME_TRASH) return binName
+    val path = id.substringAfter("://")
+    visibleBinLabel(path, volumeRoots, binName)?.let { return it }
+    return if (id.startsWith("${XId.SCHEME_ROOT}://")) "root:$path" else path.ifBlank { "/" }
+}
+
 /** Folder chain under the bin name. Hides `.xfiles-trash/files/<id>`. */
 internal fun visibleBinLabel(path: String, volumeRoots: List<String>, binName: String): String? {
     val normalized = if (path.length > 1) path.trimEnd('/') else path

@@ -24,14 +24,26 @@ sealed interface DialogRequest {
     data class Rename(val entry: XEntry) : DialogRequest
     data class NewFolder(val parent: XEntry) : DialogRequest
     data class NewTextFile(val parent: XEntry) : DialogRequest
-    data class CompressTo(val sources: List<XEntry>, val destDir: XEntry) : DialogRequest
     data class Details(val entry: XEntry) : DialogRequest
     /** One-time explanation before the system folder picker. */
     data object LocationGuide : DialogRequest
+
+    /**
+     * One-time explanation, before the first [op], that it puts files in the folder open in the
+     * other pane, [destDir]. Its confirm button goes on with [op].
+     */
+    data class DestinationGuide(val op: OtherPaneOp, val destDir: XEntry) : DialogRequest
 
     /** Long-press or toolbar overflow menu. [showSettings] is for the overflow only. */
     data class EntryMenu(
         val entry: XEntry? = null,
         val showSettings: Boolean = false,
     ) : DialogRequest
+}
+
+/** An action that writes into the other pane's folder, held while [DialogRequest.DestinationGuide] is up. */
+sealed interface OtherPaneOp {
+    data class Transfer(val sources: List<XEntry>, val move: Boolean) : OtherPaneOp
+    data class Compress(val sources: List<XEntry>) : OtherPaneOp
+    data class Extract(val archive: XEntry) : OtherPaneOp
 }

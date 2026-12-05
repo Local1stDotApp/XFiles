@@ -61,7 +61,7 @@
 Monte esse local como pasta em outro app primeiro — RCX (rclone), Nextcloud ou qualquer app de arquivos que apareça no seletor do sistema — e escolha essa pasta aqui. O XFiles copia os arquivos; o outro app é quem se conecta.</string>
     <string name="location_guide_continue">Escolher pasta</string>
     <string name="location_guide_open">Abrir o guia completo</string>
-    <string name="location_guide_dont_remind">Não lembrar na próxima vez</string>
+    <string name="dont_remind_next_time">Não lembrar na próxima vez</string>
     <string name="enable">Habilitar</string>
     <string name="disable">Desativar</string>
     <string name="copied">Copiado</string>
@@ -176,7 +176,6 @@ Monte esse local como pasta em outro app primeiro — RCX (rclone), Nextcloud ou
     <string name="recycle_bin_empty">A lixeira está vazia</string>
     <string name="recycle_bin_unknown_location">%1$s · local original desconhecido</string>
     <string name="and_more">\u0020e %1$d mais</string>
-    <string name="create_zip_in">Criar ZIP em %1$s</string>
     <string name="location">Localização: %1$s</string>
     <string name="size">Tamanho: %1$s</string>
     <string name="modified">Modificado: %1$s</string>
@@ -190,6 +189,13 @@ Monte esse local como pasta em outro app primeiro — RCX (rclone), Nextcloud ou
     <string name="compress_to">Compactar em</string>
     <string name="copy_to_title">Copiar para</string>
     <string name="move_to_title">Mover para</string>
+    <string name="extract">Extrair</string>
+    <string name="copy_goes_to">Copiar para %1$s</string>
+    <string name="copy_and_move_go_to">Copiar e Mover para %1$s</string>
+    <string name="destination_guide_title">Os arquivos vão para o outro painel</string>
+    <string name="destination_guide_body">Copiar, Mover, Comprimir e Extrair colocam os arquivos na pasta aberta no outro painel. Agora é:</string>
+    <string name="destination_guide_other_folder">Para usar outra pasta, abra-a primeiro no outro painel.</string>
+    <string name="destination_guide_reach">Deslize para o lado ou toque em “%1$s” no topo para ir ao outro painel.</string>
     <string name="item_count">%1$d item</string>
     <plurals name="item_count_plural">
         <item quantity="one">%1$d item</item>

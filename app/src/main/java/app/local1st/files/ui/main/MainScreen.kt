@@ -87,7 +87,7 @@ import app.local1st.files.ui.topBarsStable
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.ui.browser.CrumbBarHeight
 import app.local1st.files.ui.browser.PaneView
-import app.local1st.files.ui.dialogs.visibleBinLabel
+import app.local1st.files.ui.dialogs.paneLocationPath
 import app.local1st.files.ui.components.TooltipIconButton
 import app.local1st.files.ui.dialogs.DialogRequest
 
@@ -528,20 +528,6 @@ private fun paneLocationName(destination: XEntry?, focusedDirId: String?): Strin
                 if (id.startsWith(XId.SCHEME_APPS)) stringResource(R.string.apps) else "/"
             }
     }
-}
-
-private fun paneLocationPath(
-    destination: XEntry?,
-    focusedDirId: String?,
-    volumeRoots: List<String>,
-    binName: String,
-): String {
-    val id = destination?.id ?: focusedDirId ?: return "…"
-    if (XId.schemeOf(id) == XId.SCHEME_SAF) return destination?.name ?: "Location"
-    if (XId.schemeOf(id) == XId.SCHEME_TRASH) return binName
-    val path = id.substringAfter("://")
-    visibleBinLabel(path, volumeRoots, binName)?.let { return it }
-    return if (id.startsWith("${XId.SCHEME_ROOT}://")) "root:$path" else path.ifBlank { "/" }
 }
 
 private fun canHandoff(entry: XEntry, volumeRoots: List<String>): Boolean {

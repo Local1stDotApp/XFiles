@@ -61,7 +61,7 @@
 請先在其他應用程式把該位置掛成資料夾——RCX（rclone）、Nextcloud，或任何會出現在系統選擇器中的檔案應用程式——再回到這裡選取它。複製仍由 XFiles 完成，連網的是對方應用程式。</string>
     <string name="location_guide_continue">選擇資料夾</string>
     <string name="location_guide_open">開啟完整指南</string>
-    <string name="location_guide_dont_remind">下次不要再提醒</string>
+    <string name="dont_remind_next_time">下次不要再提醒</string>
     <string name="enable">啟用</string>
     <string name="disable">停用</string>
     <string name="copied">已複製</string>
@@ -176,7 +176,6 @@
     <string name="recycle_bin_empty">資源回收筒是空的</string>
     <string name="recycle_bin_unknown_location">%1$s · 原始位置不明</string>
     <string name="and_more">，以及另外 %1$d 個項目</string>
-    <string name="create_zip_in">在 %1$s 建立 ZIP</string>
     <string name="location">位置：%1$s</string>
     <string name="size">大小：%1$s</string>
     <string name="modified">修改時間：%1$s</string>
@@ -190,6 +189,13 @@
     <string name="compress_to">壓縮到</string>
     <string name="copy_to_title">複製到</string>
     <string name="move_to_title">移動到</string>
+    <string name="extract">解壓縮</string>
+    <string name="copy_goes_to">複製到 %1$s</string>
+    <string name="copy_and_move_go_to">複製和移動到 %1$s</string>
+    <string name="destination_guide_title">檔案會放到另一個窗格</string>
+    <string name="destination_guide_body">複製、移動、壓縮和解壓縮都會把檔案放到另一個窗格目前開啟的資料夾。現在是：</string>
+    <string name="destination_guide_other_folder">要放到別的資料夾，請先在另一個窗格裡開啟它。</string>
+    <string name="destination_guide_reach">左右滑動，或點頂端的「%1$s」，就能切換到另一個窗格。</string>
     <string name="item_count">%1$d 個項目</string>
     <plurals name="item_count_plural">
         <item quantity="one">%1$d 個項目</item>

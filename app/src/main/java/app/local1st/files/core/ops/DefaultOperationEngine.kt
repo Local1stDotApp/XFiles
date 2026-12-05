@@ -704,20 +704,10 @@ class DefaultOperationEngine(
             totalItems = perSource.sumOf { it.items },
         )
 
+        // Nobody typed this name, so a taken one gets a number rather than a question.
         var archiveName = op.archiveName
-        if (isConcealedBinName(destDir, archiveName)) {
+        if (archiveName in destNames || isConcealedBinName(destDir, archiveName)) {
             archiveName = uniqueName(archiveName, isDir = false, taken = destNames)
-        }
-        if (archiveName in destNames) {
-            val conflictSource = op.sources.firstOrNull() ?: destDir
-            val resolution = t.awaitConflict(Conflict(conflictSource, archiveName))
-            when (resolution.choice) {
-                // Skipping the only output means there is nothing left to do.
-                ConflictChoice.SKIP -> throw CancellationException("Skipped by user")
-                ConflictChoice.OVERWRITE -> deleteChildIfExists(destDir, archiveName)
-                ConflictChoice.RENAME ->
-                    archiveName = uniqueName(archiveName, isDir = false, taken = destNames)
-            }
         }
         t.setState(OpState.RUNNING)
         t.current(archiveName)

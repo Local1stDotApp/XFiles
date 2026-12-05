@@ -61,7 +61,7 @@
 पहले उस स्थान को किसी दूसरे ऐप में फ़ोल्डर के रूप में माउंट करें — RCX (rclone), Nextcloud, या सिस्टम पिकर में दिखने वाला कोई भी फ़ाइल ऐप — फिर उस फ़ोल्डर को यहाँ चुनें। कॉपी XFiles करता है; नेटवर्क दूसरा ऐप इस्तेमाल करता है।</string>
     <string name="location_guide_continue">फ़ोल्डर चुनें</string>
     <string name="location_guide_open">पूरी गाइड खोलें</string>
-    <string name="location_guide_dont_remind">अगली बार याद न दिलाएँ</string>
+    <string name="dont_remind_next_time">अगली बार याद न दिलाएँ</string>
     <string name="enable">सक्षम करें</string>
     <string name="disable">अक्षम करें</string>
     <string name="copied">कॉपी किया गया</string>
@@ -176,7 +176,6 @@
     <string name="recycle_bin_empty">रीसायकल बिन खाली है</string>
     <string name="recycle_bin_unknown_location">%1$s · मूल स्थान अज्ञात</string>
     <string name="and_more">\u0020और %1$d अन्य</string>
-    <string name="create_zip_in">%1$s में ZIP बनाएँ</string>
     <string name="location">स्थान: %1$s</string>
     <string name="size">आकार: %1$s</string>
     <string name="modified">संशोधित: %1$s</string>
@@ -190,6 +189,13 @@
     <string name="compress_to">इसमें संपीड़ित करें</string>
     <string name="copy_to_title">को कॉपी करें</string>
     <string name="move_to_title">यहाँ स्थानांतरित करें</string>
+    <string name="extract">निकालें</string>
+    <string name="copy_goes_to">प्रतिलिपि %1$s में जाएगी</string>
+    <string name="copy_and_move_go_to">प्रतिलिपि और स्थानांतरण %1$s में होंगे</string>
+    <string name="destination_guide_title">फ़ाइलें अन्य फलक में जाती हैं</string>
+    <string name="destination_guide_body">प्रतिलिपि, स्थानांतरण, संपीड़न और निष्कर्षण फ़ाइलों को अन्य फलक में खुले फ़ोल्डर में रखते हैं। अभी वह फ़ोल्डर है:</string>
+    <string name="destination_guide_other_folder">दूसरा फ़ोल्डर इस्तेमाल करने के लिए पहले उसे अन्य फलक में खोलें।</string>
+    <string name="destination_guide_reach">अन्य फलक पर जाने के लिए बगल में स्वाइप करें, या ऊपर “%1$s” पर टैप करें।</string>
     <string name="item_count">%1$d आइटम</string>
     <plurals name="item_count_plural">
         <item quantity="one">%1$d आइटम</item>

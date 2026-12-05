@@ -61,7 +61,7 @@
 Najpierw zamontuj tę lokalizację w innej aplikacji jako folder — RCX (rclone), Nextcloud albo dowolna aplikacja plików widoczna w systemowym selektorze — a potem wybierz ten folder tutaj. XFiles kopiuje pliki; połączenie nawiązuje tamta aplikacja.</string>
     <string name="location_guide_continue">Wybierz folder</string>
     <string name="location_guide_open">Otwórz pełny przewodnik</string>
-    <string name="location_guide_dont_remind">Nie przypominaj następnym razem</string>
+    <string name="dont_remind_next_time">Nie przypominaj następnym razem</string>
     <string name="enable">Włącz</string>
     <string name="disable">Wyłącz</string>
     <string name="copied">Skopiowano</string>
@@ -176,7 +176,6 @@ Najpierw zamontuj tę lokalizację w innej aplikacji jako folder — RCX (rclone
     <string name="recycle_bin_empty">Kosz jest pusty</string>
     <string name="recycle_bin_unknown_location">%1$s · nieznana pierwotna lokalizacja</string>
     <string name="and_more">\u0020i jeszcze %1$d</string>
-    <string name="create_zip_in">Utwórz ZIP w: %1$s</string>
     <string name="location">Lokalizacja: %1$s</string>
     <string name="size">Rozmiar: %1$s</string>
     <string name="modified">Zmodyfikowano: %1$s</string>
@@ -190,6 +189,13 @@ Najpierw zamontuj tę lokalizację w innej aplikacji jako folder — RCX (rclone
     <string name="compress_to">Kompresuj do</string>
     <string name="copy_to_title">Kopiuj do</string>
     <string name="move_to_title">Przenieś do</string>
+    <string name="extract">Wypakuj</string>
+    <string name="copy_goes_to">Kopiowanie do: %1$s</string>
+    <string name="copy_and_move_go_to">Kopiowanie i przenoszenie do: %1$s</string>
+    <string name="destination_guide_title">Pliki trafiają do drugiego panelu</string>
+    <string name="destination_guide_body">Kopiowanie, przenoszenie, kompresja i wypakowywanie umieszczają pliki w folderze otwartym w drugim panelu. Teraz jest to:</string>
+    <string name="destination_guide_other_folder">Aby użyć innego folderu, najpierw otwórz go w drugim panelu.</string>
+    <string name="destination_guide_reach">Przesuń w bok albo dotknij „%1$s” u góry, aby przejść do drugiego panelu.</string>
     <string name="item_count">%1$d element</string>
     <plurals name="item_count_plural">
         <item quantity="one">%1$d element</item>

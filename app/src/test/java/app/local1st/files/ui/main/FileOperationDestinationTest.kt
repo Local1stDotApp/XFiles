@@ -7,6 +7,7 @@ import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.ops.canEditCreatedTextFile
 import app.local1st.files.core.ops.canMoveSource
 import app.local1st.files.core.ops.uniqueExtractFolderName
+import app.local1st.files.core.ops.zipNameFor
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -124,6 +125,20 @@ class FileOperationDestinationTest {
         assertTrue(EntryIcons.wantsThumbnail(image))
         assertFalse(EntryIcons.wantsThumbnail(image.copy(mime = "text/plain")))
         assertFalse(EntryIcons.wantsThumbnail(image.copy(isDir = true)))
+    }
+
+    @Test
+    fun zipIsNamedAfterTheFirstSource() {
+        fun file(name: String) = XEntry(id = "file:///s/$name", name = name, isDir = false)
+        fun dir(name: String) = XEntry(id = "file:///s/$name", name = name, isDir = true)
+
+        assertEquals("report.zip", zipNameFor(listOf(file("report.pdf"), file("notes.txt"))))
+        assertEquals("archive.tar.zip", zipNameFor(listOf(file("archive.tar.gz"))))
+        assertEquals("my.photos.zip", zipNameFor(listOf(dir("my.photos"))))
+        assertEquals(".nomedia.zip", zipNameFor(listOf(file(".nomedia"))))
+        assertEquals("archive.zip", zipNameFor(listOf(dir(""))))
+        val long = zipNameFor(listOf(dir("é".repeat(200))))
+        assertTrue(long, long.endsWith(".zip") && long.encodeToByteArray().size <= 255)
     }
 
     @Test

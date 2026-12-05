@@ -61,7 +61,7 @@
 Koppel die locatie eerst in een andere app als map — RCX (rclone), Nextcloud, of elke bestandsapp die in de systeemkiezer verschijnt — en kies die map hier. XFiles kopieert de bestanden; de andere app gaat online.</string>
     <string name="location_guide_continue">Map kiezen</string>
     <string name="location_guide_open">Volledige gids openen</string>
-    <string name="location_guide_dont_remind">Niet meer herinneren</string>
+    <string name="dont_remind_next_time">Niet meer herinneren</string>
     <string name="enable">Inschakelen</string>
     <string name="disable">Uitzetten</string>
     <string name="copied">Gekopieerd</string>
@@ -176,7 +176,6 @@ Koppel die locatie eerst in een andere app als map — RCX (rclone), Nextcloud, 
     <string name="recycle_bin_empty">De prullenbak is leeg</string>
     <string name="recycle_bin_unknown_location">%1$s · oorspronkelijke locatie onbekend</string>
     <string name="and_more">\u0020en nog %1$d</string>
-    <string name="create_zip_in">Maak een zip aan in %1$s</string>
     <string name="location">Locatie: %1$s</string>
     <string name="size">Maat: %1$s</string>
     <string name="modified">Gewijzigd: %1$s</string>
@@ -190,6 +189,13 @@ Koppel die locatie eerst in een andere app als map — RCX (rclone), Nextcloud, 
     <string name="compress_to">Comprimeren naar</string>
     <string name="copy_to_title">Kopiëren naar</string>
     <string name="move_to_title">Verplaats naar</string>
+    <string name="extract">Uitpakken</string>
+    <string name="copy_goes_to">Kopiëren naar %1$s</string>
+    <string name="copy_and_move_go_to">Kopiëren en Verplaatsen naar %1$s</string>
+    <string name="destination_guide_title">Bestanden gaan naar het andere deelvenster</string>
+    <string name="destination_guide_body">Kopiëren, Verplaatsen, Comprimeren en Uitpakken zetten bestanden in de map die in het andere deelvenster open is. Nu is dat:</string>
+    <string name="destination_guide_other_folder">Wil je een andere map gebruiken, open die dan eerst in het andere deelvenster.</string>
+    <string name="destination_guide_reach">Veeg opzij of tik bovenaan op ‘%1$s’ om naar het andere deelvenster te gaan.</string>
     <string name="item_count">%1$d item</string>
     <plurals name="item_count_plural">
         <item quantity="one">%1$d item</item>

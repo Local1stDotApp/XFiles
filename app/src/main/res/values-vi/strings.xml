@@ -61,7 +61,7 @@
 Hãy gắn vị trí đó thành thư mục trong ứng dụng khác trước — RCX (rclone), Nextcloud, hoặc bất kỳ ứng dụng tệp nào hiện trong bộ chọn hệ thống — rồi chọn thư mục đó tại đây. XFiles sao chép tệp; ứng dụng kia mới kết nối mạng.</string>
     <string name="location_guide_continue">Chọn thư mục</string>
     <string name="location_guide_open">Mở hướng dẫn đầy đủ</string>
-    <string name="location_guide_dont_remind">Lần sau đừng nhắc lại</string>
+    <string name="dont_remind_next_time">Lần sau đừng nhắc lại</string>
     <string name="enable">Kích hoạt</string>
     <string name="disable">Vô hiệu hóa</string>
     <string name="copied">Đã sao chép</string>
@@ -176,7 +176,6 @@ Hãy gắn vị trí đó thành thư mục trong ứng dụng khác trước �
     <string name="recycle_bin_empty">Thùng rác trống</string>
     <string name="recycle_bin_unknown_location">%1$s · không rõ vị trí ban đầu</string>
     <string name="and_more">\u0020và %1$d nữa</string>
-    <string name="create_zip_in">Tạo ZIP trong %1$s</string>
     <string name="location">Vị trí: %1$s</string>
     <string name="size">Kích thước: %1$s</string>
     <string name="modified">Đã sửa đổi: %1$s</string>
@@ -190,6 +189,13 @@ Hãy gắn vị trí đó thành thư mục trong ứng dụng khác trước �
     <string name="compress_to">Nén vào</string>
     <string name="copy_to_title">Sao chép vào</string>
     <string name="move_to_title">Di chuyển đến</string>
+    <string name="extract">Giải nén</string>
+    <string name="copy_goes_to">Sao chép vào %1$s</string>
+    <string name="copy_and_move_go_to">Sao chép và Di chuyển vào %1$s</string>
+    <string name="destination_guide_title">Tệp được đưa sang khung kia</string>
+    <string name="destination_guide_body">Sao chép, Di chuyển, Nén và Giải nén đặt tệp vào thư mục đang mở ở khung kia. Hiện tại là:</string>
+    <string name="destination_guide_other_folder">Để dùng thư mục khác, hãy mở thư mục đó ở khung kia trước.</string>
+    <string name="destination_guide_reach">Vuốt sang ngang, hoặc chạm vào “%1$s” ở trên cùng, để sang khung kia.</string>
     <string name="item_count">%1$d mục</string>
     <plurals name="item_count_plural">
         <item quantity="one">%1$d mục</item>

@@ -61,7 +61,7 @@
 ثبّت ذلك الموقع كمجلد في تطبيق آخر أولاً — RCX (rclone) أو Nextcloud أو أي تطبيق ملفات يظهر في منتقي النظام — ثم اختر ذلك المجلد هنا. ينسخ XFiles الملفات؛ والتطبيق الآخر هو من يتصل بالشبكة.</string>
     <string name="location_guide_continue">اختيار مجلد</string>
     <string name="location_guide_open">فتح الدليل الكامل</string>
-    <string name="location_guide_dont_remind">لا تذكّرني في المرة القادمة</string>
+    <string name="dont_remind_next_time">لا تذكّرني في المرة القادمة</string>
     <string name="enable">تمكين</string>
     <string name="disable">تعطيل</string>
     <string name="copied">تم النسخ</string>
@@ -176,7 +176,6 @@
     <string name="recycle_bin_empty">سلة المحذوفات فارغة</string>
     <string name="recycle_bin_unknown_location">%1$s · الموقع الأصلي غير معروف</string>
     <string name="and_more">\u0020و%1$d المزيد</string>
-    <string name="create_zip_in">قم بإنشاء ملف مضغوط في %1$s</string>
     <string name="location">الموقع: %1$s</string>
     <string name="size">الحجم: %1$s</string>
     <string name="modified">تم التعديل: %1$s</string>
@@ -190,6 +189,13 @@
     <string name="compress_to">ضغط إلى</string>
     <string name="copy_to_title">نسخ إلى</string>
     <string name="move_to_title">نقل إلى</string>
+    <string name="extract">استخراج</string>
+    <string name="copy_goes_to">النسخ إلى %1$s</string>
+    <string name="copy_and_move_go_to">النسخ والنقل إلى %1$s</string>
+    <string name="destination_guide_title">تذهب الملفات إلى الجزء الآخر</string>
+    <string name="destination_guide_body">النسخ والنقل والضغط والاستخراج تضع الملفات في المجلد المفتوح في الجزء الآخر. وهو حاليًا:</string>
+    <string name="destination_guide_other_folder">لاستخدام مجلد آخر، افتحه أولًا في الجزء الآخر.</string>
+    <string name="destination_guide_reach">اسحب جانبًا، أو انقر على «%1$s» في الأعلى، للانتقال إلى الجزء الآخر.</string>
     <string name="item_count">%1$d عنصر</string>
     <plurals name="item_count_plural">
         <item quantity="zero">%1$d عنصر</item>

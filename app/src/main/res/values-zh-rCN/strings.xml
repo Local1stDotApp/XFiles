@@ -61,7 +61,7 @@
 先在另一个应用里把那个位置挂成文件夹——RCX（rclone）、Nextcloud，或任何会出现在系统选择器里的文件应用——再回到这里选它。复制仍由 XFiles 完成，联网的是对方应用。</string>
     <string name="location_guide_continue">选择文件夹</string>
     <string name="location_guide_open">打开完整指南</string>
-    <string name="location_guide_dont_remind">下次不再提醒</string>
+    <string name="dont_remind_next_time">下次不再提醒</string>
     <string name="enable">启用</string>
     <string name="disable">停用</string>
     <string name="copied">已复制</string>
@@ -174,7 +174,6 @@
     <string name="recycle_bin_empty">回收站是空的</string>
     <string name="recycle_bin_unknown_location">%1$s · 原始位置未知</string>
     <string name="and_more">，以及另外 %1$d 项</string>
-    <string name="create_zip_in">在 %1$s 中创建压缩包</string>
     <string name="location">位置：%1$s</string>
     <string name="size">大小：%1$s</string>
     <string name="modified">修改时间：%1$s</string>
@@ -188,6 +187,13 @@
     <string name="compress_to">压缩到</string>
     <string name="copy_to_title">复制到</string>
     <string name="move_to_title">移动到</string>
+    <string name="extract">解压</string>
+    <string name="copy_goes_to">复制到 %1$s</string>
+    <string name="copy_and_move_go_to">复制和移动到 %1$s</string>
+    <string name="destination_guide_title">文件会放到另一个窗格</string>
+    <string name="destination_guide_body">复制、移动、压缩和解压都会把文件放到另一个窗格当前打开的文件夹。现在是：</string>
+    <string name="destination_guide_other_folder">要放到别的文件夹，先在另一个窗格里打开它。</string>
+    <string name="destination_guide_reach">左右滑动，或点顶部的“%1$s”，就能切到另一个窗格。</string>
     <string name="item_count">%1$d 项</string>
     <plurals name="item_count_plural">
         <item quantity="one">%1$d 项</item>

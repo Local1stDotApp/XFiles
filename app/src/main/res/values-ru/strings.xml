@@ -61,7 +61,7 @@
 Сначала смонтируйте его в другом приложении как папку — RCX (rclone), Nextcloud или любое файловое приложение из системного выбора — затем выберите эту папку здесь. XFiles копирует файлы; в сеть выходит другое приложение.</string>
     <string name="location_guide_continue">Выбрать папку</string>
     <string name="location_guide_open">Открыть полное руководство</string>
-    <string name="location_guide_dont_remind">Больше не напоминать</string>
+    <string name="dont_remind_next_time">Больше не напоминать</string>
     <string name="enable">Включить</string>
     <string name="disable">Отключить</string>
     <string name="copied">Скопировано</string>
@@ -176,7 +176,6 @@
     <string name="recycle_bin_empty">Корзина пуста</string>
     <string name="recycle_bin_unknown_location">%1$s · исходное расположение неизвестно</string>
     <string name="and_more">\u0020и ещё %1$d</string>
-    <string name="create_zip_in">Создать ZIP-архив в %1$s</string>
     <string name="location">Местоположение: %1$s</string>
     <string name="size">Размер: %1$s</string>
     <string name="modified">Изменено: %1$s.</string>
@@ -190,6 +189,13 @@
     <string name="compress_to">Сжать в</string>
     <string name="copy_to_title">Копировать в</string>
     <string name="move_to_title">Переместить в</string>
+    <string name="extract">Извлечь</string>
+    <string name="copy_goes_to">Копирование в %1$s</string>
+    <string name="copy_and_move_go_to">Копирование и перемещение в %1$s</string>
+    <string name="destination_guide_title">Файлы попадают на другую панель</string>
+    <string name="destination_guide_body">Копирование, перемещение, сжатие и извлечение помещают файлы в папку, открытую на другой панели. Сейчас это:</string>
+    <string name="destination_guide_other_folder">Чтобы выбрать другую папку, сначала откройте её на другой панели.</string>
+    <string name="destination_guide_reach">Проведите в сторону или нажмите «%1$s» вверху, чтобы перейти на другую панель.</string>
     <string name="item_count">%1$d элемент</string>
     <plurals name="item_count_plural">
         <item quantity="one">%1$d элемент</item>
