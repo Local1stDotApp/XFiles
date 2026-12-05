@@ -103,6 +103,13 @@ private data class PaneTree(
     val errors: Map<String, String> = emptyMap(),
 )
 
+private fun PaneTree.forgetting(forgotten: ForgottenBranches, selected: Set<String>): PaneTree =
+    copy(
+        expanded = forgotten.expanded(expanded),
+        children = forgotten.children(children, selected),
+        errors = forgotten.errors(errors),
+    )
+
 private class RestoreBuffer {
     val children = LinkedHashMap<String, List<XEntry>>()
     val errors = LinkedHashMap<String, String>()
@@ -503,6 +510,58 @@ internal fun reachableExpandedIds(
 ): Set<String> = PaneReach(topLevelIds, emptyMap()).expanded(expandedIds)
 
 /**
+ * What a pane forgets once folders close or rows leave their listing: everything inside a
+ * [closed] folder or a [gone] row, and the [gone] rows themselves. A forgotten folder is no longer
+ * open and its listing goes, so it opens closed and freshly read next time. A closed folder is
+ * not forgotten itself: its row is still on screen, and its listing gives the row's item count.
+ *
+ * A row is inside a folder when its parent chain reaches that folder before a pane root. A
+ * favorite kept as a root of its own is reached first, so the rows below it stay. Parents come
+ * from [visualParents] where the listings have them, as for an app under Installed, else from
+ * the id.
+ */
+internal class ForgottenBranches(
+    closed: Set<String>,
+    private val gone: Set<String>,
+    private val topLevelIds: Set<String>,
+    private val visualParents: Map<String, String>,
+) {
+    private val folders = closed + gone
+
+    operator fun contains(id: String): Boolean {
+        if (folders.isEmpty() || id in topLevelIds) return false
+        if (id in gone) return true
+        val seen = hashSetOf(id)
+        var current = visualParents[id] ?: XId.parent(id)
+        while (current != null && seen.add(current)) {
+            if (current in folders) return true
+            if (current in topLevelIds) return false
+            current = visualParents[current] ?: XId.parent(current)
+        }
+        return false
+    }
+
+    fun expanded(expandedIds: Set<String>): Set<String> =
+        expandedIds.filterNotTo(LinkedHashSet()) { it in this }
+
+    /** A listing that holds a [selected] row stays, or Copy and Move would no longer find the row. */
+    fun children(
+        children: Map<String, List<XEntry>>,
+        selected: Set<String>,
+    ): Map<String, List<XEntry>> =
+        children.filter { (id, kids) -> id !in this || kids.any { it.id in selected } }
+
+    fun errors(errors: Map<String, String>): Map<String, String> = errors.filterKeys { it !in this }
+}
+
+/** Folder rows of a folder's [previous] listing that its new listing [shown] no longer holds. */
+internal fun goneRows(previous: List<XEntry>?, shown: List<XEntry>): Set<String> {
+    if (previous.isNullOrEmpty()) return emptySet()
+    val listed = shown.mapTo(HashSet()) { it.id }
+    return previous.filter { it.isContainer && it.id !in listed }.mapTo(HashSet()) { it.id }
+}
+
+/**
  * Builds the small routing snapshot persisted for the next cold start. Fresh entries already in
  * the tree win over saved hints; focused ancestors are ordered first so the storage size cap always
  * preserves the first-frame path.
@@ -693,24 +752,23 @@ class PaneController(
                 }
                 if (enabled) {
                     val topLevelIds = tree.value.roots.mapTo(HashSet()) { it.id }
-                    tree.update { current ->
-                        val visualParents = visualParentsOf(current.children)
-                        current.copy(
-                            expanded = retainOneExpandedSiblingPerGroup(
-                                expandedIds = current.expanded,
-                                focusedId = focusedDirId.value,
-                                topLevelIds = topLevelIds,
-                                visualParents = visualParents,
-                            ),
+                    val visualParents = visualParentsOf(tree.value.children)
+                    // The folders this closes forget what was open inside them, as on a tap.
+                    fun keepOnePerGroup(expandedIds: Set<String>): Pair<Set<String>, ForgottenBranches> {
+                        val kept = retainOneExpandedSiblingPerGroup(
+                            expandedIds = expandedIds,
+                            focusedId = focusedDirId.value,
+                            topLevelIds = topLevelIds,
+                            visualParents = visualParents,
                         )
+                        return kept to ForgottenBranches(expandedIds - kept, emptySet(), topLevelIds, visualParents)
                     }
-                    val current = tree.value
-                    sessionExpanded.value = retainOneExpandedSiblingPerGroup(
-                        expandedIds = sessionExpanded.value,
-                        focusedId = focusedDirId.value,
-                        topLevelIds = topLevelIds,
-                        visualParents = visualParentsOf(current.children),
-                    )
+                    tree.update { current ->
+                        val (kept, forgotten) = keepOnePerGroup(current.expanded)
+                        current.copy(expanded = kept).forgetting(forgotten, selection.value)
+                    }
+                    val (kept, forgotten) = keepOnePerGroup(sessionExpanded.value)
+                    sessionExpanded.value = forgotten.expanded(kept)
                 }
             }
         }
@@ -1253,24 +1311,35 @@ class PaneController(
         error: String?,
     ): Boolean {
         var applied = false
+        var forgotten: ForgottenBranches? = null
         tree.update { current ->
             val topLevelIds = current.roots.mapTo(HashSet()) { it.id }
             if (startedGeneration != paneRootsGeneration ||
                 id !in PaneReach(topLevelIds, current.children)
             ) {
                 applied = false
+                forgotten = null
                 current.copy(loading = current.loading - id)
             } else {
                 applied = true
-                val shown = rowsAfterFailedListing(id, current.children[id], kids, error)
-                current.copy(
+                val previous = current.children[id]
+                val shown = rowsAfterFailedListing(id, previous, kids, error)
+                // A row that left the listing is forgotten, with what was open in it: an app
+                // installed again, or a folder made again, comes back closed and read afresh.
+                val gone = if (error == null) goneRows(previous, shown) else emptySet()
+                forgotten = if (gone.isEmpty()) null else {
+                    ForgottenBranches(emptySet(), gone, topLevelIds, visualParentsOf(current.children))
+                }
+                val listed = current.copy(
                     children = current.children + (id to shown),
                     loading = current.loading - id,
                     errors = if (error == null) current.errors - id
                     else current.errors + (id to error),
                 )
+                forgotten?.let { listed.forgetting(it, selection.value) } ?: listed
             }
         }
+        forgotten?.let { sessionExpanded.update(it::expanded) }
         return applied
     }
 
@@ -1304,33 +1373,55 @@ class PaneController(
     /** Applies the optional accordion policy at the one expansion mutation point. */
     private fun markExpanded(id: String) {
         val current = tree.value
-        val updated = with(current) {
-            if (collapseSiblingFolders.value == true) {
-                expandWithCollapsedSiblings(
-                    expandedIds = expanded,
-                    openingId = id,
-                    topLevelIds = roots.mapTo(HashSet()) { it.id },
-                    visualParents = visualParentsOf(children),
-                )
-            } else {
-                expanded + id
-            }
+        val topLevelIds = current.roots.mapTo(HashSet()) { it.id }
+        val visualParents = visualParentsOf(current.children)
+        val updated = if (collapseSiblingFolders.value == true) {
+            expandWithCollapsedSiblings(
+                expandedIds = current.expanded,
+                openingId = id,
+                topLevelIds = topLevelIds,
+                visualParents = visualParents,
+            )
+        } else {
+            current.expanded + id
         }
-        tree.update { it.copy(expanded = updated) }
-        sessionExpanded.value = updated
+        // The folders this closes beside it forget what was open inside them. So does the folder
+        // itself as it opens: a session saved by an earlier version can hold folders open in it.
+        val closed = current.expanded - updated
+        val opening = id !in current.expanded
+        publishExpanded(updated, if (opening) closed + id else closed, topLevelIds, visualParents)
     }
 
     fun collapse(entry: XEntry) {
         finishStartupRestoreForInteraction()
-        val updated = tree.value.expanded - entry.id
-        tree.update { it.copy(expanded = updated) }
-        sessionExpanded.value = updated
+        val current = tree.value
+        publishExpanded(
+            expanded = current.expanded - entry.id,
+            closed = setOf(entry.id),
+            topLevelIds = current.roots.mapTo(HashSet()) { it.id },
+            visualParents = visualParentsOf(current.children),
+        )
         focusedDirId.update { focus ->
             val next = if (focus != null && (focus == entry.id || focus.startsWith(entry.id + "/") ||
                         isAncestorOf(entry.id, focus))
             ) entry.id else focus
             paneFocus(next)
         }
+    }
+
+    /**
+     * Publishes [expanded] once [closed] folders closed. What was open inside them is forgotten,
+     * see [ForgottenBranches], so each opens again with everything inside closed.
+     */
+    private fun publishExpanded(
+        expanded: Set<String>,
+        closed: Set<String>,
+        topLevelIds: Set<String>,
+        visualParents: Map<String, String>,
+    ) {
+        val forgotten = ForgottenBranches(closed, emptySet(), topLevelIds, visualParents)
+        tree.update { it.copy(expanded = expanded).forgetting(forgotten, selection.value) }
+        sessionExpanded.value = tree.value.expanded
     }
 
     private fun isAncestorOf(ancestorId: String, id: String): Boolean {

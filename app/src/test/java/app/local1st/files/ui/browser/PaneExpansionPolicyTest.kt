@@ -147,6 +147,106 @@ class PaneExpansionPolicyTest {
         assertEquals(setOf("file:///root/b", "file:///other/x"), updated)
     }
 
+    // Internal storage, with DCIM/Screenshots/2024 to open.
+    private val storage = "file:///storage/emulated/0"
+    private val dcim = "$storage/DCIM"
+    private val shots = "$dcim/Screenshots"
+    private val shots2024 = "$shots/2024"
+    private val documents = "$storage/Documents"
+    private val shot = "$shots/a.png"
+    private val listings = mapOf(
+        storage to listOf(folder(dcim), folder(documents)),
+        dcim to listOf(folder(shots)),
+        shots to listOf(folder(shots2024), XEntry(shot, "a.png", isDir = false)),
+        shots2024 to emptyList(),
+        documents to emptyList(),
+    )
+
+    private fun folder(id: String) = XEntry(id, id.substringAfterLast('/'), isDir = true)
+
+    private fun closing(
+        vararg closed: String,
+        topLevelIds: Set<String> = setOf(storage),
+        children: Map<String, List<XEntry>> = listings,
+    ) = ForgottenBranches(closed.toSet(), emptySet(), topLevelIds, visualParentsOf(children))
+
+    @Test
+    fun closingAFolderForgetsWhatWasOpenInsideIt() {
+        val forgotten = closing(dcim)
+
+        assertEquals(setOf(storage, documents), forgotten.expanded(setOf(storage, documents, shots, shots2024)))
+        // DCIM's own listing stays: its row is still on screen with its item count.
+        assertEquals(setOf(storage, dcim, documents), forgotten.children(listings, emptySet()).keys)
+        assertEquals(mapOf(storage to "e"), forgotten.errors(mapOf(storage to "e", shots2024 to "e")))
+    }
+
+    @Test
+    fun openingAFolderBesideAnOpenOneClosesWhatWasOpenInThatOne() {
+        val expanded = setOf(storage, dcim, shots)
+
+        val opened = expandWithCollapsedSiblings(expanded, documents, setOf(storage))
+        // The policy closes DCIM only; Screenshots used to reopen with it.
+        assertEquals(setOf(storage, shots, documents), opened)
+
+        assertEquals(setOf(storage, documents), closing(*(expanded - opened).toTypedArray()).expanded(opened))
+    }
+
+    @Test
+    fun aListingWithASelectedRowStaysWhenItsFolderCloses() {
+        val kept = closing(dcim).children(listings, selected = setOf(shot))
+
+        assertEquals(setOf(storage, dcim, shots, documents), kept.keys)
+    }
+
+    @Test
+    fun aFavoriteRootInsideAClosedFolderKeepsWhatIsOpenInIt() {
+        // Screenshots is also a pane root of its own: closing DCIM leaves that root as it is.
+        val roots = setOf(storage, shots)
+        val forgotten = closing(dcim, topLevelIds = roots)
+
+        assertEquals(setOf(storage, shots, shots2024), forgotten.expanded(setOf(storage, shots, shots2024)))
+        assertEquals(listings.keys, forgotten.children(listings, emptySet()).keys)
+    }
+
+    @Test
+    fun closingInstalledForgetsTheAppOpenInIt() {
+        val appsRoot = "apps://"
+        val installed = "apps://@user"
+        val app = "apps://com.example.first"
+        // An app's APK rows have file ids: only the listings say they sit under the app.
+        val apk = "file:///data/app/~~x/com.example.first-1/base.apk"
+        val apps = mapOf(
+            appsRoot to listOf(folder(installed)),
+            installed to listOf(XEntry(app, "First", isDir = false, kind = EntryKind.APP)),
+            app to listOf(XEntry(apk, "base.apk", isDir = false, kind = EntryKind.ARCHIVE)),
+            apk to listOf(folder("zip:///data/app/~~x/com.example.first-1/base.apk!/res")),
+        )
+        val forgotten = closing(installed, topLevelIds = setOf(appsRoot), children = apps)
+
+        assertEquals(setOf(appsRoot), forgotten.expanded(setOf(appsRoot, app, apk)))
+        assertEquals(setOf(appsRoot, installed), forgotten.children(apps, emptySet()).keys)
+    }
+
+    @Test
+    fun aRowThatLeavesItsListingIsForgottenWithWhatWasOpenInIt() {
+        // Screenshots deleted elsewhere while open: made again, it must not show the old rows.
+        val gone = goneRows(listings.getValue(dcim), shown = emptyList())
+        assertEquals(setOf(shots), gone)
+
+        val forgotten = ForgottenBranches(emptySet(), gone, setOf(storage), visualParentsOf(listings))
+        assertEquals(setOf(storage, dcim), forgotten.expanded(setOf(storage, dcim, shots, shots2024)))
+        assertEquals(setOf(storage, dcim, documents), forgotten.children(listings, emptySet()).keys)
+    }
+
+    @Test
+    fun onlyFolderRowsThatLeftCountAsGone() {
+        val note = XEntry("$shots/note.txt", "note.txt", isDir = false)
+
+        assertEquals(emptySet<String>(), goneRows(null, emptyList()))
+        assertEquals(emptySet<String>(), goneRows(listOf(note, folder(shots2024)), listOf(folder(shots2024))))
+        assertEquals(setOf(shots2024), goneRows(listOf(note, folder(shots2024)), listOf(note)))
+    }
+
     @Test
     fun paneRootsAreVisualSiblingsEvenWhenUriParentsDiffer() {
         val volume = "file:///storage/emulated/0"
