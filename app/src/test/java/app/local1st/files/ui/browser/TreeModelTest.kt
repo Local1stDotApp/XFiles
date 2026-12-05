@@ -50,6 +50,34 @@ class TreeModelTest {
     }
 
     @Test
+    fun folderRowTakesTheFreshTimeAndItemCounts() {
+        // A folder its pane never opened: the count is the one its parent's listing took.
+        val dest = XEntry(id = "file:///dl/dest", name = "dest", isDir = true, mtime = 1_000, childCountHint = 1, pinned = true)
+        val src = XEntry(id = "file:///dl/src", name = "src", isDir = true, mtime = 1_000, childCountHint = 5)
+        val children = mapOf("file:///dl" to listOf(dest, src))
+        val fresh = XEntry(id = dest.id, name = "dest", isDir = true, mtime = 9_000, childCountHint = 8, hiddenChildCountHint = 1)
+
+        val updated = children.withFolderRow(fresh)
+
+        assertEquals(
+            dest.copy(mtime = 9_000, childCountHint = 8, hiddenChildCountHint = 1),
+            updated.getValue("file:///dl")[0],
+        )
+        assertSame(src, updated.getValue("file:///dl")[1])
+    }
+
+    @Test
+    fun folderRowKeepsListingsThatDoNotChange() {
+        val dest = XEntry(id = "file:///dl/dest", name = "dest", isDir = true, mtime = 1_000, childCountHint = 1)
+        val other = mapOf("file:///pics" to listOf(XEntry(id = "file:///pics/a", name = "a", isDir = true)))
+        val children = mapOf("file:///dl" to listOf(dest)) + other
+
+        assertSame(children, children.withFolderRow(dest.copy(name = "ignored")))
+        val updated = children.withFolderRow(dest.copy(childCountHint = 2))
+        assertSame(other.getValue("file:///pics"), updated.getValue("file:///pics"))
+    }
+
+    @Test
     fun fileMetadataUpdatesOnlyTheDirectoryThatContainsTheFile() {
         val file = XEntry(id = "file:///docs/a.txt", name = "a.txt", isDir = false, size = 4, mtime = 1_000)
         val docs = listOf(file)

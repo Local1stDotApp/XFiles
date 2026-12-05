@@ -192,6 +192,12 @@ class LocalFileSystem(
         return toEntry(file, attrs)
     }
 
+    override fun statFolderRow(id: String): XEntry? {
+        val file = File(id.substringAfter("://"))
+        val attrs = readAttrs(file)?.takeIf { it.isDirectory } ?: return null
+        return toEntry(file, attrs, countChildren = true).takeIf { it.isDir }
+    }
+
     override fun openIn(entry: XEntry): InputStream {
         val file = File(entry.path)
         refuseBinSymlink(file, entry.name, open = true)

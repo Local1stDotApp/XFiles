@@ -1579,6 +1579,26 @@ class PaneController(
         finishStartupRestoreForInteraction()
         val entry = findEntry(dirId) ?: return
         if (tree.value.children.containsKey(dirId)) load(entry)
+        refreshFolderRow(entry)
+    }
+
+    /**
+     * Reads [entry]'s own row again: its parent's listing took the item count and the time
+     * before this change. A pane that has not listed the folder shows that count on the row.
+     */
+    private fun refreshFolderRow(entry: XEntry) {
+        if (!entry.isDir) return
+        scope.launch {
+            val fresh = withContext(Dispatchers.IO) {
+                runCatching { registry.forEntry(entry).statFolderRow(entry.id) }.getOrNull()
+            } ?: return@launch
+            tree.update { current ->
+                val children = current.children.withFolderRow(fresh)
+                if (children === current.children) current else current.copy(children = children)
+            }
+            // As in applyFileMetadata: a read of the parent under way may have counted before.
+            XId.parent(entry.id)?.let { dir -> if (dir in tree.value.loading) reloadRequested += dir }
+        }
     }
 
     /**

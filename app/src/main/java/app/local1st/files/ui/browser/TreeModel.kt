@@ -37,6 +37,28 @@ internal fun Map<String, List<XEntry>>.withFileMetadata(
     return changed ?: this
 }
 
+/**
+ * [fresh]'s time and item counts over its folder rows in every cached listing, for a folder that
+ * changed after its parent was listed. A listing without such a change keeps its instance.
+ */
+internal fun Map<String, List<XEntry>>.withFolderRow(fresh: XEntry): Map<String, List<XEntry>> {
+    var changed: MutableMap<String, List<XEntry>>? = null
+    for ((dir, kids) in this) {
+        val index = kids.indexOfFirst { it.id == fresh.id }
+        if (index < 0) continue
+        val row = kids[index]
+        val updated = row.copy(
+            mtime = fresh.mtime,
+            childCountHint = fresh.childCountHint,
+            hiddenChildCountHint = fresh.hiddenChildCountHint,
+        )
+        if (!row.isDir || updated == row) continue
+        if (changed == null) changed = LinkedHashMap(this)
+        changed[dir] = ArrayList(kids).apply { set(index, updated) }
+    }
+    return changed ?: this
+}
+
 /** Prefer a live listing's visible size over a stale hint once this directory has been listed. */
 internal fun XEntry.withListedChildCount(listed: List<XEntry>?, showHidden: Boolean): XEntry {
     if (!isDir || badge != null) return this

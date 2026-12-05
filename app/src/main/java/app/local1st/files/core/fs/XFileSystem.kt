@@ -28,6 +28,13 @@ interface XFileSystem {
     /** Resolve an id back to an entry, or null if it doesn't exist. */
     fun stat(id: String): XEntry?
 
+    /**
+     * [stat] of a folder with the item counts its parent's [list] gives the row, for a folder
+     * that changed after that listing. Null when [id] is not a folder, or this file system
+     * does not count items.
+     */
+    fun statFolderRow(id: String): XEntry? = null
+
     @Throws(java.io.IOException::class)
     fun openIn(entry: XEntry): InputStream
 

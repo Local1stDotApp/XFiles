@@ -69,6 +69,23 @@ class LocalFileListingTest {
     }
 
     @Test
+    fun folderRowStatCountsItems() {
+        val parent = temporaryFolder.newFolder("docs")
+        val nested = File(parent, "nested").apply { mkdir() }
+        File(nested, "c.txt").writeText("c")
+        File(nested, ".secret").writeText("s")
+
+        val row = fs.statFolderRow(XId.file(nested.absolutePath))!!
+        assertEquals("nested", row.name)
+        assertEquals(2, row.childCountHint)
+        assertEquals(1, row.hiddenChildCountHint)
+        assertTrue(row.mtime > 0)
+
+        assertNull(fs.statFolderRow(XId.file(File(nested, "c.txt").absolutePath)))
+        assertNull(fs.statFolderRow(XId.file(File(parent, "missing").absolutePath)))
+    }
+
+    @Test
     fun searchListingLeavesOutFolderCounts() {
         val parent = temporaryFolder.newFolder("docs")
         val nested = File(parent, "nested").apply { mkdir() }
