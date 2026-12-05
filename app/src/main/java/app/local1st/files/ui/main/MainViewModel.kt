@@ -7,6 +7,7 @@ import app.local1st.files.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.local1st.files.core.fs.AddLocationResult
+import app.local1st.files.core.fs.AppsFileSystem
 import app.local1st.files.core.fs.DeleteDisposition
 import app.local1st.files.core.fs.EntryKind
 import app.local1st.files.core.fs.SafFileSystem
@@ -157,6 +158,12 @@ class MainViewModel : ViewModel() {
             Graph.opEngine.events.collect { event ->
                 panes.forEach { it.refreshDirty(event.dirtyDirIds) }
                 snackbar.tryEmit(event.message)
+            }
+        }
+        // Apps installed, updated or uninstalled, by this app's request or not.
+        viewModelScope.launch {
+            AppsFileSystem.changedListings(Graph.appContext).collect { listings ->
+                panes.forEach { it.refreshDirty(listings) }
             }
         }
         // App-scoped jobs (installs) outlive this ViewModel, so whichever instance is on screen

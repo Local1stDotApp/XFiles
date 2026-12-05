@@ -1,11 +1,15 @@
 package app.local1st.files.core.fs
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
+import androidx.core.content.ContextCompat
 import app.local1st.files.core.fs.priv.PrivilegedAccess
 import app.local1st.files.core.util.AppComponent
 import app.local1st.files.core.util.AppComponents
@@ -16,6 +20,9 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 
 /**
  * Read-only pseudo-filesystem exposing installed apps (X-plore's "App manager").
@@ -374,6 +381,34 @@ class AppsFileSystem(private val context: Context) : XFileSystem {
         const val CAT_SYSTEM = "${XId.SCHEME_APPS}://$PATH_SYSTEM"
 
         private const val APK_MIME = "application/vnd.android.package-archive"
+
+        /**
+         * The listings an install, an update or an uninstall has made stale, one set per change,
+         * for as long as it is collected. The system's install and uninstall screens report
+         * nothing back to the app that opened them, and the change can come from anywhere.
+         */
+        fun changedListings(context: Context): Flow<Set<String>> = callbackFlow {
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(c: Context, intent: Intent) {
+                    val pkg = intent.data?.schemeSpecificPart ?: return
+                    val updated = intent.action == Intent.ACTION_PACKAGE_REPLACED
+                    // An update is also sent as a removal and an addition, both marked replacing.
+                    if (!updated && intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return
+                    // The root counts each category's apps. An update moves the app's files.
+                    val listings = setOf(ROOT_ID, CAT_USER, CAT_SYSTEM)
+                    trySend(if (updated) listings + "$ROOT_ID$pkg" else listings)
+                }
+            }
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_PACKAGE_ADDED)
+                addAction(Intent.ACTION_PACKAGE_REPLACED)
+                addAction(Intent.ACTION_PACKAGE_REMOVED)
+                addDataScheme("package")
+            }
+            // The system's broadcasts reach a receiver that is not exported.
+            ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            awaitClose { context.unregisterReceiver(receiver) }
+        }
 
         /** Root entry for pane roots ("App manager" special root). */
         fun rootEntry(): XEntry = XEntry(
