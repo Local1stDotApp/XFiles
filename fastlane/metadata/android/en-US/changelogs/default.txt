@@ -1,8 +1,10 @@
-What's new in 1.6.1
+What's new in 1.7.0
 
-• App manager: tapping an app's APK shows its contents again
-• Ticking boxes quickly down a column no longer opens the rows in between
-• A fast double tap no longer opens an item twice
-• Pictures and videos sit on a checkerboard, so dark and transparent ones keep a visible edge
-• Shizuku-compatible services such as Shizako are recognised
-• Root: when su is refused, XFiles says where to allow it (Magisk 31.1 and later no longer ask)
+• New long-press menu with icon tiles
+• Much faster copying, above all out of archives
+• Open archives inside archives, like the APKs in an .apks
+• Delete moves to the Recycle Bin without asking; Zip names the archive itself
+• A one-time guide shows where Copy, Move, Zip and Extract put files
+• App manager refreshes when apps are installed, updated or removed
+• A closed folder reopens with its subfolders closed
+• Mouse: right click opens the menu, the wheel moves it
