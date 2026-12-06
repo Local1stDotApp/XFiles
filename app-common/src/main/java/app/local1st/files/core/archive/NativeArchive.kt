@@ -3,7 +3,7 @@ package app.local1st.files.core.archive
 import java.io.IOException
 
 /**
- * JNI bindings to libxfarchive (app/src/main/cpp). Use [NativeZip] and [LibArchiveReader]
+ * JNI bindings to libxfarchive (app-common/src/main/cpp). Use [NativeZip] and [LibArchiveReader]
  * rather than these directly: they own the handles and keep reads and closes apart.
  */
 internal object NativeArchive {

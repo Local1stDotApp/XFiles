@@ -13,7 +13,10 @@ The app does not request the `INTERNET` permission. Android therefore blocks it 
 opening any network connection at all — this is enforced by the operating system, not by
 a promise in this document. You can verify it yourself:
 
-- read [`AndroidManifest.xml`](../app/src/main/AndroidManifest.xml) in this repository, or
+- read the two manifests in this repository:
+  [`app-common/src/main/AndroidManifest.xml`](../app-common/src/main/AndroidManifest.xml) declares the
+  app's permissions, and [`app/src/main/AndroidManifest.xml`](../app/src/main/AndroidManifest.xml)
+  strips `INTERNET` even if a library adds it, or
 - run `aapt dump permissions` against the published APK, or
 - put the device in a monitored network and watch it stay silent.
 

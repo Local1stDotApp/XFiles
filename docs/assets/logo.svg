@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="72" height="72" role="img" aria-label="XFiles">
   <!--
-    Rendered from app/src/main/res/drawable/ic_launcher_foreground.xml.
+    Rendered from app-common/src/main/res/drawable/ic_launcher_foreground.xml.
     The viewBox is the launcher's 72dp safe area on the icon's 108dp canvas, so
     this is what the launcher actually shows. Keep the path in sync with the
     drawable; the X is a hole (evenOdd), not white ink, so themed icons survive.

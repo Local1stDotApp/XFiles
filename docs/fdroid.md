@@ -11,9 +11,9 @@ and fdroidserver's scanner rejects the library outright
 ([fdroidserver!1091](https://gitlab.com/fdroid/fdroidserver/-/merge_requests/1091)).
 
 Both flavors read every archive format through **libxfarchive**, the app's own native library
-(`app/src/main/cpp`): a read-only subset of [libarchive](https://libarchive.org) 3.8 (BSD) with
+(`app-common/src/main/cpp`): a read-only subset of [libarchive](https://libarchive.org) 3.8 (BSD) with
 decode-only zstd, liblzma, bzip2 and lz4, and a random-access zip reader of our own. All of it is
-built from the sources vendored in `app/src/main/cpp/third_party`, whose README lists the
+built from the sources vendored in `app-common/src/main/cpp/third_party`, whose README lists the
 upstream versions and licences. So the two product flavors differ only in one corner of RAR:
 
 | Flavor | Ships as | Archives made by RAR 1.x (the mid-1990s) |
@@ -36,10 +36,10 @@ allowed.
 Neither flavor can read encrypted entries, since there is no password prompt; opening one fails
 with an error.
 
-The difference lives in `RarArchives`, one copy per flavor: `app/src/full/…` wraps junrar, and
-`app/src/fdroid/…` declines. `testFdroid`'s `RarFlavorTest` fails if junrar ever reaches the
+The difference lives in `RarArchives`, one copy per flavor: `app-common/src/full/…` wraps junrar, and
+`app-common/src/fdroid/…` declines. `testFdroid`'s `RarFlavorTest` fails if junrar ever reaches the
 fdroid classpath; `testFull`'s checks which archives junrar gets. The JVM tests build
-libxfarchive for the host (`:app:buildHostNative`), so `ArchiveFormatsTest`, `RarReadingTest`,
+libxfarchive for the host (`:app-common:buildHostNative`), so `ArchiveFormatsTest`, `RarReadingTest`,
 `SolidRar4Test` and `Rar2Test` run the native readers in both flavors. CI builds
 `:app:assembleFdroidRelease` on every push and keeps the APK as the `XFiles-<build>-fdroid-apk`
 artifact, so a change that breaks F-Droid's build fails there first.
@@ -118,7 +118,7 @@ Builds:
 
 MaintainerNotes: |-
   The fdroid flavor leaves out junrar (UnRAR licence), which the full flavor keeps for archives
-  made by RAR 1.x. Archives are read by native code built from source (app/src/main/cpp,
+  made by RAR 1.x. Archives are read by native code built from source (app-common/src/main/cpp,
   libarchive with a patch for solid RAR 4 and RAR 2.x), hence ndk.
   versionCode is read from version.properties at each tag (UpdateCheckData).
 
@@ -140,9 +140,10 @@ Why the recipe looks the way it does:
   builds there once the log lists that version.
 - **Dependencies**: all come from Google's Maven, Maven Central and the Gradle Plugin Portal,
   which the scanner allows. Nothing else in the dependency tree is on its non-free list.
-- **`ndk`**: libxfarchive is compiled from the C sources in the repository, with the NDK that
-  `app/build.gradle.kts` pins (`ndkVersion`). CMake comes from the SDK: AGP installs the version
+- **`ndk`**: libxfarchive is compiled from the C sources in `app-common/src/main/cpp`, with the NDK
+  that `app-common/build.gradle.kts` pins (`ndkVersion`); `app/build.gradle.kts` pins the same one
+  to strip the library's debug symbols. CMake comes from the SDK: AGP installs the version
   `externalNativeBuild` asks for (3.31.6) on first use, as it does on CI.
-- **Third-party C sources**: `app/src/main/cpp/third_party` holds only sources and licences, no
+- **Third-party C sources**: `app-common/src/main/cpp/third_party` holds only sources and licences, no
   binaries, so the scanner has nothing to flag there. `third_party/update.sh` re-creates the
   subset from upstream release tarballs.

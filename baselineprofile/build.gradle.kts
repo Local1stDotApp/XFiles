@@ -5,8 +5,9 @@ plugins {
     alias(libs.plugins.androidx.baselineprofile)
 }
 
-// Drives the app through its hot paths and records the classes and methods they run into
-// app/src/main/generated/baselineProfiles. Run: ./gradlew :app:generateBaselineProfile
+// Drives the Free app through its hot paths and records the classes and methods they run into
+// app-common/src/main/generated/baselineProfiles, which every app built on :app-common ships.
+// Run: ./gradlew :app-common:generateBaselineProfile
 android {
     namespace = "app.local1st.files.baselineprofile"
     compileSdk = 37

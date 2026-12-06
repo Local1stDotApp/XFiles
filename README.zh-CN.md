@@ -191,8 +191,9 @@ XFiles 注册进系统的**压缩包**、**图片**、**视频**、**PDF** 和**
 | `WAKE_LOCK` | 任务进行中别休眠 |
 | **`INTERNET`** | **没有申请。** App 根本没法访问网络 |
 
-最后一行是操作系统层面的强制约束，不是口头承诺 —— 你可以自己去
-[`AndroidManifest.xml`](app/src/main/AndroidManifest.xml) 里看，
+最后一行是操作系统层面的强制约束，不是口头承诺 —— 你可以自己去看
+[`app-common/src/main/AndroidManifest.xml`](app-common/src/main/AndroidManifest.xml)（上面这些权限都在这里声明）
+和 [`app/src/main/AndroidManifest.xml`](app/src/main/AndroidManifest.xml)（就算依赖库带进来，`INTERNET` 也会在这里被去掉），
 或者对 APK 跑一下 `aapt dump permissions` 验证。
 
 ## 技术栈
@@ -201,17 +202,17 @@ XFiles 注册进系统的**压缩包**、**图片**、**视频**、**PDF** 和**
 |---|---|
 | 语言 / UI | Kotlin、Jetpack Compose（BOM 2026.11.01）、material3 1.5.0（Expressive API）、Navigation 3（预测性返回） |
 | 构建 | AGP 9.5.2（内置 Kotlin，不用 KGP）、Gradle 9.9.2、compileSdk 37.2 / target 37 / min 26、Baseline Profile（`:baselineprofile` + `ProfileInstaller`） |
-| 架构 | MVVM + StateFlow，手写 DI 组合根（`di/Graph`）；app 模块 + 一个 shaded bundletool vendor 模块 |
+| 架构 | MVVM + StateFlow，手写 DI 组合根（`di/Graph`）；核心库（`:app-common`）+ 应用模块（`:app`）+ 一个 shaded bundletool vendor 模块 |
 | 持久化 | DataStore Preferences |
 | 媒体 / 图片 | Coil 3（GIF，自定义 fetcher：应用图标、APK/拆分包图标、落盘缓存的视频缩略图）、Media3 ExoPlayer |
-| 压缩包 | libxfarchive（`app/src/main/cpp`，NDK）：libarchive 3.8 的只读子集，配 zstd、liblzma、bzip2、lz4 解码器，加上我们自己的随机访问 zip 读取器；写 zip 用系统 zlib。RAR 1.x 的压缩包用 junrar（`full` 变体） |
+| 压缩包 | libxfarchive（`app-common/src/main/cpp`，NDK）：libarchive 3.8 的只读子集，配 zstd、liblzma、bzip2、lz4 解码器，加上我们自己的随机访问 zip 读取器；写 zip 用系统 zlib。RAR 1.x 的压缩包用 junrar（`full` 变体） |
 | 特权访问 | Shizuku 13.1.5（用户服务、真实文件描述符）· `su` shell |
 | 软件包安装 | PackageInstaller 会话 · 内置 bundletool 1.18.3 · ARSCLib（进程内 aapt2）· 极简自签名器 |
 
 ## 项目结构
 
 ```
-app/src/main/java/app/local1st/files/
+app-common/src/main/java/app/local1st/files/
 ├── core/
 │   ├── fs/        XEntry 模型、XId id 方案、XFileSystem + FsRegistry、
 │   │   │          Local/Archive/Apps/Root/Saf/Trash 文件系统、存储根、旧版 SAF 写入
@@ -235,10 +236,11 @@ app/src/main/java/app/local1st/files/
     ├── appinfo/   应用详情浮层
     └── theme/     MaterialExpressiveTheme 配置
 
-app/src/main/cpp/           libxfarchive：CMake 工程、JNI、zip 读取器；third_party/ 放内置的
+app-common/src/main/cpp/    libxfarchive：CMake 工程、JNI、zip 读取器；third_party/ 放内置的
                             libarchive、zstd、xz、bzip2、lz4 源码（见其中的 README）
-app/src/full/               RarArchives：RAR 1.x 的压缩包交给 junrar：full 变体（GitHub、Play）
-app/src/fdroid/             RarArchives：没有兜底：fdroid 变体（docs/fdroid.md）
+app-common/src/full/        RarArchives：RAR 1.x 的压缩包交给 junrar：full 变体（GitHub、Play）
+app-common/src/fdroid/      RarArchives：没有兜底：fdroid 变体（docs/fdroid.md）
+app/                        应用模块：变体、签名配置，以及去掉 INTERNET 的 manifest
 baselineprofile/            Baseline Profile 生成模块（:baselineprofile），用于 AOT 预编译
 vendor/bundletool-shaded/   把 bundletool 1.18.3 及其锁定依赖 shade 成一个 jar 的 Gradle 模块
 ```

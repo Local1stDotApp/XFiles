@@ -11,7 +11,7 @@ class LocalizationResourcesTest {
 
     @Test
     fun everySupportedLocaleHasTheCompleteDefaultResourceSet() {
-        val resDir = File(requireNotNull(System.getProperty("xfiles.repo")), "app/src/main/res")
+        val resDir = File(requireNotNull(System.getProperty("xfiles.repo")), "app-common/src/main/res")
         val default = readResources(File(resDir, "values/strings.xml"))
         val locales = resDir.listFiles()
             .orEmpty()

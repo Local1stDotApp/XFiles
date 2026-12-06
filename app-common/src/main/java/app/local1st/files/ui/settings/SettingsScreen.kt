@@ -3,6 +3,7 @@ package app.local1st.files.ui.settings
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -53,7 +54,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import app.local1st.files.BuildConfig
 import app.local1st.files.R
 import app.local1st.files.core.fs.priv.PrivilegedAccess
 import app.local1st.files.core.fs.priv.ShizukuGate
@@ -384,6 +384,16 @@ fun SettingsScreen(onBack: () -> Unit) {
                 SectionHeader(stringResource(R.string.about))
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
+                        val versionLabel = remember(context) {
+                            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+                            val code = if (Build.VERSION.SDK_INT >= 28) {
+                                info.longVersionCode
+                            } else {
+                                @Suppress("DEPRECATION")
+                                info.versionCode.toLong()
+                            }
+                            "v${info.versionName ?: "?"} ($code)"
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 "XFiles",
@@ -391,7 +401,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                                 modifier = Modifier.alignByBaseline(),
                             )
                             Text(
-                                "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                                versionLabel,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.alignByBaseline(),

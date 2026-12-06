@@ -3,11 +3,13 @@ package app.local1st.files.core.fs.priv
 import android.content.ComponentName
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.IBinder
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.RemoteException
 import app.local1st.files.BuildConfig
+import app.local1st.files.di.Graph
 import java.io.BufferedReader
 import java.io.BufferedWriter
 import java.io.ByteArrayOutputStream
@@ -68,14 +70,24 @@ object ShizukuTransport : PrivilegedTransport {
 
     // Every identity field is explicit and stable: daemon defaults to true, processNameSuffix is
     // mandatory, and a class-name-derived tag would change when R8 renames implementation types.
+    // applicationId / versionCode come from the hosting Free/Pro package (library BuildConfig
+    // no longer carries them).
     private val userServiceArgs by lazy {
+        val context = Graph.appContext
+        val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+        val versionCode = if (Build.VERSION.SDK_INT >= 28) {
+            packageInfo.longVersionCode.toInt()
+        } else {
+            @Suppress("DEPRECATION")
+            packageInfo.versionCode
+        }
         Shizuku.UserServiceArgs(
-            ComponentName(BuildConfig.APPLICATION_ID, PrivFileService::class.java.name),
+            ComponentName(context.packageName, PrivFileService::class.java.name),
         )
             .daemon(false)
             .processNameSuffix("privfs")
             .debuggable(BuildConfig.DEBUG)
-            .version(BuildConfig.VERSION_CODE)
+            .version(versionCode)
             .tag("xfiles-privfs")
     }
 

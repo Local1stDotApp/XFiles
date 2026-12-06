@@ -221,8 +221,10 @@ declares, and why:
 | **`INTERNET`** | **Not requested.** The app cannot talk to the network at all |
 
 That last row is enforced by the OS, not by policy — verify it yourself in
-[`AndroidManifest.xml`](app/src/main/AndroidManifest.xml) or with
-`aapt dump permissions` on the APK.
+[`app-common/src/main/AndroidManifest.xml`](app-common/src/main/AndroidManifest.xml),
+which declares the permissions above, and in
+[`app/src/main/AndroidManifest.xml`](app/src/main/AndroidManifest.xml), which strips
+`INTERNET` even if a library adds it, or with `aapt dump permissions` on the APK.
 
 ## Tech stack
 
@@ -230,17 +232,17 @@ That last row is enforced by the OS, not by policy — verify it yourself in
 |---|---|
 | Language / UI | Kotlin, Jetpack Compose (BOM 2026.11.01), material3 1.5.0 (Expressive APIs), Navigation 3 (predictive back) |
 | Build | AGP 9.5.2 (built-in Kotlin, no KGP), Gradle 9.9.2, compileSdk 37.2 / target 37 / min 26, Baseline Profile (`:baselineprofile` + `ProfileInstaller`) |
-| Architecture | MVVM + StateFlow, manual DI composition root (`di/Graph`); app module + a shaded bundletool vendor module |
+| Architecture | MVVM + StateFlow, manual DI composition root (`di/Graph`); the core library (`:app-common`), the app module (`:app`) and a shaded bundletool vendor module |
 | Persistence | DataStore Preferences |
 | Media/Images | Coil 3 (GIF, custom fetchers: app icons, APK/bundle icons, disk-cached video thumbnails), Media3 ExoPlayer |
-| Archives | libxfarchive (`app/src/main/cpp`, NDK): a read-only libarchive 3.8 subset with zstd, liblzma, bzip2 and lz4 decoders, plus our own random-access zip reader; zip writing on the platform's zlib. junrar for RAR 1.x archives (`full` flavor) |
+| Archives | libxfarchive (`app-common/src/main/cpp`, NDK): a read-only libarchive 3.8 subset with zstd, liblzma, bzip2 and lz4 decoders, plus our own random-access zip reader; zip writing on the platform's zlib. junrar for RAR 1.x archives (`full` flavor) |
 | Privileged access | Shizuku 13.1.5 (user service, real fds) · `su` shell |
 | Package install | PackageInstaller sessions · vendored bundletool 1.18.3 · ARSCLib (in-process aapt2) · minimal self-signed signer |
 
 ## Project layout
 
 ```
-app/src/main/java/app/local1st/files/
+app-common/src/main/java/app/local1st/files/
 ├── core/
 │   ├── fs/        XEntry model, XId id scheme, XFileSystem + FsRegistry,
 │   │   │          Local/Archive/Apps/Root/Saf/Trash filesystems, storage roots, legacy SAF writes
@@ -264,10 +266,11 @@ app/src/main/java/app/local1st/files/
     ├── appinfo/   app details overlay
     └── theme/     MaterialExpressiveTheme setup
 
-app/src/main/cpp/           libxfarchive: CMake project, JNI, zip reader; third_party/ holds the
+app-common/src/main/cpp/    libxfarchive: CMake project, JNI, zip reader; third_party/ holds the
                             vendored libarchive, zstd, xz, bzip2 and lz4 sources (README there)
-app/src/full/               RarArchives: junrar for RAR 1.x archives: full flavor (GitHub, Play)
-app/src/fdroid/             RarArchives: no fallback: fdroid flavor (docs/fdroid.md)
+app-common/src/full/        RarArchives: junrar for RAR 1.x archives: full flavor (GitHub, Play)
+app-common/src/fdroid/      RarArchives: no fallback: fdroid flavor (docs/fdroid.md)
+app/                        the app module: flavors, signing, and a manifest that strips INTERNET
 baselineprofile/            Baseline Profile generator (:baselineprofile) for AOT compilation
 vendor/bundletool-shaded/   Gradle module shading bundletool 1.18.3 + its pinned deps
 ```
