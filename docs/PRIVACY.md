@@ -16,7 +16,7 @@ a promise in this document. You can verify it yourself:
 - read the two manifests in this repository:
   [`app-common/src/main/AndroidManifest.xml`](../app-common/src/main/AndroidManifest.xml) declares the
   app's permissions, and [`app/src/main/AndroidManifest.xml`](../app/src/main/AndroidManifest.xml)
-  strips `INTERNET` even if a library adds it, or
+  strips `INTERNET` and `ACCESS_NETWORK_STATE` even if a library adds them, or
 - run `aapt dump permissions` against the published APK, or
 - put the device in a monitored network and watch it stay silent.
 

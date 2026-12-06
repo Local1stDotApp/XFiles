@@ -193,7 +193,7 @@ XFiles 注册进系统的**压缩包**、**图片**、**视频**、**PDF** 和**
 
 最后一行是操作系统层面的强制约束，不是口头承诺 —— 你可以自己去看
 [`app-common/src/main/AndroidManifest.xml`](app-common/src/main/AndroidManifest.xml)（上面这些权限都在这里声明）
-和 [`app/src/main/AndroidManifest.xml`](app/src/main/AndroidManifest.xml)（就算依赖库带进来，`INTERNET` 也会在这里被去掉），
+和 [`app/src/main/AndroidManifest.xml`](app/src/main/AndroidManifest.xml)（就算依赖库带进来，`INTERNET` 和 `ACCESS_NETWORK_STATE` 也会在这里被去掉），
 或者对 APK 跑一下 `aapt dump permissions` 验证。
 
 ## 技术栈
@@ -240,7 +240,7 @@ app-common/src/main/cpp/    libxfarchive：CMake 工程、JNI、zip 读取器；
                             libarchive、zstd、xz、bzip2、lz4 源码（见其中的 README）
 app-common/src/full/        RarArchives：RAR 1.x 的压缩包交给 junrar：full 变体（GitHub、Play）
 app-common/src/fdroid/      RarArchives：没有兜底：fdroid 变体（docs/fdroid.md）
-app/                        应用模块：变体、签名配置，以及去掉 INTERNET 的 manifest
+app/                        应用模块：变体、签名配置，以及去掉 INTERNET 和 ACCESS_NETWORK_STATE 的 manifest
 baselineprofile/            Baseline Profile 生成模块（:baselineprofile），用于 AOT 预编译
 vendor/bundletool-shaded/   把 bundletool 1.18.3 及其锁定依赖 shade 成一个 jar 的 Gradle 模块
 ```

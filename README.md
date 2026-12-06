@@ -224,7 +224,8 @@ That last row is enforced by the OS, not by policy — verify it yourself in
 [`app-common/src/main/AndroidManifest.xml`](app-common/src/main/AndroidManifest.xml),
 which declares the permissions above, and in
 [`app/src/main/AndroidManifest.xml`](app/src/main/AndroidManifest.xml), which strips
-`INTERNET` even if a library adds it, or with `aapt dump permissions` on the APK.
+`INTERNET` and `ACCESS_NETWORK_STATE` even if a library adds them, or with
+`aapt dump permissions` on the APK.
 
 ## Tech stack
 
@@ -270,7 +271,8 @@ app-common/src/main/cpp/    libxfarchive: CMake project, JNI, zip reader; third_
                             vendored libarchive, zstd, xz, bzip2 and lz4 sources (README there)
 app-common/src/full/        RarArchives: junrar for RAR 1.x archives: full flavor (GitHub, Play)
 app-common/src/fdroid/      RarArchives: no fallback: fdroid flavor (docs/fdroid.md)
-app/                        the app module: flavors, signing, and a manifest that strips INTERNET
+app/                        the app module: flavors, signing, and a manifest that strips
+                            INTERNET and ACCESS_NETWORK_STATE
 baselineprofile/            Baseline Profile generator (:baselineprofile) for AOT compilation
 vendor/bundletool-shaded/   Gradle module shading bundletool 1.18.3 + its pinned deps
 ```

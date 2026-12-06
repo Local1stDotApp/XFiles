@@ -2,12 +2,13 @@
 <!--
   Free product shell. All components live in :app-common.
   Intentionally declares no INTERNET permission — OS-enforced offline.
-  Strips INTERNET should a library ever merge it in.
+  Strip network-related permissions some libraries (e.g. Media3) merge in by default.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <application
         android:name="app.local1st.files.XFilesApp"
