@@ -231,7 +231,7 @@ which declares the permissions above, and in
 
 | Layer | Choice |
 |---|---|
-| Language / UI | Kotlin, Jetpack Compose (BOM 2026.11.01), material3 1.5.0 (Expressive APIs), Navigation 3 (predictive back) |
+| Language / UI | Kotlin, Jetpack Compose (BOM 2026.12.00), material3 1.5.0 (Expressive APIs), Navigation 3 (predictive back) |
 | Build | AGP 9.5.2 (built-in Kotlin, no KGP), Gradle 9.9.2, compileSdk 37.2 / target 37 / min 26, Baseline Profile (`:baselineprofile` + `ProfileInstaller`) |
 | Architecture | MVVM + StateFlow, manual DI composition root (`di/Graph`); the core library (`:app-common`), the app module (`:app`) and a shaded bundletool vendor module |
 | Persistence | DataStore Preferences |

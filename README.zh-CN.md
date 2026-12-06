@@ -200,7 +200,7 @@ XFiles 注册进系统的**压缩包**、**图片**、**视频**、**PDF** 和**
 
 | 层 | 选型 |
 |---|---|
-| 语言 / UI | Kotlin、Jetpack Compose（BOM 2026.11.01）、material3 1.5.0（Expressive API）、Navigation 3（预测性返回） |
+| 语言 / UI | Kotlin、Jetpack Compose（BOM 2026.12.00）、material3 1.5.0（Expressive API）、Navigation 3（预测性返回） |
 | 构建 | AGP 9.5.2（内置 Kotlin，不用 KGP）、Gradle 9.9.2、compileSdk 37.2 / target 37 / min 26、Baseline Profile（`:baselineprofile` + `ProfileInstaller`） |
 | 架构 | MVVM + StateFlow，手写 DI 组合根（`di/Graph`）；核心库（`:app-common`）+ 应用模块（`:app`）+ 一个 shaded bundletool vendor 模块 |
 | 持久化 | DataStore Preferences |
