@@ -48,27 +48,29 @@ object FeedbackTipPolicy {
 }
 
 /**
- * The feedback form on the website. The app sends nothing itself: the browser opens the page, and
- * the app details ride in the fragment, which never reaches the server unless the person sends
- * the form (where they can remove them).
+ * Feedback goes to the public repository's issues. The app sends nothing itself: the browser opens
+ * a new issue with the app details already in its text. GitHub receives them in the address when
+ * the page opens, and the issue is posted only if the person sends it, after they have edited or
+ * removed the details as they like.
  */
 object FeedbackLink {
-    const val PAGE = "https://xfiles.local1st.app/feedback"
+    const val PAGE = "https://github.com/Local1stDotApp/XFiles/issues/new"
 
-    /** The address as the welcome screen prints it. */
-    const val DISPLAY = "xfiles.local1st.app/feedback"
+    /** The address as the welcome screen and Settings print it. */
+    const val DISPLAY = "github.com/Local1stDotApp/XFiles/issues"
 
     /** "XFiles 1.8.0 (95) · Android 16 · Pixel 8". */
     fun details(edition: String, versionName: String, versionCode: Long, androidRelease: String, model: String): String =
         "$edition $versionName ($versionCode) · Android $androidRelease · $model"
 
-    fun url(details: String): String = "$PAGE#details=" + percentEncode(details)
+    /** The issue text starts empty for the person's words, with the details under a rule. */
+    fun url(details: String): String = "$PAGE?body=" + percentEncode("\n\n---\n$details")
 
     /** RFC 3986 percent-encoding: spaces become %20, not '+'. */
     fun percentEncode(text: String): String =
         URLEncoder.encode(text, Charsets.UTF_8.name()).replace("+", "%20")
 
-    /** Opens the form in the browser. False when no app can open it. */
+    /** Opens a new issue in the browser. False when no app can open it. */
     fun open(context: Context): Boolean {
         val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
         val code = when {

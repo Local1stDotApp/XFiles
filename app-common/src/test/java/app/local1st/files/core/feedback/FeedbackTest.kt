@@ -59,12 +59,18 @@ class FeedbackTest {
     }
 
     @Test
-    fun linkCarriesDetailsInTheFragment() {
+    fun linkOpensANewIssueWithTheDetailsBelowTheText() {
         val details = FeedbackLink.details("XFiles", "1.8.0", 95, "16", "Pixel 8")
         assertEquals("XFiles 1.8.0 (95) · Android 16 · Pixel 8", details)
         assertEquals(
-            "https://xfiles.local1st.app/feedback#details=XFiles%201.8.0%20%2895%29%20%C2%B7%20Android%2016%20%C2%B7%20Pixel%208",
+            "https://github.com/Local1stDotApp/XFiles/issues/new?body=" +
+                "%0A%0A---%0AXFiles%201.8.0%20%2895%29%20%C2%B7%20Android%2016%20%C2%B7%20Pixel%208",
             FeedbackLink.url(details),
         )
+    }
+
+    @Test
+    fun printedAddressIsThePagesIssueList() {
+        assertTrue(FeedbackLink.PAGE.startsWith("https://" + FeedbackLink.DISPLAY + "/"))
     }
 }

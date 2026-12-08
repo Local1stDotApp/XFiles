@@ -571,8 +571,8 @@ private fun <T> Flow<T>.collectSetting(initial: T): T {
 }
 
 /**
- * Opens the feedback form on the website in the browser. The app itself sends nothing and keeps
- * no INTERNET permission. Sits above the email row, which stays.
+ * Opens a new issue on the public repository in the browser. The app itself sends nothing and
+ * keeps no INTERNET permission. Sits above the email row, which stays.
  */
 @Composable
 private fun SendFeedbackRow() {

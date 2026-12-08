@@ -130,7 +130,7 @@ internal fun WelcomeGate(needsAccess: Boolean, onPrimary: () -> Unit) {
                 Spacer(Modifier.height(20.dp))
                 SampleTree(sampleRows())
                 Spacer(Modifier.height(16.dp))
-                PrivacyLine(onOpenForm = { FeedbackLink.open(context) })
+                PrivacyLine(onOpenFeedback = { FeedbackLink.open(context) })
                 Spacer(Modifier.height(16.dp))
             }
             // More below: the list fades out under the access card instead of a hard cut.
@@ -330,7 +330,7 @@ private fun DrawScope.drawChevron(expanded: Boolean, color: Color) {
 }
 
 @Composable
-private fun PrivacyLine(onOpenForm: () -> Unit) {
+private fun PrivacyLine(onOpenFeedback: () -> Unit) {
     val link = FeedbackLink.DISPLAY
     val full = stringResource(R.string.welcome_privacy_free, link)
     val linkStyle = TextLinkStyles(
@@ -342,7 +342,7 @@ private fun PrivacyLine(onOpenForm: () -> Unit) {
             append(full)
         } else {
             append(full.substring(0, start))
-            withLink(LinkAnnotation.Clickable("feedback", linkStyle) { onOpenForm() }) { append(link) }
+            withLink(LinkAnnotation.Clickable("feedback", linkStyle) { onOpenFeedback() }) { append(link) }
             append(full.substring(start + link.length))
         }
     }
