@@ -1,5 +1,6 @@
 package app.local1st.files.ui.browser
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -52,6 +54,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.local1st.files.R
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.fs.XId
+import app.local1st.files.core.fs.safLeafLabel
+import app.local1st.files.ui.components.backdropSource
+import app.local1st.files.ui.components.rememberBackdrop
+import app.local1st.files.ui.components.rememberBarBackdrop
 import app.local1st.files.ui.topBarsStable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -61,6 +67,16 @@ import kotlinx.coroutines.flow.first
  * so a single header row can keep them on one mid-line.
  */
 val CrumbBarHeight = 40.dp
+
+/**
+ * Where a pane's floating header ends: the status bar, the gap above the pills and the
+ * pill row. Row 0 rests here, and floating cards below the header start from here.
+ * IgnoringVisibility so a hidden bar in the viewer does not reflow the list; union with
+ * live insets because pre-R IgnoringVisibility can stick at 0 after return.
+ */
+@Composable
+fun paneHeaderHeight(): Dp =
+    WindowInsets.topBarsStable.asPaddingValues().calculateTopPadding() + 8.dp + CrumbBarHeight
 
 /**
  * One browser pane: breadcrumb bar + flattened tree list.
@@ -168,10 +184,14 @@ fun PaneView(
         controller.onScrollRequestHandled(request, shown = true)
     }
 
+    val paneColor = if (active) MaterialTheme.colorScheme.surface
+    else MaterialTheme.colorScheme.surfaceContainerLow
+    // The rows pass under the status bar and the header's pills through a progressive blur,
+    // which the pills sit on, so their edges stay sharp.
+    val backdrop = rememberBackdrop()
     Surface(
         modifier = modifier.fillMaxSize(),
-        color = if (active) MaterialTheme.colorScheme.surface
-        else MaterialTheme.colorScheme.surfaceContainerLow,
+        color = paneColor,
         shape = RoundedCornerShape(16.dp),
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -182,10 +202,7 @@ fun PaneView(
             }
             // Rows scroll edge-to-edge under the status bar and the floating breadcrumb;
             // the top inset only keeps row 0 initially clear of both.
-            // IgnoringVisibility so a hidden bar in the viewer does not reflow this list;
-            // union with live insets because pre-R IgnoringVisibility can stick at 0 after return.
-            val statusPad = WindowInsets.topBarsStable
-                .asPaddingValues().calculateTopPadding()
+            val headerHeight = paneHeaderHeight()
 
             if (state.loadingRoots && state.nodes.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -195,10 +212,14 @@ fun PaneView(
                 LazyColumn(
                     state = listState,
                     contentPadding = PaddingValues(
-                        top = statusPad + 8.dp + CrumbBarHeight,
+                        top = headerHeight,
                         bottom = contentPadding.calculateBottomPadding(),
                     ),
-                    modifier = Modifier.fillMaxSize(),
+                    // With the pane's colour inside, so the blur is of the pane as it looks.
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .backdropSource(backdrop)
+                        .background(paneColor),
                 ) {
                     items(
                         count = state.nodes.size,
@@ -256,14 +277,19 @@ fun PaneView(
                 }
             }
 
+            // Down to where row 0 rests, so nothing at rest is blurred.
+            Spacer(
+                Modifier
+                    .fillMaxWidth()
+                    .height(headerHeight)
+                    .then(rememberBarBackdrop(paneColor, atTop = true, backdrop = backdrop)),
+            )
+
             // Only the focused path's names: expanding or collapsing a folder then leaves the
             // header's input equal, so the breadcrumb skips instead of recomposing.
             val focusedDirId = state.focusedDirId
             val nodes = state.nodes
-            val crumbNames = remember(focusedDirId, nodes) {
-                val path = generateSequence(focusedDirId) { XId.parent(it) }.toHashSet()
-                nodes.filter { it.entry.id in path }.associate { it.entry.id to it.entry.name }
-            }
+            val crumbNames = remember(focusedDirId, nodes) { focusedPathNames(focusedDirId, nodes) }
             PaneHeader(
                 focusedDirId = state.focusedDirId,
                 crumbNames = crumbNames,
@@ -443,9 +469,10 @@ private fun crumbsFor(
     return chain.map { id ->
         val named = crumbNames[id]
         val raw = id.substringAfter("://")
-        val name = named ?: when (raw) {
-            "@user" -> stringResource(R.string.installed_apps)
-            "@system" -> stringResource(R.string.system_apps)
+        val name = named ?: when {
+            raw == "@user" -> stringResource(R.string.installed_apps)
+            raw == "@system" -> stringResource(R.string.system_apps)
+            XId.schemeOf(id) == XId.SCHEME_SAF -> safLeafLabel(id)
             else -> raw.trimEnd('/').substringAfterLast('/')
                 .substringAfterLast(XId.ARCHIVE_SEP)
                 .ifEmpty { if (id.startsWith(XId.SCHEME_APPS)) stringResource(R.string.apps) else "/" }

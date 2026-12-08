@@ -561,6 +561,21 @@ internal fun goneRows(previous: List<XEntry>?, shown: List<XEntry>): Set<String>
     return previous.filter { it.isContainer && it.id !in listed }.mapTo(HashSet()) { it.id }
 }
 
+private fun <T> Result<T>.exceptCancellation(): Result<T> {
+    exceptionOrNull()?.let { if (it is CancellationException) throw it }
+    return this
+}
+
+/** Folders among [kids] the tree remembers as open but has not listed or started listing. */
+internal fun unloadedExpandedKids(
+    kids: List<XEntry>,
+    expanded: Set<String>,
+    children: Map<String, List<XEntry>>,
+    loading: Set<String>,
+): List<XEntry> = kids.filter { kid ->
+    kid.isContainer && kid.id in expanded && children[kid.id] == null && kid.id !in loading
+}
+
 /**
  * Builds the small routing snapshot persisted for the next cold start. Fresh entries already in
  * the tree win over saved hints; focused ancestors are ordered first so the storage size cap always
@@ -1265,8 +1280,13 @@ class PaneController(
         }
         val generation = paneRootsGeneration
         scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching { registry.forEntry(entry).list(entry) }
+            val result = try {
+                withContext(Dispatchers.IO) {
+                    runCatching { registry.forEntry(entry).list(entry) }.exceptCancellation()
+                }
+            } catch (cancelled: CancellationException) {
+                tree.update { current -> current.copy(loading = current.loading - entry.id) }
+                throw cancelled
             }
             val kids = result.getOrDefault(emptyList())
             val error = result.exceptionOrNull()?.let {
@@ -1286,16 +1306,14 @@ class PaneController(
             }
 
             // Cascade into remembered-but-unloaded sub-expansions after the parent listing lands.
-            val current = tree.value
-            kids.forEach { kid ->
-                if (kid.isContainer && kid.id in current.expanded &&
-                    current.children[kid.id] == null && kid.id !in current.loading
-                ) {
-                    load(kid)
-                }
-            }
+            loadRememberedExpansions(kids)
             if (reloadRequested.remove(entry.id)) load(entry)
         }
+    }
+
+    private fun loadRememberedExpansions(kids: List<XEntry>) {
+        val current = tree.value
+        unloadedExpandedKids(kids, current.expanded, current.children, current.loading).forEach { load(it) }
     }
 
     /**
@@ -1559,8 +1577,13 @@ class PaneController(
             )
         }
         val generation = paneRootsGeneration
-        val result = withContext(Dispatchers.IO) {
-            runCatching { registry.forEntry(entry).list(entry) }
+        val result = try {
+            withContext(Dispatchers.IO) {
+                runCatching { registry.forEntry(entry).list(entry) }.exceptCancellation()
+            }
+        } catch (cancelled: CancellationException) {
+            tree.update { current -> current.copy(loading = current.loading - entry.id) }
+            throw cancelled
         }
         val kids = result.getOrDefault(emptyList())
         val error = result.exceptionOrNull()?.let {

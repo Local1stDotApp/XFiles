@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -13,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -31,6 +34,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -61,6 +67,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Over the tools beside a tree, whose order starts at 1 (see [PaneTool]). */
+private const val PaneToolsAbove = 100f
+
 /** Top-level screen host. At most two destinations are composed: the front page and, during
  * a transition, the page behind it. */
 @Composable
@@ -87,6 +96,17 @@ fun AppHost(vm: MainViewModel) {
 
     LaunchedEffect(vm) {
         vm.snackbar.collect { snackbarHostState.showSnackbar(it) }
+    }
+    LaunchedEffect(vm) {
+        vm.snackbarActions.collect { request ->
+            val result = snackbarHostState.showSnackbar(
+                message = request.message,
+                actionLabel = request.label,
+                // Long enough to read the message and reach Undo.
+                duration = if (request.label != null) SnackbarDuration.Long else SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) request.run()
+        }
     }
     if (sessionReady) RequestNotificationPermission()
     if (sessionReady) LegacySafGrantHost(vm)
@@ -125,6 +145,10 @@ fun AppHost(vm: MainViewModel) {
 
     val front = switcher.front
     val rear = switcher.rear
+    // Tools beside the tree (tablets) wait behind Settings, Search and the like.
+    val browserInFront = backStack.lastOrNull()?.screen is AppScreen.Browser
+    SideEffect { PaneTools.setBrowserInFront(browserInFront) }
+    val paneViewer by vm.paneViewer.collectAsStateWithLifecycle()
     val renderedIds = listOfNotNull(front.id, rear?.id)
     SideEffect {
         seenIds += renderedIds
@@ -163,7 +187,8 @@ fun AppHost(vm: MainViewModel) {
                 measuredWidth = it.width.toFloat()
                 measuredHeight = it.height.toFloat()
             }
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.background)
+            .semantics { testTagsAsResourceId = true },
     ) {
         layers.forEachIndexed { index, (entry, pose) ->
             key(entry.id) {
@@ -183,10 +208,22 @@ fun AppHost(vm: MainViewModel) {
             }
         }
 
+        // A file beside the tree on a tablet: over one pane, not a screen of its own.
+        paneViewer?.let { request ->
+            PaneTool(PaneToolKind.VIEWER) {
+                // First, so a viewer's own Back (unsaved text, say) comes before closing it.
+                BackHandler { vm.closePaneViewer() }
+                key(request) {
+                    ViewerScreen(vm = vm, request = request, onBack = vm::closePaneViewer)
+                }
+            }
+        }
+
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .zIndex(PaneToolsAbove)
                 .windowInsetsPadding(WindowInsets.navigationBarsStable),
         )
     }

@@ -20,6 +20,12 @@ sealed interface DialogRequest {
         val trashableIds: Set<String> = emptySet(),
     ) : DialogRequest
 
+    /**
+     * The first delete into a bin whose folder is not there yet: it is made only after the
+     * person has read where and said yes. [entries] is the whole delete, asked again after.
+     */
+    data class NewBin(val entries: List<XEntry>, val bin: app.local1st.files.core.fs.NewBin) : DialogRequest
+
     data object ConfirmEmptyTrash : DialogRequest
     data class Rename(val entry: XEntry) : DialogRequest
     data class NewFolder(val parent: XEntry) : DialogRequest

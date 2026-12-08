@@ -17,6 +17,7 @@
     <string name="more">Daha Fazla</string>
     <string name="new_folder">Yeni klasör</string>
     <string name="new_text_file">Yeni metin dosyası</string>
+    <string name="default_text_file_name" translatable="false">untitled.txt</string>
     <string name="collapse">Daralt</string>
     <string name="expand">Genişlet</string>
     <string name="select">Seç</string>
@@ -28,14 +29,14 @@
     <string name="install">Yükle</string>
     <string name="details">Ayrıntılar</string>
     <string name="launch">Başlat</string>
-    <string name="open_as_zip">Zip olarak aç</string>
+    <string name="open_as_zip">ZIP olarak aç</string>
     <string name="open_as_text">Metin olarak aç</string>
     <string name="open_as_archive">Arşiv olarak aç</string>
     <string name="open_as_image">Görüntü olarak aç</string>
     <string name="open_as_pdf">PDF olarak aç</string>
     <string name="open_as_video">Video olarak aç</string>
-    <string name="open_as_hex">Onaltılı olarak aç</string>
-    <string name="open_with">Şununla aç:</string>
+    <string name="open_as_hex">Hex olarak aç</string>
+    <string name="open_with">Şununla aç…</string>
     <string name="system_info">Sistem bilgisi</string>
     <string name="uninstall">Kaldır</string>
     <string name="create_shortcut">Kısayol oluştur</string>
@@ -55,10 +56,8 @@
     <string name="location_already_local">%1$s zaten bu cihazda</string>
     <string name="location_pinned_local">%1$s favorilere eklendi</string>
     <string name="location_grant_failed">Konum eklenemedi: %1$s</string>
-    <string name="location_guide_title">Bir ağ konumu mu eklenecek?</string>
-    <string name="location_guide_body">XFiles’ın ağ izni yok, bu yüzden SFTP, SMB, WebDAV, Google Drive veya başka bir uzak konumu kendisi açamaz.
-
-Önce o konumu başka bir uygulamada klasör olarak bağlayın — RCX (rclone), Nextcloud veya sistem seçicisinde görünen herhangi bir dosya uygulaması — sonra o klasörü burada seçin. Kopyalamayı XFiles yapar; ağa diğer uygulama çıkar.</string>
+    <string name="location_guide_title">Ağ konumu mu ekliyorsunuz?</string>
+    <string name="location_guide_body">XFiles’ın ağ izni yok, bu yüzden SFTP, SMB, WebDAV, Google Drive veya başka bir uzak konumu kendisi açamaz.\n\nÖnce o konumu başka bir uygulamada klasör olarak bağlayın — RCX (rclone), Nextcloud veya sistem seçicisinde görünen herhangi bir dosya uygulaması — sonra o klasörü burada seçin. Kopyalamayı XFiles yapar; ağa diğer uygulama bağlanır.</string>
     <string name="location_guide_continue">Klasör seç</string>
     <string name="location_guide_open">Tam kılavuzu aç</string>
     <string name="dont_remind_next_time">Bir daha hatırlatma</string>
@@ -90,7 +89,7 @@
     <string name="theme_dark">Koyu</string>
     <string name="dynamic_color">Dinamik renk</string>
     <string name="dynamic_color_summary">Duvar kağıdınızdaki renkler (Android 12+)</string>
-    <string name="browsing">Göz atılıyor</string>
+    <string name="browsing">Göz atma</string>
     <string name="show_hidden">Gizli dosyaları göster</string>
     <string name="show_hidden_summary">Nokta dosyalarını ve gizli klasörleri dahil et</string>
     <string name="folders_first">Önce klasörler</string>
@@ -98,7 +97,7 @@
     <string name="collapse_sibling_folders">Aynı düzeyde yalnızca bir klasörü açık tut</string>
     <string name="collapse_sibling_folders_summary">Bir klasör genişletildiğinde aynı düzeydeki diğer klasörler daraltılır</string>
     <string name="sort_by">Sırala</string>
-    <string name="sort_name">İsim</string>
+    <string name="sort_name">Ad</string>
     <string name="sort_size">Boyut</string>
     <string name="sort_date">Tarih</string>
     <string name="sort_type">Tür</string>
@@ -116,7 +115,7 @@
     <string name="root_access_summary">Tüm sistemde (su) veya Android/data\'da (Shizuku) gezinin</string>
     <string name="read_only">Salt okunur</string>
     <string name="read_only_summary">Root gerektiren dosya değişikliklerini engelle</string>
-    <string name="transport">Aktarım</string>
+    <string name="transport">Erişim yöntemi</string>
     <string name="transport_auto">Otomatik</string>
     <string name="transport_off">Kapalı</string>
     <string name="transport_none">Yok</string>
@@ -139,12 +138,13 @@
     <string name="about">Hakkında</string>
     <string name="app_tagline">Çevrimdışı, açık kaynaklı dosya yöneticisi. Ağ yok, telemetri yok.</string>
     <string name="source_code">Kaynak kodu</string>
+    <string name="contact_support">Destekle iletişime geç</string>
     <string name="search_files_hint">Dosyaları arayın (* ve ? joker karakterleri)</string>
     <string name="close_search">Aramayı kapat</string>
     <string name="clear_query">Sorguyu temizle</string>
     <string name="search_failed">Arama başarısız oldu</string>
     <string name="searching">Aranıyor…</string>
-    <string name="found_so_far">Şu ana kadar %1$d bulundu…</string>
+    <string name="found_so_far">Şu ana kadar %1$d sonuç bulundu…</string>
     <string name="one_result">1 sonuç</string>
     <string name="results">%1$d sonuç</string>
     <string name="search_progress">%1$s kontrol edildi · %2$s bulundu</string>
@@ -153,7 +153,7 @@
     <string name="search_to_the_end">Sonuna kadar ara</string>
     <string name="search_stop">Durdur</string>
     <string name="search_stopped">Durduruldu · %1$s bulundu · sonuçlar eksik olabilir</string>
-    <string name="search_too_many">İlk %1$s gösteriliyor · daha belirgin bir ad deneyin</string>
+    <string name="search_too_many">İlk %1$s gösteriliyor · daha ayrıntılı bir ad deneyin</string>
     <string name="search_all_storage">Tüm depolama</string>
     <string name="search_all_storage_note">Arşivlerin içi, Android/data ve ağ klasörleri hariç</string>
     <string name="no_results">Sonuç yok</string>
@@ -162,6 +162,7 @@
     <string name="no_results_for">“%1$s” için sonuç yok</string>
     <string name="all_files_access">Tüm dosyalara erişim</string>
     <string name="storage_access_summary">Bu cihazdaki dosyalara göz atmak ve dosyaları yönetmek için gerekli.</string>
+    <string name="storage_free_of">%1$s boş, toplam %2$s</string>
     <string name="grant_access">Erişim ver</string>
     <string name="delete_confirmation">%1$s%2$s silinsin mi? Bu geri alınamaz.</string>
     <string name="recycle_bin">Geri Dönüşüm Kutusu</string>
@@ -175,6 +176,9 @@
     <string name="empty_recycle_bin_confirmation">Geri Dönüşüm Kutusu\'ndaki her şey kalıcı olarak silinsin mi? Bu geri alınamaz.</string>
     <string name="recycle_bin_empty">Geri Dönüşüm Kutusu boş</string>
     <string name="recycle_bin_unknown_location">%1$s · özgün konum bilinmiyor</string>
+    <string name="new_bin_title">Geri Dönüşüm Kutusu oluşturulsun mu?</string>
+    <string name="new_bin_message_local">Sildiklerinizi geri yükleyebilmeniz için XFiles bunları %1$s konumunun en üst düzeyinde yeni bir gizli klasöre, .xfiles-trash klasörüne taşır. Silinen öğeler, Geri Dönüşüm Kutusu’nu boşaltana kadar orada yer kaplamaya devam eder.</string>
+    <string name="use_recycle_bin">Geri Dönüşüm Kutusu’nu kullan</string>
     <string name="and_more">\u0020ve %1$d öğe daha</string>
     <string name="location">Konum: %1$s</string>
     <string name="size">Boyut: %1$s</string>
@@ -187,7 +191,7 @@
     <string name="keep_both">İkisini de sakla</string>
     <string name="overwrite">Üzerine yaz</string>
     <string name="compress_to">Şuraya sıkıştır</string>
-    <string name="copy_to_title">Kopyala</string>
+    <string name="copy_to_title">Şuraya kopyala</string>
     <string name="move_to_title">Şuraya taşı</string>
     <string name="extract">Çıkar</string>
     <string name="copy_goes_to">Kopyalama hedefi: %1$s</string>
@@ -204,6 +208,22 @@
     <string name="this_device">Bu cihaz</string>
     <string name="cannot_create_folder">Klasör oluşturulamıyor</string>
     <string name="cannot_create_file">Dosya oluşturulamıyor</string>
+    <!-- Welcome on first launch and the feedback tip -->
+    <string name="welcome_title">Her şey dosyalarla başlar</string>
+    <string name="welcome_subtitle">Her konum tek bir ağaçta bir klasördür.</string>
+    <string name="welcome_meta_archive">Arşiv · klasör gibi açılır</string>
+    <string name="welcome_privacy_free">Telemetri yok, internet izni de hiç yok. Düşüncelerinizi %1$s adresinden bize iletin.</string>
+    <string name="welcome_this_phone">Bu telefon</string>
+    <string name="welcome_internal_storage">Dahili depolama</string>
+    <string name="welcome_sd_card">SD kart</string>
+    <string name="welcome_removable">Çıkarılabilir depolama</string>
+    <string name="welcome_apps_meta">Yüklü uygulamalar, klasör olarak</string>
+    <string name="welcome_continue">Devam</string>
+    <string name="feedback_tip_title">XFiles işinize yarıyor mu?</string>
+    <string name="feedback_tip_body">XFiles hiçbir şey toplamaz; yalnızca bize anlattıklarınızı biliriz.</string>
+    <string name="send_feedback">Geri bildirim gönder</string>
+    <string name="feedback_tip_closed">“Geri bildirim gönder” her zaman Ayarlar › Hakkında bölümünde</string>
+    <string name="feedback_footer">XFiles veri toplamaz; neyi düzeltmemiz gerektiğini sizin anlattıklarınızdan öğreniriz.</string>
     <string name="cancel_operation">İptal</string>
     <string name="cannot_play">%1$s oynatılamıyor</string>
     <string name="music">Müzik</string>
@@ -212,7 +232,7 @@
     <string name="play">Oynat</string>
     <string name="pause">Duraklat</string>
     <string name="nothing_to_show">Gösterilecek bir şey yok</string>
-    <string name="image_too_large">Resim önizlenemeyecek kadar büyük</string>
+    <string name="image_too_large">Görüntü önizlenemeyecek kadar büyük</string>
     <string name="cannot_load">%1$s yüklenemiyor</string>
     <string name="empty_file">Boş dosya</string>
     <string name="cannot_read">%1$s okunamıyor</string>
@@ -231,7 +251,7 @@
     <string name="unsaved_changes_message">Düzenlemeleriniz kaydedilmedi.</string>
     <string name="discard">Vazgeç</string>
     <string name="wrap_lines">Satırları kaydır</string>
-    <string name="stop_wrapping">Kaydırmayı durdur</string>
+    <string name="stop_wrapping">Satır kaydırmayı kapat</string>
     <string name="text_size">Metin boyutu</string>
     <string name="smaller_text">Daha küçük metin</string>
     <string name="larger_text">Daha büyük metin</string>
@@ -243,7 +263,7 @@
     <string name="previous_frame">Önceki kare</string>
     <string name="next_frame">Sonraki kare</string>
     <string name="back_5_seconds">5 saniye geri</string>
-    <string name="forward_5_seconds">5 saniye ileri sar</string>
+    <string name="forward_5_seconds">5 saniye ileri</string>
     <string name="previous_video">Önceki video</string>
     <string name="next_video">Sonraki video</string>
     <string name="switch_to_time">Zaman görünümüne geç</string>
@@ -251,15 +271,15 @@
     <string name="favorites_added">%1$s favorilere eklendi</string>
     <string name="favorites_removed">%1$s favorilerden kaldırıldı</string>
     <string name="favorites_update_failed">Favoriler güncellenemedi</string>
-    <string name="cannot_launch_component">%1$s başlatılamıyor — dışa aktarılamayabilir</string>
-    <string name="shortcut_requested">%1$s için istenen kısayol</string>
+    <string name="cannot_launch_component">%1$s başlatılamıyor — dışa aktarılmamış olabilir</string>
+    <string name="shortcut_requested">%1$s için kısayol istendi</string>
     <string name="shortcut_not_supported">Başlatıcınız kısayolları sabitlemeyi desteklemiyor</string>
     <string name="component_enabled">%1$s etkinleştirildi</string>
     <string name="component_disabled">%1$s devre dışı bırakıldı</string>
     <string name="cannot_change">%1$s değiştirilemiyor</string>
     <string name="nothing_to_install">Yüklenecek bir şey yok</string>
-    <string name="already_installing">%1$s zaten kuruluyor</string>
-    <string name="preparing_install">%1$s kurulumuna hazırlanılıyor…</string>
+    <string name="already_installing">%1$s zaten yükleniyor</string>
+    <string name="preparing_install">%1$s yüklemesi hazırlanıyor…</string>
     <string name="building_apks">Paketten APK oluşturuluyor…</string>
     <string name="aab_key_regenerated">AAB imzalama anahtarı yeniden oluşturuldu. Daha önce dönüştürülen uygulamaların bir sonraki güncellemeden önce kaldırılması ve yeniden yüklenmesi gerekir.</string>
     <string name="extracting_obb">OBB çıkarılıyor…</string>
@@ -267,8 +287,8 @@
     <string name="awaiting_install_confirmation">Onay bekleniyor…</string>
     <string name="enable_unknown_apps">XFiles için \'Bilinmeyen uygulamaları yükle\'yi etkinleştirin ve yeniden deneyin</string>
     <string name="install_failed">Yükleme başarısız oldu: %1$s</string>
-    <string name="cannot_write">%1$s\'e yazılamıyor</string>
-    <string name="cannot_create_folder_in">%1$s\'de klasör oluşturulamıyor</string>
+    <string name="cannot_write">%1$s konumuna yazılamıyor</string>
+    <string name="cannot_create_folder_in">%1$s konumunda klasör oluşturulamıyor</string>
     <string name="rename_failed">Yeniden adlandırma başarısız oldu</string>
     <string name="generic_error">hata</string>
     <string name="read_error">%1$s\'de okuma hatası</string>
@@ -276,10 +296,10 @@
     <string name="installed_apps">Yüklü</string>
     <string name="system_apps">Sistem</string>
     <string name="apps">Uygulamalar</string>
-    <string name="showing_first_8_mb">%1$s\'in ilk 8 MB\'i gösteriliyor</string>
+    <string name="showing_first_8_mb">%1$s dosyasının ilk 8 MB’ı gösteriliyor</string>
     <string name="only_local_files_playable">Yalnızca yerel kopyaya sahip dosyalar oynatılabilir.</string>
     <string name="unknown_artist">Bilinmeyen sanatçı</string>
-    <string name="open_with_requires_local_file">Birlikte açmak için yerel bir dosya gerekir</string>
+    <string name="open_with_requires_local_file">“Şununla aç” için yerel bir dosya gerekir</string>
     <string name="no_app_can_open">Hiçbir uygulama %1$s dosyasını açamıyor</string>
     <string name="requires_local_file">Yerel bir dosya gerekir</string>
     <string name="select_file_to_share">Paylaşmak için bir dosya seçin</string>

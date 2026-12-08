@@ -12,6 +12,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,8 +20,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.local1st.files.core.feedback.FeedbackTipDebug
 import app.local1st.files.core.prefs.LaunchTheme
 import app.local1st.files.core.prefs.ThemeMode
 import app.local1st.files.di.Graph
@@ -44,7 +50,10 @@ class MainActivity : ComponentActivity(), PictureInPictureHost {
         // off because auto() re-enables the API 29 nav-bar scrim inside enableEdgeToEdge.
         applyEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) incomingIntents.trySend(intent)
+        if (savedInstanceState == null) {
+            FeedbackTipDebug.noteIntent(intent)
+            incomingIntents.trySend(intent)
+        }
         setContent {
             Root(incomingIntentFlow)
         }
@@ -68,6 +77,7 @@ class MainActivity : ComponentActivity(), PictureInPictureHost {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        FeedbackTipDebug.noteIntent(intent)
         incomingIntents.trySend(intent)
     }
 
@@ -103,6 +113,8 @@ class MainActivity : ComponentActivity(), PictureInPictureHost {
 @Composable
 private fun Root(incomingIntents: Flow<Intent>) {
     val vm: MainViewModel = viewModel()
+    val localeTags = LocalConfiguration.current.locales.toLanguageTags()
+    LaunchedEffect(localeTags) { vm.onLocalesChanged(localeTags) }
     val storedThemeMode by Graph.settings.themeMode.collectAsStateWithLifecycle(
         initialValue = LaunchTheme.mode(),
     )
@@ -129,6 +141,9 @@ private fun Root(incomingIntents: Flow<Intent>) {
         }
         // AppHost keeps external viewers reachable without broad storage permission while making
         // every full-screen page a real destination instead of layering it over MainScreen.
-        AppHost(vm)
+        // The Box exposes Compose testTags as resource-ids for adb/uiautomator smoke tests.
+        Box(Modifier.semantics { testTagsAsResourceId = true }) {
+            AppHost(vm)
+        }
     }
 }

@@ -207,6 +207,36 @@ class LocalFileSystem(
         throw IOException("Cannot open ${entry.name}")
     }
 
+    override fun moveWithin(src: XEntry, destParent: XEntry, name: String): XEntry? =
+        moveNode(src, destParent, name)?.also { moved ->
+            onChanged(File(src.path).path)
+            onChanged(File(moved.path).path)
+        }
+
+    /** [moveWithin] without the report; [rename] makes its own. */
+    private fun moveNode(src: XEntry, destParent: XEntry, name: String): XEntry? {
+        if (src.scheme != scheme || destParent.scheme != scheme) return null
+        requireSafeEntryName(name)
+        val from = File(src.path)
+        val dest = File(destParent.path, name)
+        if (!from.exists()) return null
+        if (touchesVolumeBin(from, dest)) return null
+        if (from.absolutePath == dest.absolutePath) return stat(XId.child(destParent, name))
+        if (dest.exists() && isSameFile(from, dest)) {
+            if (renameViaTemp(from, dest, src.name, name)) return stat(XId.child(destParent, name))
+            return null
+        }
+        if (dest.exists()) return null
+        return try {
+            if (!from.renameTo(dest)) return null
+            stat(XId.child(destParent, name))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     override fun openOut(parentDir: XEntry, name: String): OutputStream {
         val out = openOutput(parentDir, name)
         val path = File(parentDir.path, name).path
@@ -503,7 +533,8 @@ class LocalFileSystem(
         if (!caseOnly && target.exists()) {
             throw IOException("$newName already exists")
         }
-        if (!file.renameTo(target)) {
+        moveNode(entry, toEntry(parent, readAttrs(parent)), newName)?.let { return it }
+        if (caseOnly || !file.renameTo(target)) {
             val directError = IOException("Cannot rename ${entry.name} to $newName")
             return withSafWrite(file, directError) { saf, volume, tree ->
                 val parentDocument = saf.resolve(volume, tree, parent) ?: throw directError
@@ -516,6 +547,62 @@ class LocalFileSystem(
     }
 
     override fun canWrite(entry: XEntry): Boolean = File(entry.path).canWrite()
+
+    private fun touchesVolumeBin(from: File, dest: File): Boolean {
+        val roots = volumeRoots()
+        if (TrashPaths.crossesVolumeBin(from.absolutePath, roots)) return true
+        if (TrashPaths.crossesVolumeBin(dest.absolutePath, roots)) return true
+        if (isBinSymlink(from) || pathInVolumeBin(from.absolutePath) || pathInVolumeBin(dest.absolutePath)) return true
+        if (roots.any { TrashPaths.samePath(it, from.absolutePath) }) return true
+        val destParent = dest.parentFile ?: return false
+        return dest.name.equals(TrashPaths.DIR_NAME, ignoreCase = true) &&
+            roots.any { TrashPaths.samePath(it, destParent.absolutePath) }
+    }
+
+    private fun isSameFile(a: File, b: File): Boolean {
+        if (!a.exists() || !b.exists()) return false
+        return try {
+            Files.isSameFile(a.toPath(), b.toPath())
+        } catch (_: Exception) {
+            if (a.absolutePath == b.absolutePath) return true
+            a.absolutePath.equals(b.absolutePath, ignoreCase = true) && localVolumeFolds(a)
+        }
+    }
+
+    private fun localVolumeFolds(file: File): Boolean {
+        val dir = file.let { if (it.isDirectory) it else it.parentFile } ?: return true
+        val type = try {
+            Files.getFileStore(dir.toPath()).type().lowercase()
+        } catch (_: Exception) {
+            null
+        }
+        when (type) {
+            "ext4", "ext3", "ext2", "f2fs", "btrfs", "xfs", "erofs" -> return false
+            "vfat", "msdos", "exfat", "fat32", "fat16" -> return true
+        }
+        return try {
+            val marker = File(dir, ".xf-Cs-${java.util.UUID.randomUUID()}")
+            if (!marker.createNewFile()) return true
+            try {
+                File(dir, marker.name.lowercase()).exists()
+            } finally {
+                marker.delete()
+            }
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    private fun renameViaTemp(from: File, dest: File, srcName: String, destName: String): Boolean {
+        val parent = from.parentFile ?: return false
+        val tmp = File(parent, "tmp-${java.util.UUID.randomUUID()}.mv")
+        if (!from.renameTo(tmp)) return false
+        if (tmp.renameTo(dest) && !tmp.exists() && dest.exists()) return true
+        if (tmp.exists() && !tmp.renameTo(from)) {
+            throw IOException("Cannot rename $srcName to $destName; data is at ${tmp.path}")
+        }
+        return false
+    }
 
     /**
      * Saves an edited local file with the existing atomic File path when that works.

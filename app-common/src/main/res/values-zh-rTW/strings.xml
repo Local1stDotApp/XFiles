@@ -17,12 +17,13 @@
     <string name="more">更多</string>
     <string name="new_folder">新增資料夾</string>
     <string name="new_text_file">新增文字檔案</string>
+    <string name="default_text_file_name" translatable="false">untitled.txt</string>
     <string name="collapse">收合</string>
     <string name="expand">展開</string>
     <string name="select">選取</string>
     <string name="deselect">取消選取</string>
     <string name="clear">清除</string>
-    <string name="switch_pane">切換窗格</string>
+    <string name="switch_pane">切換到另一欄</string>
     <string name="zip">壓縮成 ZIP</string>
     <string name="compress">壓縮</string>
     <string name="install">安裝</string>
@@ -41,8 +42,8 @@
     <string name="create_shortcut">建立捷徑</string>
     <string name="copy_class_name">複製類別名稱</string>
     <string name="app_details">應用程式詳細資料</string>
-    <string name="copy_to_other_pane">複製到另一個窗格</string>
-    <string name="extract_to_other_pane">解壓縮到另一個窗格</string>
+    <string name="copy_to_other_pane">複製到另一欄</string>
+    <string name="extract_to_other_pane">解壓縮到另一欄</string>
     <string name="add_to_favorites">加入我的最愛</string>
     <string name="remove_from_favorites">從我的最愛移除</string>
     <string name="add_location">新增位置</string>
@@ -51,14 +52,12 @@
     <string name="locations_summary">來自其他應用程式的網路資料夾。XFiles 本身不連網，由該應用程式負責連線。</string>
     <string name="location_added">已新增 %1$s</string>
     <string name="location_removed">已移除 %1$s</string>
-    <string name="location_already_added">%1$s 已是位置</string>
+    <string name="location_already_added">%1$s 已在位置清單中</string>
     <string name="location_already_local">%1$s 已在本機</string>
     <string name="location_pinned_local">已將 %1$s 加入我的最愛</string>
     <string name="location_grant_failed">無法新增位置：%1$s</string>
     <string name="location_guide_title">要新增網路位置？</string>
-    <string name="location_guide_body">XFiles 沒有網路權限，無法自行連線 SFTP、SMB、WebDAV、Google Drive 或任何其他遠端位置。
-
-請先在其他應用程式把該位置掛成資料夾——RCX（rclone）、Nextcloud，或任何會出現在系統選擇器中的檔案應用程式——再回到這裡選取它。複製仍由 XFiles 完成，連網的是對方應用程式。</string>
+    <string name="location_guide_body">XFiles 沒有網路權限，無法自行連線 SFTP、SMB、WebDAV、Google Drive 或任何其他遠端位置。\n\n請先在其他應用程式中將該位置掛載為資料夾——例如 RCX（rclone）、Nextcloud，或任何會出現在系統選擇器中的檔案應用程式——再回到這裡選取該資料夾。複製檔案的是 XFiles，連網的是那個應用程式。</string>
     <string name="location_guide_continue">選擇資料夾</string>
     <string name="location_guide_open">開啟完整指南</string>
     <string name="dont_remind_next_time">下次不要再提醒</string>
@@ -85,14 +84,14 @@
     <string name="splits_format">%1$d 個分割 APK</string>
     <string name="appearance">外觀</string>
     <string name="theme">主題</string>
-    <string name="theme_system">跟隨系統</string>
+    <string name="theme_system">系統預設</string>
     <string name="theme_light">淺色</string>
     <string name="theme_dark">深色</string>
     <string name="dynamic_color">動態色彩</string>
     <string name="dynamic_color_summary">使用桌布中的色彩（Android 12 以上版本）</string>
     <string name="browsing">瀏覽</string>
     <string name="show_hidden">顯示隱藏檔案</string>
-    <string name="show_hidden_summary">包含點號開頭的檔案與隱藏資料夾</string>
+    <string name="show_hidden_summary">包含以「.」開頭的檔案與隱藏資料夾</string>
     <string name="folders_first">資料夾優先</string>
     <string name="folders_first_summary">先列出資料夾，再列出檔案</string>
     <string name="collapse_sibling_folders">同層只展開一個資料夾</string>
@@ -105,7 +104,7 @@
     <string name="descending">遞減</string>
     <string name="descending_summary">反轉排序順序</string>
     <string name="file_associations">檔案關聯</string>
-    <string name="open_supported_archives_with_xfiles">使用 XFiles 開啟任意支援的壓縮檔</string>
+    <string name="open_supported_archives_with_xfiles">使用 XFiles 開啟任何支援的壓縮檔</string>
     <string name="supported_archives_summary">支援 ZIP、ZIPX、JAR、APK、AAB、APKS、APKM、XAPK、7Z、RAR、TAR、TAR.GZ/TGZ、TAR.BZ2/TBZ2、TAR.XZ/TXZ、TAR.ZST、TAR.LZ4、ISO、CPIO、DEB、GZ、BZ2、XZ、ZST、LZ4、LZ、LZMA 和 Z</string>
     <string name="view_images_with_xfiles">使用 XFiles 檢視圖片</string>
     <string name="view_pdfs_with_xfiles">使用 XFiles 檢視 PDF</string>
@@ -139,6 +138,7 @@
     <string name="about">關於</string>
     <string name="app_tagline">離線、開放原始碼的檔案管理器。不使用網路，不收集遙測資料。</string>
     <string name="source_code">原始碼</string>
+    <string name="contact_support">聯絡支援</string>
     <string name="search_files_hint">搜尋檔案（支援 * 和 ? 萬用字元）</string>
     <string name="close_search">關閉搜尋</string>
     <string name="clear_query">清除搜尋內容</string>
@@ -148,7 +148,7 @@
     <string name="one_result">1 個結果</string>
     <string name="results">%1$d 個結果</string>
     <string name="search_progress">已檢查 %1$s 項 · 找到 %2$s 個結果</string>
-    <string name="search_paused">還沒搜完 · 已檢查 %1$s 項 · 找到 %2$s 個結果</string>
+    <string name="search_paused">尚未搜尋完成 · 已檢查 %1$s 項 · 找到 %2$s 個結果</string>
     <string name="search_keep_going">繼續搜尋</string>
     <string name="search_to_the_end">搜尋到底</string>
     <string name="search_stop">停止</string>
@@ -162,6 +162,7 @@
     <string name="no_results_for">找不到「%1$s」的結果</string>
     <string name="all_files_access">所有檔案存取權</string>
     <string name="storage_access_summary">用於瀏覽及管理這台裝置上的檔案。</string>
+    <string name="storage_free_of">%1$s 可用，共 %2$s</string>
     <string name="grant_access">授予存取權</string>
     <string name="delete_confirmation">要刪除 %1$s%2$s 嗎？此操作無法復原。</string>
     <string name="recycle_bin">資源回收筒</string>
@@ -175,7 +176,10 @@
     <string name="empty_recycle_bin_confirmation">要永久刪除資源回收筒中的所有項目嗎？此操作無法復原。</string>
     <string name="recycle_bin_empty">資源回收筒是空的</string>
     <string name="recycle_bin_unknown_location">%1$s · 原始位置不明</string>
-    <string name="and_more">，以及另外 %1$d 個項目</string>
+    <string name="new_bin_title">要建立資源回收筒嗎？</string>
+    <string name="new_bin_message_local">為了能還原你刪除的內容，XFiles 會把它們移到 %1$s 最上層的一個新隱藏資料夾 .xfiles-trash 中。在你清空資源回收筒之前，刪除的項目會一直占用那裡的空間。</string>
+    <string name="use_recycle_bin">使用資源回收筒</string>
+    <string name="and_more">\u0020及另外 %1$d 個項目</string>
     <string name="location">位置：%1$s</string>
     <string name="size">大小：%1$s</string>
     <string name="modified">修改時間：%1$s</string>
@@ -184,7 +188,7 @@
     <string name="already_exists">目的地已存在「%1$s」。</string>
     <string name="apply_to_all">全部套用</string>
     <string name="skip">略過</string>
-    <string name="keep_both">兩者皆保留</string>
+    <string name="keep_both">保留兩者</string>
     <string name="overwrite">覆寫</string>
     <string name="compress_to">壓縮到</string>
     <string name="copy_to_title">複製到</string>
@@ -204,6 +208,22 @@
     <string name="this_device">這台裝置</string>
     <string name="cannot_create_folder">無法建立資料夾</string>
     <string name="cannot_create_file">無法建立檔案</string>
+    <!-- Welcome on first launch and the feedback tip -->
+    <string name="welcome_title">一切從檔案開始</string>
+    <string name="welcome_subtitle">每個位置都是同一棵樹裡的資料夾。</string>
+    <string name="welcome_meta_archive">壓縮檔 · 像資料夾一樣開啟</string>
+    <string name="welcome_privacy_free">沒有任何統計分析，也完全沒有網路權限。歡迎到 %1$s 告訴我們你的想法。</string>
+    <string name="welcome_this_phone">本機</string>
+    <string name="welcome_internal_storage">內部儲存空間</string>
+    <string name="welcome_sd_card">SD 卡</string>
+    <string name="welcome_removable">可移除式儲存空間</string>
+    <string name="welcome_apps_meta">已安裝的應用程式，以資料夾呈現</string>
+    <string name="welcome_continue">繼續</string>
+    <string name="feedback_tip_title">XFiles 用起來怎麼樣？</string>
+    <string name="feedback_tip_body">XFiles 不收集任何資料，我們只能從你這裡聽到真實的使用感受。</string>
+    <string name="send_feedback">傳送意見回饋</string>
+    <string name="feedback_tip_closed">之後可在「設定 › 關於」裡找到「傳送意見回饋」</string>
+    <string name="feedback_footer">XFiles 不收集任何資料，該修什麼，全靠你告訴我們。</string>
     <string name="cancel_operation">取消</string>
     <string name="cannot_play">無法播放 %1$s</string>
     <string name="music">音樂</string>
@@ -218,8 +238,8 @@
     <string name="cannot_read">無法讀取 %1$s</string>
     <string name="saved">已儲存 %1$s</string>
     <string name="save_failed">儲存失敗</string>
-    <string name="cannot_encode_text">無法按此編碼儲存文字</string>
-    <string name="cannot_decode_text">無法按此編碼解碼文字</string>
+    <string name="cannot_encode_text">無法以此編碼儲存文字</string>
+    <string name="cannot_decode_text">無法以此編碼解碼文字</string>
     <string name="lines">%1$d 行</string>
     <string name="edit">編輯</string>
     <string name="stop_editing">停止編輯</string>
@@ -240,18 +260,18 @@
     <string name="playback_speed">播放速度</string>
     <string name="picture_in_picture">子母畫面</string>
     <string name="decoded_binary_xml">已從 Android 二進位 XML 解碼（唯讀）</string>
-    <string name="previous_frame">上一幀</string>
-    <string name="next_frame">下一幀</string>
+    <string name="previous_frame">上一個影格</string>
+    <string name="next_frame">下一個影格</string>
     <string name="back_5_seconds">倒退 5 秒</string>
     <string name="forward_5_seconds">快轉 5 秒</string>
     <string name="previous_video">上一部影片</string>
     <string name="next_video">下一部影片</string>
     <string name="switch_to_time">切換到時間顯示</string>
-    <string name="switch_to_frame_counter">切換到幀數顯示</string>
+    <string name="switch_to_frame_counter">切換到影格數顯示</string>
     <string name="favorites_added">已將 %1$s 加入我的最愛</string>
     <string name="favorites_removed">已將 %1$s 從我的最愛移除</string>
     <string name="favorites_update_failed">無法更新我的最愛</string>
-    <string name="cannot_launch_component">無法啟動 %1$s，可能未設為可匯出</string>
+    <string name="cannot_launch_component">無法啟動 %1$s，該元件可能未對外公開（exported）</string>
     <string name="shortcut_requested">已要求為 %1$s 建立捷徑</string>
     <string name="shortcut_not_supported">你的啟動器不支援釘選捷徑</string>
     <string name="component_enabled">已啟用 %1$s</string>
@@ -265,7 +285,7 @@
     <string name="extracting_obb">正在解壓縮 OBB…</string>
     <string name="writing_apks">正在寫入 APK…</string>
     <string name="awaiting_install_confirmation">等待確認安裝…</string>
-    <string name="enable_unknown_apps">請為 XFiles 啟用「安裝未知應用程式」，然後再試一次</string>
+    <string name="enable_unknown_apps">請為 XFiles 啟用「安裝不明應用程式」，然後再試一次</string>
     <string name="install_failed">安裝失敗：%1$s</string>
     <string name="cannot_write">無法寫入 %1$s</string>
     <string name="cannot_create_folder_in">無法在 %1$s 建立資料夾</string>

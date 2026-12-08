@@ -27,6 +27,23 @@ class SafIdTest {
     }
 
     @Test
+    fun leafLabelUsesLastPathSegmentOfDocumentId() {
+        assertEquals("loc-1", safLeafLabel(XId.saf("loc-1")))
+        assertEquals(
+            "Download",
+            safLeafLabel(XId.saf("loc-1", listOf("primary:Download"))),
+        )
+        assertEquals(
+            "photos",
+            safLeafLabel(XId.saf("loc-1", listOf("primary:Download/photos"))),
+        )
+        assertEquals(
+            "photos",
+            safLeafLabel(XId.saf("loc-1", listOf("primary:Download", "child:photos"))),
+        )
+    }
+
+    @Test
     fun encodeThenDecodePreservesPercentAndNonAscii() {
         val raw = "café 100%"
         assertEquals(raw, decodeSafSegment(encodeSafSegment(raw)))

@@ -51,6 +51,7 @@ class XFilesApp : Application(), SingletonImageLoader.Factory {
                 add(PrivFileFetcher.Factory())
                 add(PrivFileFetcher.Key())
                 add(AppIconFetcher.Factory(this@XFilesApp))
+                add(AppIconFetcher.Key())
                 add(ApkIconFetcher.Factory(this@XFilesApp))
                 add(ApkIconFetcher.Key())
                 if (Build.VERSION.SDK_INT >= 28) {

@@ -140,6 +140,7 @@
     <string name="about">About</string>
     <string name="app_tagline">Offline, open-source file manager. No network, no telemetry.</string>
     <string name="source_code">Source code</string>
+    <string name="contact_support">Contact support</string>
     <string name="search_files_hint">Search files (* and ? wildcards)</string>
     <string name="close_search">Close search</string>
     <string name="clear_query">Clear query</string>
@@ -163,6 +164,7 @@
     <string name="no_results_for">No results for “%1$s”</string>
     <string name="all_files_access">All-files access</string>
     <string name="storage_access_summary">Needed to browse and manage files on this device.</string>
+    <string name="storage_free_of">%1$s free of %2$s</string>
     <string name="grant_access">Grant access</string>
     <string name="delete_confirmation">Delete %1$s%2$s? This cannot be undone.</string>
     <string name="recycle_bin">Recycle Bin</string>
@@ -176,6 +178,9 @@
     <string name="empty_recycle_bin_confirmation">Permanently delete everything in the Recycle Bin? This cannot be undone.</string>
     <string name="recycle_bin_empty">Recycle Bin is empty</string>
     <string name="recycle_bin_unknown_location">%1$s · original location unknown</string>
+    <string name="new_bin_title">Create a Recycle Bin?</string>
+    <string name="new_bin_message_local">To let you restore what you delete, XFiles moves it into a new hidden folder, .xfiles-trash, at the top of %1$s. Deleted items keep using space there until you empty the Recycle Bin.</string>
+    <string name="use_recycle_bin">Use Recycle Bin</string>
     <string name="and_more">\u0020and %1$d more</string>
     <string name="location">Location: %1$s</string>
     <string name="size">Size: %1$s</string>
@@ -202,6 +207,22 @@
     <string name="this_device">This device</string>
     <string name="cannot_create_folder">Cannot create folder</string>
     <string name="cannot_create_file">Cannot create file</string>
+    <!-- Welcome on first launch and the feedback tip -->
+    <string name="welcome_title">Everything starts with files</string>
+    <string name="welcome_subtitle">Every place is a folder in one tree.</string>
+    <string name="welcome_meta_archive">Archive · opens like a folder</string>
+    <string name="welcome_privacy_free">No analytics, and no internet permission at all. Tell us what you think at %1$s.</string>
+    <string name="welcome_this_phone">This phone</string>
+    <string name="welcome_internal_storage">Internal storage</string>
+    <string name="welcome_sd_card">SD card</string>
+    <string name="welcome_removable">Removable storage</string>
+    <string name="welcome_apps_meta">Installed apps, as folders</string>
+    <string name="welcome_continue">Continue</string>
+    <string name="feedback_tip_title">How is XFiles working for you?</string>
+    <string name="feedback_tip_body">XFiles collects nothing, so we only know what you tell us.</string>
+    <string name="send_feedback">Send feedback</string>
+    <string name="feedback_tip_closed">Send feedback stays in Settings › About</string>
+    <string name="feedback_footer">XFiles collects no data, so what you tell us is how we learn what to fix.</string>
     <string name="cancel_operation">Cancel</string>
     <string name="cannot_play">Cannot play %1$s</string>
     <string name="music">Music</string>

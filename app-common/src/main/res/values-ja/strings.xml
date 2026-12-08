@@ -17,6 +17,7 @@
     <string name="more">その他</string>
     <string name="new_folder">新しいフォルダ</string>
     <string name="new_text_file">新しいテキストファイル</string>
+    <string name="default_text_file_name" translatable="false">untitled.txt</string>
     <string name="collapse">折りたたむ</string>
     <string name="expand">展開</string>
     <string name="select">選択</string>
@@ -34,7 +35,7 @@
     <string name="open_as_image">画像として開く</string>
     <string name="open_as_pdf">PDF として開く</string>
     <string name="open_as_video">動画として開く</string>
-    <string name="open_as_hex">16 進数として開く</string>
+    <string name="open_as_hex">16 進数で開く</string>
     <string name="open_with">アプリで開く…</string>
     <string name="system_info">システム情報</string>
     <string name="uninstall">アンインストール</string>
@@ -48,17 +49,15 @@
     <string name="add_location">場所を追加</string>
     <string name="remove_location">場所を削除</string>
     <string name="locations">場所</string>
-    <string name="locations_summary">他のアプリのネットワークフォルダ。XFiles はネットワークに接続せず、接続は相手のアプリが行います。</string>
+    <string name="locations_summary">他のアプリのネットワークフォルダ。XFiles はネットワークに接続せず、接続はそのアプリが行います。</string>
     <string name="location_added">%1$s を追加しました</string>
     <string name="location_removed">%1$s を削除しました</string>
-    <string name="location_already_added">%1$s はすでに場所です</string>
-    <string name="location_already_local">%1$s はこの端末にあります</string>
+    <string name="location_already_added">%1$s はすでに場所として追加されています</string>
+    <string name="location_already_local">%1$s はすでにこのデバイスにあります</string>
     <string name="location_pinned_local">%1$s をお気に入りに追加しました</string>
     <string name="location_grant_failed">場所を追加できませんでした: %1$s</string>
-    <string name="location_guide_title">ネットワーク上の場所を追加しますか？</string>
-    <string name="location_guide_body">XFiles にはネットワーク権限がないため、SFTP、SMB、WebDAV、Google Drive などの遠隔地には自分で接続できません。
-
-先に別のアプリでその場所をフォルダとしてマウントし、ここで選んでください。RCX（rclone）、Nextcloud、システムピッカーに出るファイルアプリが使えます。コピーは XFiles が行い、通信は相手のアプリが担当します。</string>
+    <string name="location_guide_title">ネットワークの場所を追加しますか？</string>
+    <string name="location_guide_body">XFiles にはネットワーク権限がないため、SFTP、SMB、WebDAV、Google Drive などのリモートの場所には自分では接続できません。\n\n先に別のアプリでその場所をフォルダとしてマウントしてから、そのフォルダをここで選んでください。RCX（rclone）、Nextcloud、またはシステムピッカーに表示されるファイルアプリが使えます。コピーは XFiles が行い、通信はそのアプリが担当します。</string>
     <string name="location_guide_continue">フォルダを選ぶ</string>
     <string name="location_guide_open">詳しいガイドを開く</string>
     <string name="dont_remind_next_time">次回から表示しない</string>
@@ -81,7 +80,7 @@
     <string name="user">ユーザー</string>
     <string name="debuggable">デバッグ可能</string>
     <string name="disabled">無効</string>
-    <string name="sdk_versions">最小 / 対象 / コンパイル SDK</string>
+    <string name="sdk_versions">最小 / ターゲット / コンパイル SDK</string>
     <string name="splits_format">%1$d 個の分割 APK</string>
     <string name="appearance">外観</string>
     <string name="theme">テーマ</string>
@@ -105,7 +104,7 @@
     <string name="descending">降順</string>
     <string name="descending_summary">並び順を反転</string>
     <string name="file_associations">ファイルの関連付け</string>
-    <string name="open_supported_archives_with_xfiles">対応するすべての圧縮ファイルを XFiles で開く</string>
+    <string name="open_supported_archives_with_xfiles">対応するすべてのアーカイブを XFiles で開く</string>
     <string name="supported_archives_summary">ZIP、ZIPX、JAR、APK、AAB、APKS、APKM、XAPK、7Z、RAR、TAR、TAR.GZ/TGZ、TAR.BZ2/TBZ2、TAR.XZ/TXZ、TAR.ZST、TAR.LZ4、ISO、CPIO、DEB、GZ、BZ2、XZ、ZST、LZ4、LZ、LZMA、Z に対応</string>
     <string name="view_images_with_xfiles">XFiles で画像を表示</string>
     <string name="view_pdfs_with_xfiles">XFiles で PDF を表示</string>
@@ -139,6 +138,7 @@
     <string name="about">このアプリについて</string>
     <string name="app_tagline">オフラインで使えるオープンソースのファイルマネージャー。ネットワークもテレメトリもありません。</string>
     <string name="source_code">ソースコード</string>
+    <string name="contact_support">サポートに問い合わせる</string>
     <string name="search_files_hint">ファイルを検索（* と ? のワイルドカードに対応）</string>
     <string name="close_search">検索を閉じる</string>
     <string name="clear_query">検索語をクリア</string>
@@ -162,6 +162,7 @@
     <string name="no_results_for">「%1$s」の結果はありません</string>
     <string name="all_files_access">すべてのファイルへのアクセス</string>
     <string name="storage_access_summary">このデバイスのファイルを閲覧、管理するために必要です。</string>
+    <string name="storage_free_of">空き %1$s / %2$s</string>
     <string name="grant_access">アクセスを許可</string>
     <string name="delete_confirmation">%1$s%2$s を削除しますか？この操作は元に戻せません。</string>
     <string name="recycle_bin">ゴミ箱</string>
@@ -175,6 +176,9 @@
     <string name="empty_recycle_bin_confirmation">ゴミ箱の中身を完全に削除しますか？この操作は元に戻せません。</string>
     <string name="recycle_bin_empty">ゴミ箱は空です</string>
     <string name="recycle_bin_unknown_location">%1$s · 元の場所は不明</string>
+    <string name="new_bin_title">ゴミ箱を作成しますか？</string>
+    <string name="new_bin_message_local">削除した項目をあとで復元できるように、XFiles はそれらを %1$s の最上位に新しく作る隠しフォルダ .xfiles-trash に移動します。削除した項目は、ゴミ箱を空にするまでそこで容量を使い続けます。</string>
+    <string name="use_recycle_bin">ゴミ箱を使う</string>
     <string name="and_more">、ほか %1$d 件</string>
     <string name="location">場所: %1$s</string>
     <string name="size">サイズ: %1$s</string>
@@ -184,7 +188,7 @@
     <string name="already_exists">保存先に「%1$s」がすでに存在します。</string>
     <string name="apply_to_all">すべてに適用</string>
     <string name="skip">スキップ</string>
-    <string name="keep_both">両方保持</string>
+    <string name="keep_both">両方とも残す</string>
     <string name="overwrite">上書き</string>
     <string name="compress_to">圧縮先</string>
     <string name="copy_to_title">コピー先</string>
@@ -203,6 +207,22 @@
     <string name="this_device">このデバイス</string>
     <string name="cannot_create_folder">フォルダを作成できません</string>
     <string name="cannot_create_file">ファイルを作成できません</string>
+    <!-- Welcome on first launch and the feedback tip -->
+    <string name="welcome_title">すべてはファイルから</string>
+    <string name="welcome_subtitle">どの場所も、ひとつのツリーの中のフォルダです。</string>
+    <string name="welcome_meta_archive">アーカイブ · フォルダのように開けます</string>
+    <string name="welcome_privacy_free">利用状況の分析は行わず、インターネット権限も一切ありません。ご意見は %1$s へ。</string>
+    <string name="welcome_this_phone">このスマートフォン</string>
+    <string name="welcome_internal_storage">内部ストレージ</string>
+    <string name="welcome_sd_card">SDカード</string>
+    <string name="welcome_removable">リムーバブルストレージ</string>
+    <string name="welcome_apps_meta">インストール済みアプリをフォルダとして</string>
+    <string name="welcome_continue">続ける</string>
+    <string name="feedback_tip_title">XFiles の使い心地はいかがですか？</string>
+    <string name="feedback_tip_body">XFiles は何も収集しないので、教えていただいたことしか分かりません。</string>
+    <string name="send_feedback">フィードバックを送信</string>
+    <string name="feedback_tip_closed">「フィードバックを送信」はいつでも「設定」›「このアプリについて」にあります</string>
+    <string name="feedback_footer">XFiles はデータを収集しないため、何を直すべきかはお寄せいただく声で知るしかありません。</string>
     <string name="cancel_operation">キャンセル</string>
     <string name="cannot_play">%1$s を再生できません</string>
     <string name="music">音楽</string>
@@ -245,7 +265,7 @@
     <string name="forward_5_seconds">5 秒進む</string>
     <string name="previous_video">前の動画</string>
     <string name="next_video">次の動画</string>
-    <string name="switch_to_time">時刻表示に切り替え</string>
+    <string name="switch_to_time">時間表示に切り替え</string>
     <string name="switch_to_frame_counter">フレームカウンターに切り替え</string>
     <string name="favorites_added">%1$s をお気に入りに追加しました</string>
     <string name="favorites_removed">%1$s をお気に入りから削除しました</string>

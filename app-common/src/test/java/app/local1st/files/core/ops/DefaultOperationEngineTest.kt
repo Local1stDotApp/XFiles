@@ -136,6 +136,55 @@ class DefaultOperationEngineTest {
     }
 
     @Test
+    fun copyToSafKeepsACaseVariantAsASeparateFile() {
+        val fs = SafFileSystem(MemoryDocumentsBackend()) { listOf(location) }
+        val engine = engine(fs)
+        val root = checkNotNull(fs.stat(XId.saf("loc")))
+        val dest = fs.mkdir(root, "dest")
+        val srcDir = fs.mkdir(root, "src")
+        write(fs, dest, "Report.PDF", "old")
+        write(fs, srcDir, "report.pdf", "new")
+
+        val event = runCopy(engine, FileOp.Copy(listOf(fs.list(srcDir).single()), dest))
+
+        assertTrue(event.message, event.success)
+        val names = fs.list(dest).map { it.name }.toSet()
+        assertEquals(setOf("Report.PDF", "report.pdf"), names)
+        assertEquals("old", read(fs, fs.list(dest).single { it.name == "Report.PDF" }))
+        assertEquals("new", read(fs, fs.list(dest).single { it.name == "report.pdf" }))
+    }
+
+    @Test
+    fun failedOpenOutDoesNotDeleteAPreexistingFolder() {
+        var destLists = 0
+        val fs = object : MemoryPathFileSystem() {
+            override fun list(dir: XEntry): List<XEntry> {
+                val all = super.list(dir)
+                if (dir.name == "out") {
+                    destLists++
+                    if (destLists == 1) return all.filter { it.name != "data" }
+                }
+                return all
+            }
+        }
+        val dest = fs.mkdir(fs.rootEntry(), "out")
+        val existing = fs.mkdir(dest, "data")
+        fs.openOut(existing, "keep.txt").use { it.write("keep".toByteArray()) }
+        val srcDir = fs.mkdir(fs.rootEntry(), "src")
+        fs.openOut(srcDir, "data").use { it.write("new".toByteArray()) }
+        val src = fs.list(srcDir).single { it.name == "data" }
+        val registry = FsRegistry().apply { register(fs) }
+        val engine = DefaultOperationEngine(scope, registry, temporaryFolder.newFolder())
+
+        val event = runCopy(engine, FileOp.Copy(listOf(src), dest))
+
+        assertFalse(event.success)
+        val folder = fs.list(dest).single { it.name == "data" }
+        assertTrue(folder.isDir)
+        assertEquals("keep", fs.openIn(fs.list(folder).single()).use { it.readBytes().decodeToString() })
+    }
+
+    @Test
     fun moveOfLocationRootFailsWithoutCopying() {
         val fs = SafFileSystem(MemoryDocumentsBackend()) { listOf(location) }
         val destFs = MemoryPathFileSystem()
@@ -461,7 +510,7 @@ class DefaultOperationEngineTest {
     }
 }
 
-private class MemoryPathFileSystem : XFileSystem {
+private open class MemoryPathFileSystem : XFileSystem {
     override val scheme: String = XId.SCHEME_FILE
 
     private class Node(
@@ -474,7 +523,7 @@ private class MemoryPathFileSystem : XFileSystem {
 
     fun rootEntry(): XEntry = toEntry("/", "root", root)
 
-    override fun list(dir: XEntry): List<XEntry> {
+    open override fun list(dir: XEntry): List<XEntry> {
         val node = walk(dir.path) ?: return emptyList()
         if (!node.isDir) return emptyList()
         return node.children.map { (name, child) -> toEntry(join(dir.path, name), name, child) }

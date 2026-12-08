@@ -3,6 +3,7 @@ package app.local1st.files.core.fs
 import app.local1st.files.core.prefs.SafLocation
 import java.io.IOException
 import java.nio.file.FileAlreadyExistsException
+import kotlin.coroutines.cancellation.CancellationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -44,6 +45,18 @@ class SafFileSystemTest {
     }
 
     @Test
+    fun exclusiveCreateKeepsProviderCaseFoldOfTheRequestedName() {
+        val backend = MemoryDocumentsBackend(storedName = { it.uppercase() })
+        val fs = SafFileSystem(backend) { listOf(location) }
+        val root = checkNotNull(fs.stat(XId.saf("loc")))
+        val file = fs.createFile(root, "note.txt")
+        val dir = fs.mkdir(root, "Docs")
+        assertEquals("NOTE.TXT", file.name)
+        assertEquals("DOCS", dir.name)
+        assertEquals(setOf("NOTE.TXT", "DOCS"), fs.list(root).map { it.name }.toSet())
+    }
+
+    @Test
     fun exclusiveCreateDeletesProviderAutoRename() {
         val backend = MemoryDocumentsBackend(autoRename = true)
         val fs = SafFileSystem(backend) { listOf(location) }
@@ -71,6 +84,44 @@ class SafFileSystemTest {
         val fs = SafFileSystem(MemoryDocumentsBackend()) { listOf(location) }
         val root = checkNotNull(fs.stat(XId.saf("loc")))
         assertThrows(IOException::class.java) { fs.delete(root) }
+    }
+
+    @Test
+    fun xmlDocumentsUseXmlMimeNotHtml() {
+        val fs = SafFileSystem(MemoryDocumentsBackend()) { listOf(location) }
+        val root = checkNotNull(fs.stat(XId.saf("loc")))
+        val xml = fs.createFile(root, "note.xml")
+        val html = fs.createFile(root, "page.html")
+        assertEquals("application/xml", xml.mime)
+        assertEquals("text/html", html.mime)
+    }
+
+    @Test
+    fun listPropagatesCancellation() {
+        val inner = MemoryDocumentsBackend()
+        val backend = object : DocumentsBackend by inner {
+            override fun listChildren(treeUri: String, parentDocumentId: String?): List<SafDocumentMeta> {
+                throw CancellationException("cancelled")
+            }
+        }
+        val fs = SafFileSystem(backend) { listOf(location) }
+        val root = XEntry(id = XId.saf("loc"), name = "NAS", isDir = true)
+        assertThrows(CancellationException::class.java) { fs.list(root) }
+    }
+
+    @Test
+    fun openOutDoesNotReuseADifferentCaseSibling() {
+        val fs = SafFileSystem(MemoryDocumentsBackend()) { listOf(location) }
+        val root = checkNotNull(fs.stat(XId.saf("loc")))
+        fs.createFile(root, "A.txt")
+        fs.openOut(root, "A.txt").use { it.write("old".toByteArray()) }
+        fs.openOut(root, "a.txt").use { it.write("new".toByteArray()) }
+        val listed = fs.list(root)
+        assertEquals(setOf("A.txt", "a.txt"), listed.map { it.name }.toSet())
+        val old = listed.single { it.name == "A.txt" }
+        val created = listed.single { it.name == "a.txt" }
+        assertEquals("old", fs.openIn(old).use { it.readBytes().decodeToString() })
+        assertEquals("new", fs.openIn(created).use { it.readBytes().decodeToString() })
     }
 
     @Test

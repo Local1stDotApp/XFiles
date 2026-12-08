@@ -22,7 +22,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -41,6 +41,7 @@ import app.local1st.files.R
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.util.Format
 import app.local1st.files.di.Graph
+import app.local1st.files.ui.components.FloatingTopAppBar
 import app.local1st.files.ui.components.TooltipIconButton
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -97,9 +98,9 @@ fun HexViewer(entry: XEntry, onClose: () -> Unit, onOpenWith: () -> Unit) {
     }
 
     ViewerChrome(
-        topBar = {
+        topBar = { scrollBehavior ->
             val size = if (fileSize >= 0) fileSize else loaded?.getOrNull()?.size?.toLong() ?: -1L
-            HexTopBar(entry.name, size, onClose, onOpenWith)
+            HexTopBar(scrollBehavior, entry.name, size, onClose, onOpenWith)
         },
     ) { chrome ->
         if (file != null) {
@@ -134,12 +135,14 @@ fun HexViewer(entry: XEntry, onClose: () -> Unit, onOpenWith: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HexTopBar(
+    scrollBehavior: TopAppBarScrollBehavior,
     name: String,
     sizeBytes: Long,
     onClose: () -> Unit,
     onOpenWith: () -> Unit,
 ) {
-    TopAppBar(
+    FloatingTopAppBar(
+        scrollBehavior = scrollBehavior,
         title = {
             Column {
                 Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)

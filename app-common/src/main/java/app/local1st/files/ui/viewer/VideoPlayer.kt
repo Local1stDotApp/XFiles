@@ -85,6 +85,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -134,6 +135,7 @@ fun VideoPlayerScreen(
     playing: Boolean,
     hasPrevious: Boolean,
     hasNext: Boolean,
+    playError: String? = null,
     speed: Float,
     onClose: () -> Unit,
     onOpenWith: () -> Unit,
@@ -348,8 +350,10 @@ fun VideoPlayerScreen(
         Modifier
             .fillMaxSize()
             .then(if (inPip) Modifier.background(Color.Black) else Modifier.background(checkerboard.brush))
+            .testTag("xfiles_media_viewer")
             .onSizeChanged { parentHeightPx = it.height },
     ) {
+        MediaSmokeProbe(playing, positionMs, durationMs, playError)
         AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
@@ -488,7 +492,7 @@ fun VideoPlayerScreen(
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("xfiles_media_title"),
                 )
                 CompositionLocalProvider(LocalContentColor provides Color.White) {
                     PlaybackSpeedButton(
@@ -697,7 +701,7 @@ fun VideoPlayerScreen(
                                     togglePlayback(player, playing)
                                     interactionTick++
                                 },
-                                modifier = Modifier.size(44.dp),
+                                modifier = Modifier.size(44.dp).testTag("xfiles_media_play_pause"),
                             ) {
                                 Icon(
                                     if (playing) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,

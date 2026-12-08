@@ -59,33 +59,34 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
-import coil3.compose.AsyncImage
-import coil3.compose.AsyncImagePainter
 import app.local1st.files.R
 import app.local1st.files.core.fs.EntryKind
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.fs.XId
-import app.local1st.files.di.Graph
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import app.local1st.files.core.thumb.AppIcon
 import app.local1st.files.core.thumb.PrivFile
 import app.local1st.files.core.thumb.VideoThumb
 import app.local1st.files.core.util.FileCategory
 import app.local1st.files.core.util.FileTypes
 import app.local1st.files.core.util.Format
+import app.local1st.files.di.Graph
+import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 // One tree level: 2.dp + 12.dp chevron. The lead keeps the chevron off the
 // selection highlight / branch-line cap. Guides use the same width so a child's
@@ -362,6 +363,7 @@ fun EntryRow(
                 Modifier
                     .fillMaxHeight()
                     .width(SelectionToggleWidth)
+                    .testTag("xfiles_select_${entry.name}")
                     .clickable(
                         interactionSource = null,
                         indication = ripple(bounded = false, radius = 20.dp),
@@ -403,7 +405,8 @@ private fun ExpandChevron(
         // Rotate in the draw scope so the layout box stays in this slot.
         // Modifier.rotate() attaches a graphics layer; when the chevron points
         // down, Layout Inspector reports that layer on top of the folder icon.
-        rotate(rotation) {
+        // Mirrored right to left, it points at the content and still turns down.
+        mirrorForRtl { rotate(rotation) {
             // 90° tip (45° arms), same opening as Material's chevron, without its
             // 24dp-viewport padding. A square corner-to-corner stroke was ~53° and
             // read as a spike.
@@ -422,8 +425,13 @@ private fun ExpandChevron(
                 color,
                 style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
             )
-        }
+        } }
     }
+}
+
+/** Draws [block] flipped about the vertical centre when the layout runs right to left. */
+private inline fun DrawScope.mirrorForRtl(block: DrawScope.() -> Unit) {
+    if (layoutDirection == LayoutDirection.Rtl) scale(scaleX = -1f, scaleY = 1f, block = block) else block()
 }
 
 /**

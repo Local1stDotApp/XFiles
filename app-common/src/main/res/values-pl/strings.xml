@@ -17,6 +17,7 @@
     <string name="more">Więcej</string>
     <string name="new_folder">Nowy folder</string>
     <string name="new_text_file">Nowy plik tekstowy</string>
+    <string name="default_text_file_name" translatable="false">untitled.txt</string>
     <string name="collapse">Zwiń</string>
     <string name="expand">Rozwiń</string>
     <string name="select">Zaznacz</string>
@@ -34,12 +35,12 @@
     <string name="open_as_image">Otwórz jako obraz</string>
     <string name="open_as_pdf">Otwórz jako PDF</string>
     <string name="open_as_video">Otwórz jako film</string>
-    <string name="open_as_hex">Otwórz jako dane szesnastkowe</string>
+    <string name="open_as_hex">Otwórz jako HEX</string>
     <string name="open_with">Otwórz za pomocą…</string>
     <string name="system_info">Informacje o systemie</string>
     <string name="uninstall">Odinstaluj</string>
     <string name="create_shortcut">Utwórz skrót</string>
-    <string name="copy_class_name">Skopiuj nazwę klasy</string>
+    <string name="copy_class_name">Kopiuj nazwę klasy</string>
     <string name="app_details">Szczegóły aplikacji</string>
     <string name="copy_to_other_pane">Kopiuj do drugiego panelu</string>
     <string name="extract_to_other_pane">Wypakuj do drugiego panelu</string>
@@ -56,9 +57,7 @@
     <string name="location_pinned_local">Przypięto %1$s do ulubionych</string>
     <string name="location_grant_failed">Nie można dodać lokalizacji: %1$s</string>
     <string name="location_guide_title">Dodać lokalizację sieciową?</string>
-    <string name="location_guide_body">XFiles nie ma uprawnienia do sieci, więc sam nie otworzy SFTP, SMB, WebDAV, Google Drive ani żadnej innej zdalnej lokalizacji.
-
-Najpierw zamontuj tę lokalizację w innej aplikacji jako folder — RCX (rclone), Nextcloud albo dowolna aplikacja plików widoczna w systemowym selektorze — a potem wybierz ten folder tutaj. XFiles kopiuje pliki; połączenie nawiązuje tamta aplikacja.</string>
+    <string name="location_guide_body">XFiles nie ma uprawnień do sieci, więc sam nie otworzy SFTP, SMB, WebDAV, Google Drive ani żadnej innej zdalnej lokalizacji.\n\nNajpierw zamontuj tę lokalizację jako folder w innej aplikacji — RCX (rclone), Nextcloud albo dowolnym menedżerze plików widocznym w systemowym oknie wyboru — a potem wybierz ten folder tutaj. XFiles kopiuje pliki; połączenie nawiązuje tamta aplikacja.</string>
     <string name="location_guide_continue">Wybierz folder</string>
     <string name="location_guide_open">Otwórz pełny przewodnik</string>
     <string name="dont_remind_next_time">Nie przypominaj następnym razem</string>
@@ -81,8 +80,8 @@ Najpierw zamontuj tę lokalizację w innej aplikacji jako folder — RCX (rclone
     <string name="user">Użytkownika</string>
     <string name="debuggable">Debugowalna</string>
     <string name="disabled">Wyłączona</string>
-    <string name="sdk_versions">Min. / docelowy / kompilacji SDK</string>
-    <string name="splits_format">%1$d dzielonych plików APK</string>
+    <string name="sdk_versions">SDK (min. / docelowe / kompilacji)</string>
+    <string name="splits_format">Dzielone pliki APK: %1$d</string>
     <string name="appearance">Wygląd</string>
     <string name="theme">Motyw</string>
     <string name="theme_system">Systemowy</string>
@@ -92,16 +91,16 @@ Najpierw zamontuj tę lokalizację w innej aplikacji jako folder — RCX (rclone
     <string name="dynamic_color_summary">Kolory z tapety (Android 12 lub nowszy)</string>
     <string name="browsing">Przeglądanie</string>
     <string name="show_hidden">Pokaż ukryte pliki</string>
-    <string name="show_hidden_summary">Uwzględniaj pliki z kropką i ukryte foldery</string>
+    <string name="show_hidden_summary">Uwzględniaj pliki zaczynające się od kropki i ukryte foldery</string>
     <string name="folders_first">Najpierw foldery</string>
     <string name="folders_first_summary">Wyświetlaj foldery przed plikami</string>
     <string name="collapse_sibling_folders">Tylko jeden otwarty folder na tym samym poziomie</string>
     <string name="collapse_sibling_folders_summary">Rozwinięcie folderu zwija pozostałe foldery na tym samym poziomie</string>
     <string name="sort_by">Sortuj według</string>
-    <string name="sort_name">Nazwy</string>
-    <string name="sort_size">Rozmiaru</string>
-    <string name="sort_date">Daty</string>
-    <string name="sort_type">Typu</string>
+    <string name="sort_name">Nazwa</string>
+    <string name="sort_size">Rozmiar</string>
+    <string name="sort_date">Data</string>
+    <string name="sort_type">Typ</string>
     <string name="descending">Malejąco</string>
     <string name="descending_summary">Odwróć kolejność sortowania</string>
     <string name="file_associations">Skojarzenia plików</string>
@@ -139,6 +138,7 @@ Najpierw zamontuj tę lokalizację w innej aplikacji jako folder — RCX (rclone
     <string name="about">O aplikacji</string>
     <string name="app_tagline">Menedżer plików działający offline i oparty na otwartym kodzie. Bez sieci i telemetrii.</string>
     <string name="source_code">Kod źródłowy</string>
+    <string name="contact_support">Kontakt z pomocą techniczną</string>
     <string name="search_files_hint">Szukaj plików (symbole wieloznaczne * i ?)</string>
     <string name="close_search">Zamknij wyszukiwanie</string>
     <string name="clear_query">Wyczyść zapytanie</string>
@@ -146,7 +146,7 @@ Najpierw zamontuj tę lokalizację w innej aplikacji jako folder — RCX (rclone
     <string name="searching">Wyszukiwanie…</string>
     <string name="found_so_far">Dotychczas znaleziono: %1$d…</string>
     <string name="one_result">1 wynik</string>
-    <string name="results">%1$d wyników</string>
+    <string name="results">Wyniki: %1$d</string>
     <string name="search_progress">Sprawdzono %1$s · znaleziono %2$s</string>
     <string name="search_paused">Jeszcze nie koniec · sprawdzono %1$s · znaleziono %2$s</string>
     <string name="search_keep_going">Szukaj dalej</string>
@@ -158,15 +158,16 @@ Najpierw zamontuj tę lokalizację w innej aplikacji jako folder — RCX (rclone
     <string name="search_all_storage_note">Bez zawartości archiwów, Android/data i folderów sieciowych</string>
     <string name="no_results">Brak wyników</string>
     <string name="start_search">Wpisz zapytanie</string>
-    <string name="search_minimum_length">Wpisz co najmniej %1$d znaków, aby wyszukać</string>
+    <string name="search_minimum_length">Wpisz co najmniej %1$d znaki, aby wyszukać</string>
     <string name="no_results_for">Brak wyników dla „%1$s”</string>
     <string name="all_files_access">Dostęp do wszystkich plików</string>
     <string name="storage_access_summary">Wymagany do przeglądania plików na tym urządzeniu i zarządzania nimi.</string>
+    <string name="storage_free_of">Wolne: %1$s z %2$s</string>
     <string name="grant_access">Przyznaj dostęp</string>
     <string name="delete_confirmation">Usunąć %1$s%2$s? Tej operacji nie można cofnąć.</string>
     <string name="recycle_bin">Kosz</string>
     <string name="move_to_recycle_bin_confirmation">Przenieść %1$s%2$s do kosza?</string>
-    <string name="mixed_delete_confirmation">%1$s%2$s zostanie przeniesione do kosza. Elementy, których nie można odzyskać, zostaną trwale usunięte.</string>
+    <string name="mixed_delete_confirmation">Przenieść %1$s%2$s do kosza? Elementy, których nie można odzyskać, zostaną trwale usunięte.</string>
     <string name="delete_permanently">Usuń trwale</string>
     <string name="confirm_recycle_bin">Pytaj przed przeniesieniem do kosza</string>
     <string name="confirm_recycle_bin_summary">Przed trwałym usunięciem zawsze pojawia się pytanie</string>
@@ -175,6 +176,9 @@ Najpierw zamontuj tę lokalizację w innej aplikacji jako folder — RCX (rclone
     <string name="empty_recycle_bin_confirmation">Trwale usunąć wszystko z kosza? Tej operacji nie można cofnąć.</string>
     <string name="recycle_bin_empty">Kosz jest pusty</string>
     <string name="recycle_bin_unknown_location">%1$s · nieznana pierwotna lokalizacja</string>
+    <string name="new_bin_title">Utworzyć kosz?</string>
+    <string name="new_bin_message_local">Aby można było przywrócić to, co usuwasz, XFiles przenosi to do nowego ukrytego folderu .xfiles-trash w głównym katalogu: %1$s. Usunięte elementy zajmują tam miejsce, dopóki nie opróżnisz kosza.</string>
+    <string name="use_recycle_bin">Użyj kosza</string>
     <string name="and_more">\u0020i jeszcze %1$d</string>
     <string name="location">Lokalizacja: %1$s</string>
     <string name="size">Rozmiar: %1$s</string>
@@ -206,6 +210,22 @@ Najpierw zamontuj tę lokalizację w innej aplikacji jako folder — RCX (rclone
     <string name="this_device">To urządzenie</string>
     <string name="cannot_create_folder">Nie można utworzyć folderu</string>
     <string name="cannot_create_file">Nie można utworzyć pliku</string>
+    <!-- Welcome on first launch and the feedback tip -->
+    <string name="welcome_title">Wszystko zaczyna się od plików</string>
+    <string name="welcome_subtitle">Każde miejsce to folder w jednym drzewie.</string>
+    <string name="welcome_meta_archive">Archiwum · otwiera się jak folder</string>
+    <string name="welcome_privacy_free">Bez analityki i w ogóle bez uprawnień do internetu. Napisz nam, co myślisz, na %1$s.</string>
+    <string name="welcome_this_phone">Ten telefon</string>
+    <string name="welcome_internal_storage">Pamięć wewnętrzna</string>
+    <string name="welcome_sd_card">Karta SD</string>
+    <string name="welcome_removable">Pamięć wymienna</string>
+    <string name="welcome_apps_meta">Zainstalowane aplikacje jako foldery</string>
+    <string name="welcome_continue">Kontynuuj</string>
+    <string name="feedback_tip_title">Jak sprawdza się u ciebie XFiles?</string>
+    <string name="feedback_tip_body">XFiles niczego nie zbiera, więc wiemy tylko to, co nam powiesz.</string>
+    <string name="send_feedback">Wyślij opinię</string>
+    <string name="feedback_tip_closed">„Wyślij opinię” znajdziesz zawsze w Ustawienia › O aplikacji</string>
+    <string name="feedback_footer">XFiles nie zbiera danych, więc tylko od ciebie dowiadujemy się, co poprawić.</string>
     <string name="cancel_operation">Anuluj</string>
     <string name="cannot_play">Nie można odtworzyć %1$s</string>
     <string name="music">Muzyka</string>
@@ -222,7 +242,7 @@ Najpierw zamontuj tę lokalizację w innej aplikacji jako folder — RCX (rclone
     <string name="save_failed">Nie udało się zapisać</string>
     <string name="cannot_encode_text">Nie można zakodować tekstu w tym kodowaniu</string>
     <string name="cannot_decode_text">Nie można odkodować tekstu w tym kodowaniu</string>
-    <string name="lines">%1$d wierszy</string>
+    <string name="lines">Wiersze: %1$d</string>
     <string name="edit">Edytuj</string>
     <string name="stop_editing">Zakończ edycję</string>
     <string name="undo">Cofnij</string>
@@ -245,7 +265,7 @@ Najpierw zamontuj tę lokalizację w innej aplikacji jako folder — RCX (rclone
     <string name="previous_frame">Poprzednia klatka</string>
     <string name="next_frame">Następna klatka</string>
     <string name="back_5_seconds">Cofnij o 5 sekund</string>
-    <string name="forward_5_seconds">Przewiń o 5 sekund</string>
+    <string name="forward_5_seconds">Przewiń do przodu o 5 sekund</string>
     <string name="previous_video">Poprzedni film</string>
     <string name="next_video">Następny film</string>
     <string name="switch_to_time">Przełącz na widok czasu</string>

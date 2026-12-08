@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.DocumentsContract
 import app.local1st.files.core.prefs.Favorite
 import app.local1st.files.core.prefs.SafLocation
@@ -96,7 +97,9 @@ class SafLocationActions(
             treeDocumentId = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull(),
             volumes = volumes(),
         )
-        if (localPath != null) {
+        if (localPath != null &&
+            shouldPinExternalStorageTreeAsLocal(Build.VERSION.SDK_INT, localPath, volumes())
+        ) {
             release(uri)
             return addLocalShortcut(localPath, displayName)
         }
@@ -202,6 +205,25 @@ internal fun localPathForExternalStorageTree(
     val relative = documentId.substring(colon + 1).trimStart('/')
     val root = volumeRootFor(volumeKey, volumes) ?: return null
     return if (relative.isEmpty()) root else "$root/$relative"
+}
+
+/**
+ * True when File I/O is known to work for [path], so the persistable grant can be
+ * released and the tree pinned as a `file://` favorite. API 26–29 secondary volumes
+ * still need that grant for writes.
+ */
+internal fun shouldPinExternalStorageTreeAsLocal(
+    sdkInt: Int,
+    path: String,
+    volumes: List<Volume>,
+): Boolean {
+    if (sdkInt >= Build.VERSION_CODES.R) return true
+    val normalized = path.trimEnd('/')
+    return volumes.any { volume ->
+        if (volume.entry.kind != EntryKind.VOLUME_INTERNAL) return@any false
+        val root = volume.entry.localPath?.trimEnd('/') ?: return@any false
+        normalized == root || normalized.startsWith("$root/")
+    }
 }
 
 private fun volumeRootFor(volumeKey: String, volumes: List<Volume>): String? {

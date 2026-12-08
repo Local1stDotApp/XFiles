@@ -14,6 +14,7 @@ import app.local1st.files.core.fs.SafFileSystem
 import app.local1st.files.core.fs.SafLocationActions
 import app.local1st.files.core.fs.TrashFileSystem
 import app.local1st.files.core.fs.deleteTrashBytes
+import app.local1st.files.core.fs.PrefsBinAnswers
 import app.local1st.files.core.fs.TrashStore
 import app.local1st.files.core.fs.TrashVolume
 import app.local1st.files.core.fs.VolumeTrashMover
@@ -63,6 +64,9 @@ fun initGraph(graph: Graph) {
     )
     val saf = graph.legacySaf
     val trash = TrashStore(
+        answers = PrefsBinAnswers(
+            Graph.appContext.getSharedPreferences("trash_answers", android.content.Context.MODE_PRIVATE),
+        ),
         volumes = {
             graph.roots.currentMountedVolumes().map {
                 TrashVolume(

@@ -1,7 +1,21 @@
 package app.local1st.files.ui.main
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.FloatingToolbarDefaults
+import app.local1st.files.ui.components.rememberBarBackdrop
+import app.local1st.files.ui.components.rememberBackdrop
+import app.local1st.files.ui.components.backdropSource
+import app.local1st.files.ui.components.LocalBackdrop
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,7 +30,6 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -65,25 +78,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.local1st.files.R
+import app.local1st.files.core.feedback.FeedbackLink
 import app.local1st.files.core.fs.TrashPaths
 import app.local1st.files.core.fs.XId
 import app.local1st.files.di.Graph
 import app.local1st.files.ui.navigationBarsStable
-import app.local1st.files.ui.topBarsStable
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.ui.browser.CrumbBarHeight
 import app.local1st.files.ui.browser.PaneView
@@ -125,6 +146,10 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
         mutableStateOf(sessionReady && activeState.snapshotOnly)
     }
     val wideLayout = LocalConfiguration.current.screenWidthDp >= 700
+    // Tablets: the viewer opens over one pane (see PaneTools).
+    val toolsLayout by PaneTools.layout.collectAsStateWithLifecycle()
+    val toolsSide by PaneTools.side.collectAsStateWithLifecycle()
+    val coveredPane = toolsSide.takeIf { toolsLayout.besideTree }
 
     val selectionCount = activeState.selection.size
     val selected = if (selectionCount > 0) vm.activeCtrl.selectionEntries() else emptyList()
@@ -156,23 +181,61 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
         vm.activeCtrl.clearSelection()
     }
 
+    // Counts days of use for the one-time feedback tip, and shows it when due.
+    LifecycleResumeEffect(vm) {
+        vm.onBrowserResumed()
+        onPauseOrDispose { }
+    }
+    val feedbackTipVisible by vm.feedbackTipVisible.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
     // No top app bar at all: the panes extend under the status bar, and the few former
     // top-bar actions live elsewhere (search in the bottom toolbar, Settings in More).
     // On phones the freed top-end slot exposes the otherwise hidden destination pane.
     // The explicit background paints the pane gutters and rounded-corner gaps that
     // Scaffold used to cover.
+    // The panes pass under the status bar and the floating toolbar, blurred and lightly tinted
+    // there, never behind a block of colour (see rememberBarBackdrop).
+    val backdrop = rememberBackdrop()
+    var feedbackTipHeight by remember { mutableIntStateOf(0) }
+    CompositionLocalProvider(LocalBackdrop provides backdrop) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        // 120.dp clears the floating toolbar and its 24.dp lift; nav inset is extra
-        // because the toolbar itself sits above the system bar.
+        // The toolbar sits one safe area above the screen's foot, or a gap of its own where
+        // there is none; the panes' last rows rest clear of it and of the blur above it.
         val navPad = WindowInsets.navigationBarsStable
             .asPaddingValues().calculateBottomPadding()
-        val listPadding = PaddingValues(bottom = 120.dp + navPad)
+        val toolbarGap = maxOf(navPad, 12.dp)
+        val underToolbar = toolbarGap + FloatingToolbarDefaults.ContainerSize + 16.dp
+        val listPadding = PaddingValues(bottom = underToolbar + 8.dp)
         val horizontalSafe = WindowInsets.displayCutout
             .only(WindowInsetsSides.Horizontal)
             .union(WindowInsets.navigationBarsStable.only(WindowInsetsSides.Horizontal))
 
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .backdropSource(backdrop)
+                .background(MaterialTheme.colorScheme.background),
+        ) {
             val wide = maxWidth >= 700.dp
+            // A tool beside a tree needs room under its own bars; phones in landscape keep the
+            // full screen, like iPhones.
+            val besideTree = wide && maxHeight >= 480.dp
+            val layoutDirection = LocalLayoutDirection.current
+            val density = LocalDensity.current
+            val leftInset = horizontalSafe.getLeft(density, layoutDirection)
+            val rightInset = horizontalSafe.getRight(density, layoutDirection)
+            val splitPx = leftInset + (constraints.maxWidth - leftInset - rightInset) / 2f
+            SideEffect {
+                PaneTools.setLayout(PaneTools.Layout(besideTree, splitPx, layoutDirection == LayoutDirection.Ltr))
+            }
+            // The tree beside a tool keeps its last rows above the keyboard, which spans both panes.
+            val treePadding = if (coveredPane != null) {
+                val ime = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+                PaddingValues(bottom = maxOf(underToolbar + 8.dp, ime + 8.dp))
+            } else {
+                listPadding
+            }
             if (wide) {
                 Row(
                     Modifier
@@ -192,10 +255,12 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                                 initiallyLaidOutPanes = initiallyLaidOutPanes + index
                                 vm.onPaneInitialLayoutReady(index, version)
                             },
-                            contentPadding = listPadding,
+                            contentPadding = treePadding,
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(horizontal = 4.dp),
+                                .padding(horizontal = 4.dp)
+                                // Under a tool: out of reach, and out of TalkBack's.
+                                .then(if (index == coveredPane) Modifier.clearAndSetSemantics { } else Modifier),
                         )
                     }
                 }
@@ -274,34 +339,37 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
             }
         }
 
-        // The list scrolls under the transparent status bar; this gradient keeps the
-        // clock and icons readable over whatever content passes beneath.
-        // IgnoringVisibility so a hidden bar in the viewer does not reflow this page
-        // underneath; union with live insets because pre-R IgnoringVisibility can
-        // stick at 0 after the viewer restores the bars.
-        val statusPad = WindowInsets.topBarsStable
-            .asPaddingValues().calculateTopPadding()
-        Box(
+        // Each pane blurs its own rows under the status bar and its header (see PaneView).
+        // Behind the toolbar, and behind the feedback tip above it while that shows.
+        val tipHeight = with(LocalDensity.current) { feedbackTipHeight.toDp() }
+        Spacer(
             Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(statusPad + 16.dp)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-                            Color.Transparent,
-                        ),
-                    ),
-                ),
+                .height(underToolbar + if (feedbackTipVisible && tipHeight > 0.dp) tipHeight + 12.dp else 0.dp)
+                .then(rememberBarBackdrop(MaterialTheme.colorScheme.surface, atTop = false)),
         )
+
+        // With a tool over one pane, the toolbar keeps to the tree in view.
+        val windowWidth = LocalWindowInfo.current.containerSize.width.toFloat()
+        val toolbarShift = if (coveredPane != null && windowWidth > 0f) {
+            val coveredOnLeft = (coveredPane == 0) == toolsLayout.leftToRight
+            val treeCenter = if (coveredOnLeft) (toolsLayout.splitPx + windowWidth) / 2f else toolsLayout.splitPx / 2f
+            with(LocalDensity.current) { (treeCenter - windowWidth / 2f).toDp() }
+        } else {
+            0.dp
+        }
 
         // Signature X-plore action bar, reimagined as an Expressive floating toolbar.
         HorizontalFloatingToolbar(
             expanded = true,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBarsStable)
-                .offset(y = (-24).dp),
+                .absoluteOffset(x = toolbarShift)
+                .padding(bottom = toolbarGap),
+            // No shadow: the blur behind it sets it apart.
+            expandedShadowElevation = 0.dp,
+            collapsedShadowElevation = 0.dp,
             content = {
                 AnimatedContent(
                     targetState = selectionCount > 0,
@@ -321,6 +389,7 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                                 label = copyTargetLabel,
                                 icon = Icons.Outlined.ContentCopy,
                                 enabled = canUseOtherPane,
+                                modifier = Modifier.testTag("xfiles_copy_to"),
                             ) {
                                 vm.copySelection(move = false)
                             }
@@ -328,6 +397,7 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                                 label = moveTargetLabel,
                                 icon = Icons.AutoMirrored.Outlined.DriveFileMove,
                                 enabled = canUseOtherPane,
+                                modifier = Modifier.testTag("xfiles_move_to"),
                             ) {
                                 vm.copySelection(move = true)
                             }
@@ -337,7 +407,11 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                                     Icons.Outlined.RestoreFromTrash,
                                 ) { vm.restore(vm.activeCtrl.selectionEntries()) }
                             }
-                            TooltipIconButton(stringResource(R.string.delete), Icons.Outlined.Delete) { vm.requestDelete() }
+                            TooltipIconButton(
+                                stringResource(R.string.delete),
+                                Icons.Outlined.Delete,
+                                modifier = Modifier.testTag("xfiles_delete"),
+                            ) { vm.requestDelete() }
                             TooltipIconButton(
                                 label = compressTargetLabel,
                                 icon = Icons.Outlined.Archive,
@@ -369,7 +443,11 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                             TooltipIconButton(stringResource(R.string.refresh), Icons.Outlined.Refresh) {
                                 vm.activeCtrl.refreshAllExpanded()
                             }
-                            TooltipIconButton(stringResource(R.string.more), Icons.Outlined.MoreVert) {
+                            TooltipIconButton(
+                                stringResource(R.string.more),
+                                Icons.Outlined.MoreVert,
+                                modifier = Modifier.testTag("xfiles_more"),
+                            ) {
                                 vm.dialog.value = DialogRequest.EntryMenu(
                                     entry = vm.activeCtrl.focusedDirEntry(),
                                     showSettings = true,
@@ -380,6 +458,25 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                 }
             },
         )
+
+        // Just above the floating toolbar.
+        AnimatedVisibility(
+            visible = feedbackTipVisible,
+            enter = fadeIn() + slideInVertically { it / 2 },
+            exit = fadeOut() + slideOutVertically { it / 2 },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(start = 16.dp, end = 16.dp, bottom = toolbarGap + FloatingToolbarDefaults.ContainerSize + 12.dp),
+        ) {
+            FeedbackTipCard(
+                onSendFeedback = {
+                    FeedbackLink.open(context)
+                    vm.closeFeedbackTip(openedForm = true)
+                },
+                onClose = { vm.closeFeedbackTip(openedForm = false) },
+                modifier = Modifier.onSizeChanged { feedbackTipHeight = it.height },
+            )
+        }
 
         val requiredPanes = if (wideLayout) vm.panes.indices else listOf(activePane)
         val currentLayoutReady = requiredPanes.all { index ->
@@ -406,6 +503,7 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                 }
             }
         }
+    }
     }
 }
 

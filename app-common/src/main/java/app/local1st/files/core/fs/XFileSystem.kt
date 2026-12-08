@@ -58,6 +58,13 @@ interface XFileSystem {
 
     /** Whether write ops (openOut/createFile/mkdir/delete/rename) can work for this entry. */
     fun canWrite(entry: XEntry): Boolean
+
+    /**
+     * Same-backend move that must not stream through the device.
+     * Return null when this pair cannot be renamed in-place (caller copies then deletes).
+     */
+    @Throws(java.io.IOException::class)
+    fun moveWithin(src: XEntry, destParent: XEntry, name: String): XEntry? = null
 }
 
 /** Reject names that could escape the requested parent directory. */

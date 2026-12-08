@@ -6,6 +6,7 @@ import android.provider.Settings
 import app.local1st.files.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.local1st.files.core.feedback.FeedbackTipDebug
 import app.local1st.files.core.fs.AddLocationResult
 import app.local1st.files.core.fs.AppsFileSystem
 import app.local1st.files.core.fs.DeleteDisposition
@@ -45,6 +46,7 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
+import java.time.LocalDate
 import java.util.zip.ZipFile
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -123,12 +125,42 @@ class MainViewModel : ViewModel() {
         navigation.navigate(AppScreen.Settings)
     }
 
+    /** A file open beside the tree on a tablet (see [PaneTools]); null otherwise. */
+    val paneViewer = MutableStateFlow<ViewerRequest?>(null)
+
     private fun showViewer(request: ViewerRequest) {
+        if (PaneTools.open(PaneToolKind.VIEWER, request.toolId())) {
+            paneViewer.value = request
+            return
+        }
+        paneViewer.value = null
         val replacingViewer = screenBackStack.last().screen is AppScreen.Viewer
         navigation.navigate(AppScreen.Viewer(request), replaceTop = replacingViewer)
     }
 
+    fun closePaneViewer() {
+        paneViewer.value = null
+        PaneTools.close(PaneToolKind.VIEWER)
+    }
+
+    private fun ViewerRequest.toolId(): String = when (this) {
+        is ViewerRequest.Image -> items.getOrNull(startIndex)?.id.orEmpty()
+        is ViewerRequest.Text -> entry.id
+        is ViewerRequest.Hex -> entry.id
+        is ViewerRequest.Pdf -> entry.id
+        is ViewerRequest.Media -> entry.id
+    }
+
     val snackbar = MutableSharedFlow<String>(extraBufferCapacity = 8)
+
+    /** A snackbar with a button, such as Undo after a delete moved files to a Recycle Bin. */
+    class SnackbarAction(
+        val message: String,
+        val label: String?,
+        val run: () -> Unit = {},
+    )
+
+    val snackbarActions = MutableSharedFlow<SnackbarAction>(extraBufferCapacity = 8)
 
     val activeCtrl: PaneController get() = panes[activePane.value]
     val inactiveCtrl: PaneController get() = panes[1 - activePane.value]
@@ -137,6 +169,30 @@ class MainViewModel : ViewModel() {
     private var restoreJob: Job? = null
 
     /** The active pane's critical restore is published; the startup overlay may now settle. */
+    /** The one-time feedback card over the browser; see [FeedbackTipPolicy]. */
+    val feedbackTipVisible = MutableStateFlow(false)
+
+    /**
+     * The browser came to the front: count today as a day the app was used, and show the
+     * feedback tip if it is due. Only reached once storage access is granted.
+     */
+    fun onBrowserResumed() {
+        val force = FeedbackTipDebug.consumeForce()
+        viewModelScope.launch {
+            val today = LocalDate.now().toEpochDay()
+            if (Graph.settings.recordOpenAndClaimFeedbackTip(today, force)) {
+                feedbackTipVisible.value = true
+            }
+        }
+    }
+
+    /** Either button ends the tip for good. Close says where feedback lives from now on. */
+    fun closeFeedbackTip(openedForm: Boolean) {
+        if (!feedbackTipVisible.value) return
+        feedbackTipVisible.value = false
+        if (!openedForm) snackbar.tryEmit(text(R.string.feedback_tip_closed))
+    }
+
     val sessionReady = MutableStateFlow(
         phoneStartupSnapshot && panes[preloadedActivePane].state.value.snapshotOnly,
     )
@@ -148,6 +204,13 @@ class MainViewModel : ViewModel() {
     private var persistenceStarted = false
 
     init {
+        // With tools over one pane on a tablet, work goes on in the tree that stays in view.
+        PaneTools.activePane = { activePane.value }
+        viewModelScope.launch {
+            PaneTools.side.collect { covered ->
+                if (covered != null && activePane.value == covered) activePane.value = 1 - covered
+            }
+        }
         // Without storage access every listing fails, so restoring now would only degrade
         // the saved session (and the saver would then persist the degraded state). The
         // permission gate covers the UI until onStorageAccessGranted starts the restore.
@@ -157,7 +220,14 @@ class MainViewModel : ViewModel() {
         viewModelScope.launch {
             Graph.opEngine.events.collect { event ->
                 panes.forEach { it.refreshDirty(event.dirtyDirIds) }
-                snackbar.tryEmit(event.message)
+                val undo = event.undo
+                if (undo == null) {
+                    snackbar.tryEmit(event.message)
+                } else {
+                    snackbarActions.tryEmit(
+                        SnackbarAction(event.message, text(R.string.undo)) { Graph.opEngine.submit(undo) },
+                    )
+                }
             }
         }
         // Apps installed, updated or uninstalled, by this app's request or not.
@@ -223,6 +293,18 @@ class MainViewModel : ViewModel() {
                 .debounce(VOLUME_CHANGE_DEBOUNCE_MS)
                 .collect { panes.forEach { it.reloadRoots() } }
         }
+    }
+
+    private var rootsLocaleTags: String? = null
+
+    /**
+     * Root labels and the storage badge are formatted when roots load. A language change recreates
+     * the activity but not this view model, so reload the roots to show them in the new language.
+     */
+    fun onLocalesChanged(languageTags: String) {
+        val previous = rootsLocaleTags
+        rootsLocaleTags = languageTags
+        if (previous != null && previous != languageTags) panes.forEach { it.reloadRoots() }
     }
 
     /**
@@ -410,6 +492,8 @@ class MainViewModel : ViewModel() {
     }
 
     fun setActivePane(index: Int) {
+        // The pane under a tool is out of reach.
+        if (PaneTools.side.value == index) return
         activePane.value = index
     }
 
@@ -490,10 +574,6 @@ class MainViewModel : ViewModel() {
             pane.toggleExpand(entry)
             return
         }
-        if (entry.scheme == XId.SCHEME_SAF) {
-            openWith(entry)
-            return
-        }
         if (entry.kind == EntryKind.APP_COMPONENT) {
             // A component leaf isn't a byte stream: its menu carries Launch / shortcut / copy.
             dialog.value = DialogRequest.EntryMenu(entry)
@@ -526,12 +606,14 @@ class MainViewModel : ViewModel() {
                 showViewer(ViewerRequest.Hex(entry))
             }
             FileCategory.APK, FileCategory.ARCHIVE ->
-                dialog.value = DialogRequest.EntryMenu(entry)
+                // SAF archives are not expandable yet; the chooser is the working path.
+                if (entry.scheme == XId.SCHEME_SAF) openWith(entry)
+                else dialog.value = DialogRequest.EntryMenu(entry)
             FileCategory.PDF -> openAfterRecover(listOf(entry), entry.name) {
                 showViewer(ViewerRequest.Pdf(entry))
             }
             FileCategory.GENERIC -> openAfterRecover(listOf(entry), entry.name) {
-                if (!IntentUtils.openWith(Graph.appContext, entry)) {
+                if (!IntentUtils.openWith(Graph.appContext, entry, safContentUri(entry))) {
                     showViewer(ViewerRequest.Hex(entry))
                 }
             }
@@ -943,8 +1025,30 @@ class MainViewModel : ViewModel() {
                 snackbar.tryEmit(e.message ?: text(R.string.cannot_read_folder))
                 return@launch
             }
+            // A bin whose folder is not there yet is made only after the person has read
+            // where and said yes. Asked once per place; the answer is kept.
+            if (plan.trashableIds.isNotEmpty()) {
+                val fresh = try {
+                    withContext(Dispatchers.IO) {
+                        val chosen = entries.filter { it.id in plan.trashableIds }
+                        Graph.trash.newBins(chosen)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (e: Exception) {
+                    snackbar.tryEmit(e.message ?: text(R.string.cannot_read_folder))
+                    return@launch
+                }
+                fresh.firstOrNull()?.let { bin ->
+                    dialog.value = DialogRequest.NewBin(entries, bin)
+                    return@launch
+                }
+            }
+            // Everything goes to a bin, where Undo and Restore bring it back: no need to ask,
+            // unless Settings says to. A delete that cannot be undone, in whole or in part,
+            // is always confirmed first.
             if (!deleteAsksFirst(plan.mode, Graph.settings.confirmRecycleBin.first())) {
-                // Everything goes to the bin, and the op refuses to unlink if it cannot.
+                // The op refuses to unlink what it was told goes to a bin.
                 performDelete(entries, plan.mode, plan.trashableIds)
                 return@launch
             }
@@ -954,6 +1058,16 @@ class MainViewModel : ViewModel() {
                 trashableIds = plan.trashableIds,
             )
         }
+    }
+
+    /**
+     * Use Recycle Bin: the person said yes to the new bin, so the delete is planned again
+     * and its folder is made (asking about the next new bin, if there is one).
+     */
+    fun useNewBin(request: DialogRequest.NewBin) {
+        dialog.value = null
+        Graph.trash.agree(request.bin.binId)
+        requestDelete(request.entries)
     }
 
     /** [permanent] is the user choosing to skip the Recycle Bin for things that could go there. */
@@ -1055,7 +1169,8 @@ class MainViewModel : ViewModel() {
                     val volumeRoot = Graph.freshMountedVolumePaths()
                         .any { TrashPaths.samePath(it, parentPath) }
                     val listed = fs.list(destDir).map { it.name }
-                    val caseInsensitive = destDir.scheme == XId.SCHEME_FILE
+                    // Shared storage and document providers treat `Photos` and `photos` as one name.
+                    val caseInsensitive = destDir.scheme == XId.SCHEME_FILE || destDir.scheme == XId.SCHEME_SAF
                     val name = uniqueExtractFolderName(
                         extractName,
                         listed,
@@ -1125,9 +1240,9 @@ class MainViewModel : ViewModel() {
                 onSuccess = { entry ->
                     activeCtrl.expand(parent)
                     panes.forEach { it.refresh(parent.id) }
-                    if (canEditCreatedTextFile(entry)) {
-                        showViewer(ViewerRequest.Text(entry, startEditing = true))
-                    }
+                    showViewer(
+                        ViewerRequest.Text(entry, startEditing = canEditCreatedTextFile(entry)),
+                    )
                 },
                 onFailure = { error ->
                     val alreadyExists = generateSequence(error) { it.cause }

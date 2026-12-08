@@ -37,7 +37,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -54,17 +53,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -77,8 +79,10 @@ import kotlinx.coroutines.withContext
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.fs.XId
 import app.local1st.files.core.fs.priv.PrivilegedAccess
+import app.local1st.files.di.Graph
 import app.local1st.files.core.util.FileCategory
 import app.local1st.files.core.util.FileTypes
+import app.local1st.files.ui.components.FloatingTopAppBar
 import app.local1st.files.ui.components.TooltipIconButton
 import java.io.File
 import java.util.Locale
@@ -87,7 +91,11 @@ import kotlinx.coroutines.isActive
 
 /**
  * media3 playback: PlayerView for video, an Expressive card UI for audio.
- * Local files use Media3's normal file source; root:// files use a binder-opened seekable fd.
+ *
+ * - Local `file://` / `content://` → Media3 default sources
+ * - `root://` → [PrivilegedDataSource] (seekable fd)
+ * - Documents in picked folders, files inside archives → [EntryStreamDataSource]
+ *   via [Graph.fsRegistry] `openIn`
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -99,19 +107,12 @@ fun MediaViewer(
     onOpenWith: (XEntry) -> Unit,
 ) {
     val privilegedFdAvailable = PrivilegedAccess.canOpenFd()
-    var prepared by remember(entry.id, playlist) { mutableStateOf<List<Pair<XEntry, Uri>>?>(null) }
+    var prepared by remember(entry.id, playlist) { mutableStateOf<List<Pair<XEntry, MediaItem>>?>(null) }
     LaunchedEffect(entry.id, playlist, privilegedFdAvailable) {
         val rows = playlist.ifEmpty { listOf(entry) }
+        // Grant lookups can block, so the queue is built off the main thread.
         prepared = withContext(Dispatchers.IO) {
-            rows.mapNotNull { item ->
-                val uri = mediaUri(item)
-                    ?: if (item.scheme == XId.SCHEME_ROOT && privilegedFdAvailable) {
-                        Uri.Builder().scheme(XId.SCHEME_ROOT).path(item.path).build()
-                    } else {
-                        null
-                    }
-                uri?.let { item to it }
-            }
+            rows.filter { isPlayableMedia(it, privilegedFdAvailable) }.map { it to mediaItemFor(it) }
         }
     }
     val playable = prepared
@@ -124,11 +125,15 @@ fun MediaViewer(
     val startIndex = mediaStartIndex(entry.id, playable.map { it.first.id })
     if (playable.isEmpty() || startIndex == null) {
         Column(
-            Modifier.fillMaxSize().padding(24.dp),
+            Modifier.fillMaxSize().padding(24.dp).testTag("xfiles_media_viewer"),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text(stringResource(R.string.cannot_play, entry.name), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.cannot_play, entry.name),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.testTag("xfiles_media_error"),
+            )
             Text(
                 stringResource(R.string.only_local_files_playable),
                 style = MaterialTheme.typography.bodyMedium,
@@ -146,7 +151,7 @@ fun MediaViewer(
     // Recreate when the queue changes. Shizuku/root arriving later adds rows the
     // first player never received, and next/previous would disagree with the UI.
     val player = remember(playable) {
-        val dataSourceFactory = DefaultDataSource.Factory(context, PrivilegedDataSource.Factory())
+        val dataSourceFactory = DefaultDataSource.Factory(context, SchemeRoutingDataSourceFactory())
         ExoPlayer.Builder(context)
             .setMediaSourceFactory(
                 DefaultMediaSourceFactory(context).setDataSourceFactory(dataSourceFactory),
@@ -157,7 +162,7 @@ fun MediaViewer(
             .build()
             .apply {
                 setMediaItems(
-                    playable.map { (_, uri) -> MediaItem.fromUri(uri) },
+                    playable.map { (_, item) -> item },
                     startIndex,
                     C.TIME_UNSET,
                 )
@@ -171,6 +176,7 @@ fun MediaViewer(
     var metadata by remember { mutableStateOf(MediaMetadata.EMPTY) }
     var hasPrevious by remember { mutableStateOf(false) }
     var hasNext by remember { mutableStateOf(false) }
+    var playError by remember { mutableStateOf<String?>(null) }
     var speed by remember { mutableFloatStateOf(1f) }
 
     DisposableEffect(player) {
@@ -184,6 +190,10 @@ fun MediaViewer(
                 hasPrevious = p.hasPreviousMediaItem()
                 hasNext = p.hasNextMediaItem()
                 speed = p.playbackParameters.speed
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                playError = error.errorCodeName
             }
         }
         player.addListener(listener)
@@ -209,6 +219,7 @@ fun MediaViewer(
             playing = playing,
             hasPrevious = hasPrevious,
             hasNext = hasNext,
+            playError = playError,
             speed = speed,
             onClose = onClose,
             onOpenWith = openWith,
@@ -223,6 +234,7 @@ fun MediaViewer(
             trackCount = playable.size,
             hasPrevious = hasPrevious,
             hasNext = hasNext,
+            playError = playError,
             speed = speed,
             onClose = onClose,
             onOpenWith = openWith,
@@ -230,7 +242,7 @@ fun MediaViewer(
     }
 }
 
-private fun mediaUri(entry: XEntry) = when {
+private fun mediaUri(entry: XEntry): Uri? = when {
     entry.localPath != null -> File(entry.localPath).toUri()
     entry.scheme == "content" -> entry.id.toUri()
     entry.scheme == XId.SCHEME_FILE -> grantMediaUri(entry)
@@ -252,6 +264,36 @@ internal fun mediaStartIndex(tappedId: String, playableIds: List<String>): Int? 
     return if (index < 0) null else index
 }
 
+/** Local URI, privileged root fd, or a stream through the entry's filesystem (picked folders, archives). */
+private fun isPlayableMedia(entry: XEntry, privilegedFdAvailable: Boolean): Boolean {
+    if (entry.isDir) return false
+    val category = FileTypes.categoryOf(entry.name, entry.mime)
+    if (category != FileCategory.VIDEO && category != FileCategory.AUDIO) return false
+    if (mediaUri(entry) != null) return true
+    if (entry.scheme == XId.SCHEME_ROOT) return privilegedFdAvailable
+    // A file:// row plays only through its path or a grant (see [grantMediaUri]).
+    if (entry.scheme == XId.SCHEME_FILE) return false
+    // apps:// has no media payload; everything else registered in FsRegistry can openIn.
+    if (entry.scheme == XId.SCHEME_APPS) return false
+    return entry.scheme.isNotBlank() && "://" in entry.id
+}
+
+private fun mediaItemFor(entry: XEntry): MediaItem {
+    val uri = mediaUri(entry)
+        ?: if (entry.scheme == XId.SCHEME_ROOT) Uri.Builder().scheme(XId.SCHEME_ROOT).path(entry.path).build()
+        else entry.id.toUri()
+    return MediaItem.Builder()
+        .setUri(uri)
+        .setMediaId(entry.id)
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setTitle(entry.name.substringBeforeLast('.').ifBlank { entry.name })
+                .setDisplayTitle(entry.name)
+                .build(),
+        )
+        .build()
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AudioPlayerScreen(
@@ -263,6 +305,7 @@ private fun AudioPlayerScreen(
     trackCount: Int,
     hasPrevious: Boolean,
     hasNext: Boolean,
+    playError: String?,
     speed: Float,
     onClose: () -> Unit,
     onOpenWith: () -> Unit,
@@ -287,9 +330,11 @@ private fun AudioPlayerScreen(
 
     // Nothing scrolls here, so the bar stays put; only the background reaches into the system bars.
     ViewerChrome(
+        modifier = Modifier.testTag("xfiles_media_viewer"),
         collapsible = false,
-        topBar = {
-            TopAppBar(
+        topBar = { scrollBehavior ->
+            FloatingTopAppBar(
+                scrollBehavior = scrollBehavior,
                 title = { Text(stringResource(R.string.music)) },
                 navigationIcon = {
                     TooltipIconButton(stringResource(R.string.close), Icons.Outlined.Close, onClick = onClose)
@@ -323,7 +368,7 @@ private fun AudioPlayerScreen(
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 16.dp),
+                        modifier = Modifier.padding(top = 16.dp).testTag("xfiles_media_title"),
                     )
                     Text(
                         metadata.artist?.toString()?.takeIf { it.isNotBlank() } ?: stringResource(R.string.unknown_artist),
@@ -358,6 +403,15 @@ private fun AudioPlayerScreen(
                         Text(formatPlayTime(shownMs), style = MaterialTheme.typography.labelMedium)
                         Text(formatPlayTime(durationMs), style = MaterialTheme.typography.labelMedium)
                     }
+                    if (!playError.isNullOrBlank()) {
+                        Text(
+                            playError,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                    MediaSmokeProbe(playing, positionMs, durationMs, playError)
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -381,7 +435,7 @@ private fun AudioPlayerScreen(
                         ) {
                             FilledIconButton(
                                 onClick = { togglePlayback(player, playing) },
-                                modifier = Modifier.size(56.dp),
+                                modifier = Modifier.size(56.dp).testTag("xfiles_media_play_pause"),
                             ) {
                                 Icon(
                                     if (playing) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
@@ -410,6 +464,34 @@ private fun AudioPlayerScreen(
             }
         }
     }
+}
+
+/** Always-on probe for UIAutomator (video chrome auto-hides; keep state in the dump). */
+@Composable
+internal fun MediaSmokeProbe(
+    playing: Boolean,
+    positionMs: Long,
+    durationMs: Long,
+    error: String? = null,
+) {
+    val state = when {
+        !error.isNullOrBlank() -> "error"
+        playing -> "playing"
+        durationMs > 0L && positionMs >= durationMs -> "ended"
+        else -> "paused"
+    }
+    Column(Modifier.testTag("xfiles_media_probe")) {
+        ProbeText(state, "xfiles_media_state")
+        ProbeText(formatPlayTime(positionMs), "xfiles_media_position")
+        ProbeText(formatPlayTime(durationMs), "xfiles_media_duration")
+        if (!error.isNullOrBlank()) ProbeText(error, "xfiles_media_error")
+    }
+}
+
+/** One probe value. The 1 sp line height keeps the probe from pushing the controls apart. */
+@Composable
+private fun ProbeText(text: String, tag: String) {
+    Text(text, color = Color.Transparent, fontSize = 1.sp, lineHeight = 1.sp, modifier = Modifier.testTag(tag))
 }
 
 /**

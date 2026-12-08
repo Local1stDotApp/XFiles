@@ -165,7 +165,7 @@ XFiles 注册进系统的**压缩包**、**图片**、**视频**、**PDF** 和**
 `MaterialExpressiveTheme` + expressive 动效、动态取色（Android 12+）、
 浅色/深色/跟随系统、悬浮底栏、`LoadingIndicator` / `LinearWavyProgressIndicator`，
 以及 Activity 级预测性返回动画（`Navigation 3`）。真正的边到边：没有顶部 app bar ——
-内容从状态栏底下滚过去，上面盖一层渐变蒙版，只留悬浮的面包屑胶囊。设置页还提供显示隐藏文件、
+内容从状态栏底下滚过去，上面盖一层渐进式模糊（Android 13 以前是渐变蒙版），只留悬浮的面包屑胶囊。设置页还提供显示隐藏文件、
 文件夹优先、排序字段和升降序等偏好项。
 
 ### 18 种语言

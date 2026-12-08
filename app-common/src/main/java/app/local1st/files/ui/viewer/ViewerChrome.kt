@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
@@ -22,12 +21,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,19 +38,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.local1st.files.ui.components.FloatingTopAppBar
+import app.local1st.files.ui.components.LocalBackdrop
+import app.local1st.files.ui.components.backdropSource
+import app.local1st.files.ui.components.rememberBackdrop
+import app.local1st.files.ui.components.rememberFloatingTopBarBehavior
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -69,45 +71,43 @@ private val SCROLLBAR_MIN_THUMB = 40.dp
  * scrollable must apply so that nothing comes to *rest* under the chrome while everything is still
  * free to scroll through it.
  *
- * [topBar] keeps its own status-bar inset and its full height — it is deliberately not given a
- * Material scroll behaviour, which would collapse its height and squeeze the title. Instead the
- * whole bar, inset included, slides off the top edge as the content scrolls and slides back the
- * moment the content scrolls the other way. A gradient waits underneath to keep the status-bar icons
- * legible over the content that passes there once the bar is gone.
+ * [topBar] is the viewer's [FloatingTopAppBar], handed the scroll behaviour it must take
+ * ([rememberFloatingTopBarBehavior], Material's own enterAlways): the bar and the content move as
+ * one sheet, the bar never faster than the content, and the top padding handed to [content] shrinks
+ * as the bar collapses so the content follows it, up under the status bar once the bar is gone.
  *
  * Pass `collapsible = false` for a viewer with nothing to scroll, or one whose bar holds an action
  * the user must be able to reach at all times.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ViewerChrome(
-    topBar: @Composable () -> Unit,
+    topBar: @Composable (TopAppBarScrollBehavior) -> Unit,
     modifier: Modifier = Modifier,
     collapsible: Boolean = true,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    // The bar's own top inset rather than the status bar's: in a freeform window that is the
-    // caption bar, and the status bar is absent.
-    val statusBar = TopAppBarDefaults.windowInsets.asPaddingValues().calculateTopPadding()
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val barHeight = statusBar + TopAppBarDefaults.TopAppBarExpandedHeight
-    val barHeightPx = with(LocalDensity.current) { barHeight.toPx() }
-
-    // Only the nested-scroll half of the behaviour is used: it turns scrolling into an offset and
-    // settles it after a fling. The travel is the bar's full height because the bar leaves the
-    // screen entirely rather than shrinking in place.
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    SideEffect {
-        scrollBehavior.state.heightOffsetLimit = if (collapsible) -barHeightPx else 0f
-        if (!collapsible) scrollBehavior.state.heightOffset = 0f
-    }
-
-    Box(modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
-        content(PaddingValues(top = barHeight, bottom = navigationBar))
-        // Opaque and drawn under the bar, so it only ever shows once the bar has slid past it.
-        StatusBarScrim(statusBar)
-        Box(Modifier.offset { IntOffset(0, scrollBehavior.state.heightOffset.roundToInt()) }) {
-            topBar()
+    val scrollBehavior = rememberFloatingTopBarBehavior(enabled = collapsible)
+    val backdrop = rememberBackdrop()
+    CompositionLocalProvider(LocalBackdrop provides backdrop) {
+        Scaffold(
+            modifier = modifier.fillMaxSize(),
+            topBar = { topBar(scrollBehavior) },
+            containerColor = Color.Transparent,
+            contentColor = LocalContentColor.current,
+            contentWindowInsets = WindowInsets(0),
+        ) { inner ->
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .backdropSource(backdrop)
+                    // Inside what the bar blurs, so the blur is of the page as it shows.
+                    .background(MaterialTheme.colorScheme.surface)
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                propagateMinConstraints = true,
+            ) {
+                content(PaddingValues(top = inner.calculateTopPadding(), bottom = navigationBar))
+            }
         }
     }
 }
@@ -265,26 +265,4 @@ fun ViewerScrollbar(state: LazyListState, modifier: Modifier = Modifier) {
 @Composable
 fun ViewerNotice(padding: PaddingValues, content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { content() }
-}
-
-/**
- * Stands in for the app bar's status-bar backdrop once the bar has slid away: the surface colour
- * fading out across the inset.
- */
-@Composable
-private fun StatusBarScrim(height: Dp) {
-    if (height <= 0.dp) return
-    val surface = MaterialTheme.colorScheme.surface
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(height)
-            .background(
-                Brush.verticalGradient(
-                    0f to surface,
-                    0.7f to surface.copy(alpha = 0.6f),
-                    1f to Color.Transparent,
-                ),
-            ),
-    )
 }

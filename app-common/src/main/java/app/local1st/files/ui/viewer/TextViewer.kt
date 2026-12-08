@@ -67,7 +67,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -116,6 +115,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.ui.platform.TextToolbar
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.PlatformTextInputInterceptor
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.res.stringResource
@@ -163,6 +163,7 @@ import app.local1st.files.core.text.selectableEncodings
 import app.local1st.files.core.util.AxmlDecoder
 import app.local1st.files.core.util.Format
 import app.local1st.files.di.Graph
+import app.local1st.files.ui.components.FloatingTopAppBar
 import app.local1st.files.ui.components.TooltipIconButton
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -439,15 +440,21 @@ fun TextViewer(
     // leaves predictive back to the screen host.
     BackHandler(enabled = saving || (editing && editDirty)) { requestClose() }
     ViewerChrome(
-        modifier = Modifier.imePadding(),
+        modifier = Modifier.imePadding().testTag("xfiles_viewer"),
         // Pinned while editing: the editor scrolls itself to follow the cursor, and Save must not
         // ride away with the bar.
         collapsible = !editing,
-        topBar = {
-            TopAppBar(
+        topBar = { scrollBehavior ->
+            FloatingTopAppBar(
+                scrollBehavior = scrollBehavior,
                 title = {
                     Column {
-                        Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            entry.name,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("xfiles_viewer_title"),
+                        )
                         Text(
                             if (editing) {
                                 editorSubtitle(document, editGen.let { editDocument?.lineCount() ?: 0 })
@@ -568,7 +575,7 @@ fun TextViewer(
                     Text(
                         loadError.orEmpty(),
                         color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(24.dp),
+                        modifier = Modifier.padding(24.dp).testTag("xfiles_viewer_error"),
                     )
                 }
                 !opened || !textRowsRestoreReady(rowCount, firstVisibleRow, complete) ->
@@ -1830,8 +1837,9 @@ private fun TextRows(
         }
         SelectionContainer {
             Box(
-                if (wrap) Modifier.fillMaxSize()
-                else Modifier.fillMaxSize().horizontalScroll(horizontal),
+                (if (wrap) Modifier.fillMaxSize()
+                else Modifier.fillMaxSize().horizontalScroll(horizontal))
+                    .testTag("xfiles_viewer_body"),
             ) {
                 LazyColumn(
                     if (wrap) {

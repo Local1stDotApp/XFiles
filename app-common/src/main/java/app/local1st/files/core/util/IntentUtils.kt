@@ -37,6 +37,8 @@ object IntentUtils {
         val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, mime)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // Chooser drops URI grants unless they are also on clipData.
+        intent.clipData = android.content.ClipData.newUri(context.contentResolver, entry.name, uri)
         context.launch(Intent.createChooser(intent, entry.name))
     } catch (_: Throwable) {
         false
@@ -86,6 +88,12 @@ object IntentUtils {
     } catch (_: Throwable) {
         false
     }
+
+    /** Writes to [address] in the user's email app. False when there is none. */
+    fun email(context: Context, address: String, subject: String): Boolean = context.launch(
+        Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$address?subject=${Uri.encode(subject)}"))
+            .putExtra(Intent.EXTRA_SUBJECT, subject),
+    )
 
     fun uninstall(context: Context, packageName: String) {
         context.launch(Intent(Intent.ACTION_DELETE, Uri.parse("package:$packageName")))

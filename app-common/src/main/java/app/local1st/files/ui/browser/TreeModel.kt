@@ -2,6 +2,7 @@ package app.local1st.files.ui.browser
 
 import androidx.compose.runtime.Immutable
 import app.local1st.files.core.fs.XEntry
+import app.local1st.files.core.fs.XId
 
 /**
  * Size and modification time of [id], or this list when [id] is absent or already current.
@@ -72,6 +73,15 @@ internal fun XEntry.withListedChildCount(listed: List<XEntry>?, showHidden: Bool
         (childCountHint - hiddenChildCountHint).coerceAtLeast(0)
     }
     return if (childCountHint == n) this else copy(childCountHint = n)
+}
+
+/**
+ * Names of the folders on [focusedDirId]'s path that have rows in the tree, by id. An id can
+ * be opaque (a document id in a picked folder), so its name only comes from the listing.
+ */
+fun focusedPathNames(focusedDirId: String?, nodes: List<TreeNode>): Map<String, String> {
+    val path = generateSequence(focusedDirId) { XId.parent(it) }.toHashSet()
+    return nodes.filter { it.entry.id in path }.associate { it.entry.id to it.entry.name }
 }
 
 /** One visible row of a pane's flattened tree. */

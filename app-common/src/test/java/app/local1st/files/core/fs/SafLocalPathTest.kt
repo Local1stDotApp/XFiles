@@ -1,7 +1,9 @@
 package app.local1st.files.core.fs
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SafLocalPathTest {
@@ -53,6 +55,19 @@ class SafLocalPathTest {
     fun remoteAuthoritiesStayOnSaf() {
         assertNull(
             localPathForExternalStorageTree("io.github.x0b.rcx.documents", "sftp/home", volumes),
+        )
+    }
+
+    @Test
+    fun preRSecondaryVolumeKeepsSafGrant() {
+        assertFalse(
+            shouldPinExternalStorageTreeAsLocal(29, "/storage/ABCD-1234/DCIM", volumes),
+        )
+        assertTrue(
+            shouldPinExternalStorageTreeAsLocal(29, "/storage/emulated/0/Download", volumes),
+        )
+        assertTrue(
+            shouldPinExternalStorageTreeAsLocal(30, "/storage/ABCD-1234/DCIM", volumes),
         )
     }
 }

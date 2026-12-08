@@ -3,7 +3,7 @@ package app.local1st.files.core.util
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
-import app.local1st.files.MainActivity
+import app.local1st.files.BuildConfig
 
 enum class ExternalOpenKind(val aliasName: String) {
     ARCHIVE("OpenArchiveActivity"),
@@ -44,10 +44,15 @@ object ExternalOpenRegistry {
         return ExternalOpenKind.entries.firstOrNull { className.endsWith(".${it.aliasName}") }
     }
 
-    // The manifest names each alias relative to the namespace. An applicationIdSuffix changes
-    // packageName but not the namespace, so the class name comes from MainActivity's package.
-    private val aliasPackage = MainActivity::class.java.name.substringBeforeLast('.')
-
     private fun component(context: Context, kind: ExternalOpenKind): ComponentName =
-        ComponentName(context.packageName, "$aliasPackage.${kind.aliasName}")
+        ComponentName(context.packageName, aliasClassName(kind))
+
+    /**
+     * The aliases are declared in app-common's manifest as `.OpenArchiveActivity` and so on, which
+     * resolve against this library's namespace, not the shell's applicationId. In a shell whose
+     * applicationId differs from that namespace, a class name built from `context.packageName`
+     * names a component that does not exist and crashes the switch.
+     */
+    internal fun aliasClassName(kind: ExternalOpenKind): String =
+        "${BuildConfig.LIBRARY_PACKAGE_NAME}.${kind.aliasName}"
 }

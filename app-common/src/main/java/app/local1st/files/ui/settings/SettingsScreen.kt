@@ -1,11 +1,20 @@
 package app.local1st.files.ui.settings
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
+import androidx.compose.runtime.CompositionLocalProvider
+import app.local1st.files.ui.components.rememberBackdrop
+import app.local1st.files.ui.components.backdropSource
+import app.local1st.files.ui.components.LocalBackdrop
+import app.local1st.files.ui.components.BlurredTopBar
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -50,11 +59,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import app.local1st.files.R
+import app.local1st.files.core.feedback.FeedbackLink
 import app.local1st.files.core.fs.priv.PrivilegedAccess
 import app.local1st.files.core.fs.priv.ShizukuGate
 import app.local1st.files.core.fs.priv.ShizukuState
@@ -138,25 +151,36 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    // The bar has no block of colour: the page passes under it, blurred (see BlurredTopBar).
+    val backdrop = rememberBackdrop()
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+      CompositionLocalProvider(LocalBackdrop provides backdrop) {
         Scaffold(
             modifier = Modifier
                 .fillMaxSize()
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             topBar = {
-                LargeFlexibleTopAppBar(
-                    title = { Text(stringResource(R.string.settings)) },
-                    navigationIcon = {
-                        TooltipIconButton(stringResource(R.string.back), Icons.AutoMirrored.Outlined.ArrowBack, onClick = close)
-                    },
-                    scrollBehavior = scrollBehavior,
-                )
+                BlurredTopBar {
+                    LargeFlexibleTopAppBar(
+                        title = { Text(stringResource(R.string.settings)) },
+                        navigationIcon = {
+                            TooltipIconButton(stringResource(R.string.back), Icons.AutoMirrored.Outlined.ArrowBack, onClick = close)
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent,
+                            scrolledContainerColor = Color.Transparent,
+                        ),
+                        scrollBehavior = scrollBehavior,
+                    )
+                }
             },
         ) { padding ->
             Column(
                 Modifier
                     .fillMaxSize()
+                    .backdropSource(backdrop)
+                    .background(MaterialTheme.colorScheme.surface)
                     .verticalScroll(rememberScrollState())
                     .padding(padding)
                     .padding(horizontal = 16.dp),
@@ -200,6 +224,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                         scope.launch { settings.setCollapseSiblingFolders(it) }
                     },
                 )
+                SwitchRow(
+                    title = stringResource(R.string.confirm_recycle_bin),
+                    subtitle = stringResource(R.string.confirm_recycle_bin_summary),
+                    checked = confirmRecycleBin,
+                    onCheckedChange = { scope.launch { settings.setConfirmRecycleBin(it) } },
+                )
                 RadioOptionsRow(
                     title = stringResource(R.string.sort_by),
                     options = listOf(
@@ -216,12 +246,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                     subtitle = stringResource(R.string.descending_summary),
                     checked = sortDescending,
                     onCheckedChange = { scope.launch { settings.setSortDescending(it) } },
-                )
-                SwitchRow(
-                    title = stringResource(R.string.confirm_recycle_bin),
-                    subtitle = stringResource(R.string.confirm_recycle_bin_summary),
-                    checked = confirmRecycleBin,
-                    onCheckedChange = { scope.launch { settings.setConfirmRecycleBin(it) } },
                 )
 
                 SectionHeader(stringResource(R.string.locations))
@@ -264,7 +288,9 @@ fun SettingsScreen(onBack: () -> Unit) {
                         if (locationGuideSeen) Graph.locationActions.requestPicker()
                         else showLocationGuide = true
                     },
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
+                        .testTag("xfiles_add_location"),
                 ) {
                     Text(stringResource(R.string.add_location))
                 }
@@ -413,7 +439,16 @@ fun SettingsScreen(onBack: () -> Unit) {
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(8.dp))
+                        SendFeedbackRow()
+                        SupportEmailRow(versionLabel)
+                        Text(
+                            stringResource(R.string.feedback_footer),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                        Spacer(Modifier.height(8.dp))
                         OutlinedButton(
                             onClick = {
                                 runCatching {
@@ -439,6 +474,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 Spacer(Modifier.height(24.dp))
             }
         }
+      }
     }
     if (showLocationGuide) {
         LocationGuideDialog(
@@ -532,6 +568,73 @@ private fun <T> Flow<T>.collectSetting(initial: T): T {
     val current by collectAsState(initial = saved)
     SideEffect { saved = current }
     return current
+}
+
+/**
+ * Opens the feedback form on the website in the browser. The app itself sends nothing and keeps
+ * no INTERNET permission. Sits above the email row, which stays.
+ */
+@Composable
+private fun SendFeedbackRow() {
+    val context = LocalContext.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .clickable(role = Role.Button) { FeedbackLink.open(context) }
+            .padding(vertical = 8.dp)
+            .testTag("xfiles_send_feedback"),
+    ) {
+        Text(stringResource(R.string.send_feedback), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            FeedbackLink.DISPLAY,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** The support address. */
+private const val SUPPORT_EMAIL = "nearby@local1st.app"
+
+/**
+ * Tap writes to [SUPPORT_EMAIL] with the app and Android versions in the subject; long press
+ * copies the address, and so does a tap when there is no email app.
+ */
+@Composable
+private fun SupportEmailRow(versionLabel: String) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val copied = stringResource(R.string.copied)
+    val copy = {
+        clipboard.setText(AnnotatedString(SUPPORT_EMAIL))
+        // Android 13+ shows its own clipboard preview; a toast would sit on top of it.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+        }
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .combinedClickable(
+                role = Role.Button,
+                onLongClick = copy,
+                onClick = {
+                    val subject = "XFiles $versionLabel · Android ${Build.VERSION.RELEASE}"
+                    if (!IntentUtils.email(context, SUPPORT_EMAIL, subject)) copy()
+                },
+            )
+            .padding(vertical = 8.dp)
+            .testTag("xfiles_contact_support"),
+    ) {
+        Text(stringResource(R.string.contact_support), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            SUPPORT_EMAIL,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable

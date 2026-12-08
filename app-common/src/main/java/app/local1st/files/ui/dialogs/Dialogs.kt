@@ -65,8 +65,8 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
@@ -98,9 +98,11 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
@@ -189,15 +191,50 @@ fun MainDialogs(vm: MainViewModel) {
                                 colors = ButtonDefaults.textButtonColors(
                                     contentColor = MaterialTheme.colorScheme.error,
                                 ),
+                                modifier = Modifier.testTag("xfiles_delete_permanently"),
                             ) { Text(stringResource(R.string.delete_permanently)) }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) }
-                            Button(onClick = {
-                                vm.performDelete(req.entries, req.mode, req.trashableIds)
-                            }) {
+                            Button(
+                                onClick = { vm.performDelete(req.entries, req.mode, req.trashableIds) },
+                                modifier = Modifier.testTag("xfiles_delete_confirm"),
+                            ) {
                                 Text(stringResource(confirm))
                             }
+                        }
+                    }
+                },
+            )
+        }
+
+        is DialogRequest.NewBin -> {
+            val bin = req.bin
+            AlertDialog(
+                onDismissRequest = dismiss,
+                title = { Text(stringResource(R.string.new_bin_title)) },
+                text = {
+                    Text(
+                        stringResource(R.string.new_bin_message_local, bin.folder),
+                        Modifier.verticalScroll(rememberScrollState()).testTag("xfiles_new_bin_message"),
+                    )
+                },
+                confirmButton = {
+                    Button(onClick = { vm.useNewBin(req) }, modifier = Modifier.testTag("xfiles_new_bin_use")) {
+                        Text(stringResource(R.string.use_recycle_bin))
+                    }
+                },
+                dismissButton = {
+                    Row {
+                        TextButton(onClick = dismiss, modifier = Modifier.testTag("xfiles_new_bin_cancel")) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                        // Keep nothing: the whole delete is permanent, and no bin folder is made.
+                        TextButton(
+                            onClick = { vm.performDelete(req.entries, DeleteDisposition.PERMANENT, permanent = true) },
+                            modifier = Modifier.testTag("xfiles_new_bin_delete_permanently"),
+                        ) {
+                            Text(stringResource(R.string.delete_permanently), color = MaterialTheme.colorScheme.error)
                         }
                     }
                 },
@@ -561,6 +598,7 @@ private class MenuAction(
     val disabledReason: String? = null,
     /** Shown under the action while it can be used, where [disabledReason] goes when it cannot. */
     val note: MenuNote? = null,
+    val testTag: String? = null,
     val onClick: () -> Unit,
 )
 
@@ -806,7 +844,7 @@ private fun EntryMenuContent(
                         disabledReason = requiresLocalFile,
                     ) { vm.openWith(entry); dismiss() },
                 )
-                if (hasLocalFile && !binSymlink) {
+                if (canHandoff) {
                     add(MenuAction(stringResource(R.string.open_as_text), Icons.AutoMirrored.Outlined.Article) {
                         vm.openAsText(entry); dismiss()
                     })
@@ -820,13 +858,17 @@ private fun EntryMenuContent(
         // Pin files/folders/archives as top-level shortcuts. Anything already at the top level
         // (volumes, App manager, Root) is excluded: pinning it again would be a silent no-op.
         // Pinned rows themselves stay, for "Remove from favorites".
+        // The Graph cache is warm from startup, so the row renders with the right label on the
+        // first frame (null only before the very first DataStore read).
+        val allFavorites = Graph.favorites.collectAsState().value
+        // A favorite is a top-level root with the same id, so the folder it stands for still
+        // offers Remove, not only the pinned row.
+        val isFavorite = allFavorites?.any { it.id == entry.id } == true
         val canFavorite = (entry.kind == EntryKind.DIR || entry.kind == EntryKind.FILE ||
             entry.kind == EntryKind.ARCHIVE) &&
             !underTrash &&
-            (entry.pinned || !vm.activeCtrl.isTopLevelRoot(entry.id))
-        // The Graph cache is warm from startup, so the row renders with the right label on the
-        // first frame (null only before the very first DataStore read).
-        val favorites = if (canFavorite) Graph.favorites.collectAsState().value else null
+            (entry.pinned || isFavorite || !vm.activeCtrl.isTopLevelRoot(entry.id))
+        val favorites = allFavorites?.takeIf { canFavorite }
         groups.add(buildList {
             if (entry.kind == EntryKind.ARCHIVE) {
                 add(
@@ -897,7 +939,7 @@ private fun EntryMenuContent(
 
     if (req.showSettings) {
         groups.add(listOf(
-            MenuAction(stringResource(R.string.settings), Icons.Outlined.Settings) {
+            MenuAction(stringResource(R.string.settings), Icons.Outlined.Settings, testTag = "xfiles_settings") {
                 vm.openSettings()
                 dismiss()
             },
@@ -915,7 +957,9 @@ private fun EntryMenuContent(
         Modifier
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
-            .padding(bottom = 24.dp),
+            .padding(bottom = 24.dp)
+            // The sheet is a window of its own: the activity's setting does not reach it.
+            .semantics { testTagsAsResourceId = true },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (entry != null) {
@@ -976,7 +1020,9 @@ private fun MenuTile(action: MenuAction, modifier: Modifier = Modifier) {
         shapes = ButtonShapes(shape = RoundedCornerShape(20.dp), pressedShape = RoundedCornerShape(10.dp)),
         enabled = action.enabled,
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 12.dp),
-        modifier = modifier.heightIn(min = 72.dp),
+        modifier = modifier
+            .heightIn(min = 72.dp)
+            .then(action.testTag?.let { Modifier.testTag(it) } ?: Modifier),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(action.icon, contentDescription = null)
@@ -1012,6 +1058,7 @@ private fun MenuGroup(actions: List<MenuAction>) {
                 // The default container is darker than the sheet in the dark theme, so the rows
                 // looked sunk into it. surfaceBright sits above the sheet in both themes.
                 colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
+                modifier = action.testTag?.let { Modifier.testTag(it) } ?: Modifier,
                 leadingContent = { Icon(action.icon, contentDescription = null) },
                 // A lone Copy tile becomes a row and keeps its note here.
                 supportingContent = (if (action.enabled) action.note else action.disabledReason?.let { MenuNote(it) })

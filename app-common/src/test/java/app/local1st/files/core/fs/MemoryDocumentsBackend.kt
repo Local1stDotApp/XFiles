@@ -10,6 +10,7 @@ import java.io.OutputStream
 class MemoryDocumentsBackend(
     private val autoRename: Boolean = false,
     private val dead: Boolean = false,
+    private val storedName: (String) -> String = { it },
 ) : DocumentsBackend {
 
     private data class Node(
@@ -56,7 +57,7 @@ class MemoryDocumentsBackend(
         name: String,
     ): SafDocumentMeta {
         val parent = find(parentDocumentId ?: root.id) ?: throw IOException("missing parent")
-        val actualName = if (autoRename) "$name (1)" else name
+        val actualName = if (autoRename) "$name (1)" else storedName(name)
         val node = Node(id = "id-${nextId++}", name = actualName, mime = mimeType)
         parent.children += node
         return node.toMeta()

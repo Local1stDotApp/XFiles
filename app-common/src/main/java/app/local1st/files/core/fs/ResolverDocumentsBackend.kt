@@ -49,13 +49,20 @@ class ResolverDocumentsBackend(context: Context) : DocumentsBackend {
         val uri = documentContentUri(treeUri, documentId)
         // "wt" truncates on Android 10+ file URIs. Some document providers (Drive, …) reject
         // it with FileNotFoundException instead of returning null, so the "w" fallback has to
-        // be a catch, not `?:`.
+        // be a catch, not `?:`. "w" itself is provider-defined and may not truncate.
         val descriptor = try {
             resolver.openFileDescriptor(uri, "wt")
         } catch (_: FileNotFoundException) {
             resolver.openFileDescriptor(uri, "w")
         } ?: throw IOException("Provider did not open the file for writing")
-        return ParcelFileDescriptor.AutoCloseOutputStream(descriptor)
+        val stream = ParcelFileDescriptor.AutoCloseOutputStream(descriptor)
+        try {
+            stream.channel.truncate(0)
+        } catch (e: Exception) {
+            runCatching { stream.close() }
+            throw IOException("Provider did not open the file for writing", e)
+        }
+        return stream
     }
 
     override fun createDocument(

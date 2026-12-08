@@ -34,4 +34,6 @@ data class OpEvent(
     val success: Boolean,
     /** Container ids whose contents changed and should be refreshed in the UI. */
     val dirtyDirIds: Set<String> = emptySet(),
+    /** Takes the operation back: after a delete to a Recycle Bin, the restore of what moved. */
+    val undo: FileOp? = null,
 )

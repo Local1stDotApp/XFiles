@@ -122,6 +122,8 @@ class TrashStore(
     },
     /** Told each path a file or folder left or came back to. See [MediaIndexSync]. */
     private val onChanged: (String) -> Unit = {},
+    /** Bins the person said yes to; a missing one is asked about before it is made. */
+    private val answers: BinAnswers = BinAnswers.InMemory(),
 ) {
     /** List, move, and restore share a volume's bin files. */
     private val gate = Any()
@@ -148,6 +150,44 @@ class TrashStore(
 
     fun disposition(entries: List<XEntry>, permanent: Boolean): DeleteDisposition =
         planDelete(entries, permanent).mode
+
+    /**
+     * Volume bins deleting [entries] would create: their folder is not there yet and the
+     * person has not said yes to it. One mount read; a folder already there counts as agreed.
+     */
+    fun newBins(entries: List<XEntry>): List<NewBin> {
+        val mounted = mountedVolumes()
+        val volumes = LinkedHashMap<String, TrashVolume>()
+        val items = HashMap<String, MutableSet<String>>()
+        for (entry in entries) {
+            if (!canTrash(entry, mounted)) continue
+            val volume = volumeContaining(entry.localPath ?: entry.path, mounted) ?: continue
+            val binId = File(volume.rootPath, TrashPaths.DIR_NAME).path
+            volumes.getOrPut(binId) { volume }
+            items.getOrPut(binId) { HashSet() } += entry.id
+        }
+        return volumes.mapNotNull { (binId, volume) ->
+            when {
+                answers.agreed(binId) -> null
+                binFolderExists(volume) -> {
+                    // Already there: nothing new is made, so nothing to ask.
+                    answers.agree(binId)
+                    null
+                }
+                else -> NewBin(binId, volume.label, itemIds = items[binId].orEmpty())
+            }
+        }
+    }
+
+    /** The person said yes to the volume bin at [binId]. */
+    fun agree(binId: String) = answers.agree(binId)
+
+    /** A case variant on the volume root is the live bin too; SAF may be the only view. */
+    private fun binFolderExists(volume: TrashVolume): Boolean {
+        val root = File(volume.rootPath)
+        if (File(root, TrashPaths.DIR_NAME).isDirectory) return true
+        return childNames(root)?.any { it.equals(TrashPaths.DIR_NAME, ignoreCase = true) } == true
+    }
 
     /** One mount read for the dialog and for the ids that must not be unlinked later. */
     fun planDelete(entries: List<XEntry>, permanent: Boolean): DeletePlan {

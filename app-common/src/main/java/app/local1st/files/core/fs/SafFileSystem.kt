@@ -5,6 +5,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.file.FileAlreadyExistsException
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * `saf://` filesystem over a granted document tree. Network I/O, if any, happens in the
@@ -35,6 +36,8 @@ class SafFileSystem(
         val docs = XId.safDocumentIds(id)
         val meta = try {
             backend.query(loc.treeUri, docs.lastOrNull())
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             return null
         } ?: return null
@@ -88,7 +91,7 @@ class SafFileSystem(
         } catch (e: Exception) {
             throw wrap("Cannot create folder $name", e)
         }
-        if (created.name != name) {
+        if (!created.name.equals(name, ignoreCase = true)) {
             runCatching { backend.deleteDocument(loc.treeUri, created.documentId) }
             throw IOException("Provider created ${created.name} instead of $name")
         }
@@ -170,7 +173,7 @@ class SafFileSystem(
         } catch (e: Exception) {
             throw wrap("Cannot list ${loc.displayName}", e)
         }
-        return children.firstOrNull { it.name.equals(name, ignoreCase = true) }
+        return children.firstOrNull { it.name == name }
     }
 
     private fun createExclusive(
@@ -184,7 +187,7 @@ class SafFileSystem(
         } catch (e: Exception) {
             throw wrap("Cannot create $name", e)
         }
-        if (created.name != name) {
+        if (!created.name.equals(name, ignoreCase = true)) {
             runCatching { backend.deleteDocument(loc.treeUri, created.documentId) }
             throw FileAlreadyExistsException(name)
         }
@@ -234,7 +237,8 @@ class SafFileSystem(
         return when (ext) {
             "txt", "md", "log", "csv" -> "text/plain"
             "json" -> "application/json"
-            "xml", "html", "htm" -> "text/html"
+            "xml" -> "application/xml"
+            "html", "htm" -> "text/html"
             "png" -> "image/png"
             "jpg", "jpeg" -> "image/jpeg"
             "gif" -> "image/gif"
@@ -247,12 +251,14 @@ class SafFileSystem(
         }
     }
 
-    private fun wrap(message: String, cause: Exception): IOException =
-        if (cause is IOException) {
+    private fun wrap(message: String, cause: Exception): IOException {
+        if (cause is CancellationException) throw cause
+        return if (cause is IOException) {
             IOException(cause.message?.takeIf { it.isNotBlank() } ?: message, cause)
         } else {
             IOException(message, cause)
         }
+    }
 }
 
 /** Pane-root row for a granted tree. [stat] is null when the provider is gone. */

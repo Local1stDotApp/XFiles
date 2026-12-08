@@ -43,7 +43,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -92,6 +92,7 @@ import androidx.core.net.toUri
 import app.local1st.files.R
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.di.Graph
+import app.local1st.files.ui.components.FloatingTopAppBar
 import app.local1st.files.ui.components.TooltipIconButton
 import java.io.File
 import java.io.IOException
@@ -171,8 +172,9 @@ fun PdfViewer(entry: XEntry, onClose: () -> Unit, onOpenWith: () -> Unit) {
     }
 
     ViewerChrome(
-        topBar = {
+        topBar = { scrollBehavior ->
             PdfTopBar(
+                scrollBehavior,
                 entry.name,
                 pageCount.takeIf { it > 0 }?.let {
                     stringResource(R.string.pdf_page_indicator, currentPage.value, it)
@@ -200,12 +202,14 @@ fun PdfViewer(entry: XEntry, onClose: () -> Unit, onOpenWith: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PdfTopBar(
+    scrollBehavior: TopAppBarScrollBehavior,
     name: String,
     pageIndicator: String?,
     onClose: () -> Unit,
     onOpenWith: () -> Unit,
 ) {
-    TopAppBar(
+    FloatingTopAppBar(
+        scrollBehavior = scrollBehavior,
         title = {
             Column {
                 Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)

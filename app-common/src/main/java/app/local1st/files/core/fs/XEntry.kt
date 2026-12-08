@@ -224,3 +224,11 @@ internal fun decodeSafSegment(encoded: String): String {
     }
     return String(bytes.toByteArray(), Charsets.UTF_8)
 }
+
+/** Last path-ish segment of a SAF id when no listing display name is available. */
+internal fun safLeafLabel(id: String): String {
+    val docs = XId.safDocumentIds(id)
+    if (docs.isEmpty()) return XId.safLocationId(id).ifEmpty { "Location" }
+    val last = docs.last()
+    return last.substringAfterLast('/').substringAfterLast(':').ifEmpty { last }
+}

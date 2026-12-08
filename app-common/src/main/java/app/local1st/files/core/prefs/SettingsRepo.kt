@@ -8,11 +8,14 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.local1st.files.core.fs.EntryKind
 import app.local1st.files.core.fs.XEntry
+import app.local1st.files.core.feedback.FeedbackTipPolicy
+import app.local1st.files.core.feedback.FeedbackTipState
 import app.local1st.files.core.fs.priv.TransportPref
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
@@ -269,6 +272,11 @@ class SettingsRepo(private val context: Context) {
     private val keySafLocations = stringPreferencesKey("saf_locations")
     private val keyLocationGuideSeen = booleanPreferencesKey("location_guide_seen")
     private val keyDestinationGuideSeen = booleanPreferencesKey("destination_guide_seen")
+    private val keyWelcomeSeen = booleanPreferencesKey("welcome_seen")
+    private val keyFeedbackFirstDay = longPreferencesKey("feedback_first_day")
+    private val keyFeedbackLastDay = longPreferencesKey("feedback_last_day")
+    private val keyFeedbackActiveDays = intPreferencesKey("feedback_active_days")
+    private val keyFeedbackTipShown = booleanPreferencesKey("feedback_tip_shown")
     private val keySessionActivePane = intPreferencesKey("session_active_pane")
     private val keySessionExpanded = listOf(
         stringSetPreferencesKey("session_expanded_0"),
@@ -366,6 +374,12 @@ class SettingsRepo(private val context: Context) {
         favorites.forEach { arr.put(JSONObject().put("id", it.id).put("dir", it.isDir)) }
         prefs[keyFavorites] = arr.toString()
     }
+
+    /**
+     * False until the welcome was seen: on a new install with the access request, after an update
+     * from a version without it with Continue.
+     */
+    val welcomeSeen: Flow<Boolean> = setting { it[keyWelcomeSeen] ?: false }
 
     /** False until the user continues past the one-time Add location explanation. */
     val locationGuideSeen: Flow<Boolean> = setting { it[keyLocationGuideSeen] ?: false }
@@ -483,10 +497,37 @@ class SettingsRepo(private val context: Context) {
     suspend fun setPrivilegedTransport(value: TransportPref) = context.dataStore.edit {
         it[keyPrivilegedTransport] = value.storedValue
     }
+    suspend fun setWelcomeSeen() = context.dataStore.edit {
+        it[keyWelcomeSeen] = true
+    }
     suspend fun setLocationGuideSeen(value: Boolean) = context.dataStore.edit {
         it[keyLocationGuideSeen] = value
     }
     suspend fun setDestinationGuideSeen(value: Boolean) = context.dataStore.edit {
         it[keyDestinationGuideSeen] = value
+    }
+
+    /**
+     * Counts [today] as a day the app was opened and, in the same edit, claims the one-time
+     * feedback tip when [FeedbackTipPolicy] says it is due (or [force], debug only). True means
+     * show it now; it is already recorded as shown, so closing it is final.
+     */
+    suspend fun recordOpenAndClaimFeedbackTip(today: Long, force: Boolean = false): Boolean {
+        var claim = false
+        context.dataStore.edit { prefs ->
+            val before = FeedbackTipState(
+                firstDay = prefs[keyFeedbackFirstDay],
+                lastActiveDay = prefs[keyFeedbackLastDay],
+                activeDays = prefs[keyFeedbackActiveDays] ?: 0,
+                shown = prefs[keyFeedbackTipShown] ?: false,
+            )
+            val state = FeedbackTipPolicy.recordOpen(before, today)
+            state.firstDay?.let { prefs[keyFeedbackFirstDay] = it }
+            state.lastActiveDay?.let { prefs[keyFeedbackLastDay] = it }
+            prefs[keyFeedbackActiveDays] = state.activeDays
+            claim = force || FeedbackTipPolicy.shouldShow(state, today)
+            if (claim) prefs[keyFeedbackTipShown] = true
+        }
+        return claim
     }
 }

@@ -11,6 +11,7 @@ import app.local1st.files.core.fs.TrashPaths
 import app.local1st.files.core.fs.TrashRecord
 import app.local1st.files.core.fs.TrashStore
 import app.local1st.files.core.fs.XEntry
+import app.local1st.files.core.fs.XFileSystem
 import app.local1st.files.core.fs.XId
 import app.local1st.files.core.fs.requireSafeEntryName
 import app.local1st.files.core.util.FileTypes
@@ -23,6 +24,7 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.StandardCopyOption
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
@@ -117,16 +119,26 @@ class DefaultOperationEngine(
 
     private suspend fun run(op: FileOp, running: RunningOpImpl) {
         val dirty = LinkedHashSet<String>()
+        // What a delete moved to a bin, as rows Restore takes. Kept when the delete then
+        // fails part-way, so the user can still take back what did move.
+        val binned = ArrayList<XEntry>()
         try {
             val message = when (op) {
                 is FileOp.Copy -> runCopy(op, running, dirty)
-                is FileOp.Delete -> runDelete(op, running, dirty)
+                is FileOp.Delete -> runDelete(op, running, dirty, binned)
                 is FileOp.Restore -> runRestore(op, running, dirty)
                 is FileOp.Compress -> runCompress(op, running, dirty)
                 is FileOp.Extract -> runExtract(op, running, dirty)
             }
             running.finish(OpState.DONE)
-            _events.tryEmit(OpEvent(message, success = true, dirtyDirIds = dirty.toSet()))
+            _events.tryEmit(
+                OpEvent(
+                    message,
+                    success = true,
+                    dirtyDirIds = dirty.toSet(),
+                    undo = binned.takeIf { it.isNotEmpty() }?.let { FileOp.Restore(it.toList()) },
+                ),
+            )
         } catch (e: CancellationException) {
             running.finish(OpState.CANCELLED)
             _events.tryEmit(
@@ -141,6 +153,7 @@ class DefaultOperationEngine(
                     "${verbFor(op)} failed: $reason",
                     success = false,
                     dirtyDirIds = dirty.toSet(),
+                    undo = binned.takeIf { it.isNotEmpty() }?.let { FileOp.Restore(it.toList()) },
                 ),
             )
         } finally {
@@ -176,17 +189,19 @@ class DefaultOperationEngine(
         }
         val rejected = op.sources.size - validSources.size
 
-        // Move fast path: same-scheme local rename covers instant same-volume moves.
-        // Only attempted when the target name is free; conflicts take the slow path
-        // so the user still gets the conflict dialog.
+        // Move fast path: same-backend rename when the target name is free.
+        // Conflicts take the slow path so the user still gets the conflict dialog.
         var movedFast = 0
         val pending = ArrayList<XEntry>(validSources.size)
         val siblings = EditorSiblingScan()
         // Copy, share, and open read these paths. A cut-off save's ready sibling is the
         // real bytes. One listing per source folder, not one per source.
-        markRecovered(trash.recoverTruncatedEdits(validSources.map { it.localPath ?: it.path }), dirty)
+        markRecovered(trash.recoverTruncatedEdits(validSources.mapNotNull(::localPathOf)), dirty)
         for (src in validSources) {
-            if (op.move && tryFastRename(src, destDir, destNames)) {
+            t.ensureActive()
+            if (op.move && src.name !in destNames &&
+                tryMoveWithin(src, destDir, src.name, destNames, progress = false, t = t)
+            ) {
                 movedFast++
                 XId.parent(src.id)?.let(dirty::add)
                 forgetTrash(src, dirty)
@@ -232,6 +247,7 @@ class DefaultOperationEngine(
                 if (!fromArchive || name in fill.names) fill.write()
                 var displaced: TrashRecord? = null
                 var copiedApp = false
+                var movedWithin = false
                 try {
                     if (name in destNames) {
                         val choice = remembered ?: t.awaitConflict(Conflict(src, name)).let { res ->
@@ -248,7 +264,14 @@ class DefaultOperationEngine(
                                 // Overwriting the source itself would destroy the bytes we
                                 // are about to read, so skip instead.
                                 val existing = childNamed(destDir, name)
-                                if (existing != null && isSelfOrInside(src, existing)) {
+                                val destChildId = existing?.id ?: XId.child(destDir, name)
+                                val ontoSource = (existing != null && isSelfOrInside(src, existing)) ||
+                                    destChildId == src.id ||
+                                    src.id.startsWith("$destChildId/") ||
+                                    (foldsNames(src) && destChildId.equals(src.id, ignoreCase = true) &&
+                                        (XId.parent(src.id) == XId.parent(destChildId) ||
+                                            foldsParentCase(src)))
+                                if (ontoSource) {
                                     t.skipItems(perSource[i])
                                     continue
                                 }
@@ -266,6 +289,11 @@ class DefaultOperationEngine(
                         // The occupant is the fill's to purge or put back from here on.
                         fill.replaced(displaced, name)
                         displaced = null
+                    } else if (op.move && tryMoveWithin(
+                            src, destDir, name, destNames, progress = true, totals = perSource[i], t = t,
+                        )
+                    ) {
+                        movedWithin = true
                     } else {
                         copyTree(src, destDir, name, t, carryBin = op.move)
                     }
@@ -284,7 +312,7 @@ class DefaultOperationEngine(
                 destNames += name
                 // An app isn't a real file on a writable fs — there's nothing to remove after a "move".
                 if (op.move && !copiedApp) {
-                    deleteSource(src, siblings)
+                    if (!movedWithin) deleteMovedSource(src, destDir, name, siblings)
                     forgetTrash(src, dirty)
                     XId.parent(src.id)?.let(dirty::add)
                 }
@@ -302,24 +330,37 @@ class DefaultOperationEngine(
         }
     }
 
-    private fun tryFastRename(
+    private fun tryMoveWithin(
         src: XEntry,
         destDir: XEntry,
+        name: String,
         destNames: MutableSet<String>,
+        progress: Boolean,
+        t: RunningOpImpl,
+        totals: ScanTotals? = null,
     ): Boolean {
-        if (src.scheme != XId.SCHEME_FILE || destDir.scheme != XId.SCHEME_FILE) return false
+        if (src.scheme != destDir.scheme) return false
         if (destDir.kind == EntryKind.ARCHIVE) return false
-        if (src.name in destNames) return false
         // Sidecar display names are not filesystem names and may contain a slash.
-        if (!isSafeFastRenameName(src.name)) return false
-        val target = File(destDir.path, src.name)
-        val renamed = File(src.path).renameTo(target)
-        if (renamed) {
-            destNames += src.name
-            index?.changed(File(src.path).path)
-            index?.changed(target.path)
+        if (!isSafeFastRenameName(name)) return false
+        val moved = try {
+            registry.forEntry(destDir).moveWithin(src, destDir, name)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            throw e
+        } catch (_: Exception) {
+            return false
+        } ?: return false
+        destNames += moved.name
+        if (progress) {
+            val bytes = (totals?.bytes ?: src.size).coerceAtLeast(0L)
+            val items = (totals?.items ?: 1).coerceAtLeast(1)
+            if (bytes > 0) t.bytesDone(bytes)
+            t.itemsDone(items)
+            t.current(moved.name)
         }
-        return renamed
+        return true
     }
 
     private fun copyTree(
@@ -346,31 +387,45 @@ class DefaultOperationEngine(
     }
 
     private fun copyFile(src: XEntry, destParent: XEntry, name: String, t: RunningOpImpl) {
-        var completed = false
-        var created = false
+        // A bin-symlink copy that fails before the link exists must not delete
+        // the name overwrite already removed, so it runs before any cleanup is armed.
+        if (copyVolumeBinSymlink(src, destParent, name)) return
+        val destFs = registry.forEntry(destParent)
+        val destId = XId.child(destParent, name)
+        if (writesOntoSource(src, destId, destFs)) {
+            val bytes = src.size.coerceAtLeast(0L)
+            if (bytes > 0) t.bytesDone(bytes)
+            return
+        }
+        val srcFs = registry.forScheme(src.scheme)
+        val input = srcFs.openIn(src)
+        val output = try {
+            openDestOutput(destFs, destParent, name)
+        } catch (t: Throwable) {
+            runCatching { input.close() }
+            throw t
+        }
+        var sourceOk = false
         try {
-            if (copyVolumeBinSymlink(src, destParent, name)) {
-                completed = true
-                return
+            val buffer = ByteArray(COPY_BUFFER_SIZE)
+            while (true) {
+                t.ensureActive()
+                val n = input.read(buffer)
+                if (n < 0) break
+                output.write(buffer, 0, n)
+                t.bytesDone(n.toLong())
             }
-            created = true
-            registry.forScheme(src.scheme).openIn(src).use { input ->
-                registry.forEntry(destParent).openOut(destParent, name).use { output ->
-                    val buffer = ByteArray(COPY_BUFFER_SIZE)
-                    while (true) {
-                        t.ensureActive()
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        output.write(buffer, 0, n)
-                        t.bytesDone(n.toLong())
-                    }
-                }
-            }
-            completed = true
+            sourceOk = true
         } finally {
-            // A bin-symlink copy that fails before the link exists must not delete
-            // the name overwrite already removed. A partial file copy still does.
-            if (!completed && created) runCatching { deleteChildIfExists(destParent, name) }
+            // The source closes first: if that fails, the copy is not kept.
+            try {
+                input.close()
+            } catch (closeErr: Throwable) {
+                sourceOk = false
+                throw closeErr
+            } finally {
+                finishAndCleanup(output, destParent, name, commit = sourceOk)
+            }
         }
     }
 
@@ -416,13 +471,12 @@ class DefaultOperationEngine(
         if (export.apks.isEmpty()) throw IOException("No APK found for '${app.name}'")
         val destFs = registry.forEntry(destParent)
         var completed = false
+        val output = openDestOutput(destFs, destParent, name)
         try {
-            destFs.openOut(destParent, name).use { out ->
-                if (export.bundled) writeApksBundle(export, out, t) else streamApk(export.apks.first(), out, t)
-            }
+            if (export.bundled) writeApksBundle(export, output, t) else streamApk(export.apks.first(), output, t)
             completed = true
         } finally {
-            if (!completed) runCatching { deleteChildIfExists(destParent, name) }
+            finishAndCleanup(output, destParent, name, commit = completed)
         }
         t.itemsDone(1)
     }
@@ -486,7 +540,12 @@ class DefaultOperationEngine(
 
     // ----------------------------------------------------------------- Delete
 
-    private fun runDelete(op: FileOp.Delete, t: RunningOpImpl, dirty: MutableSet<String>): String {
+    private fun runDelete(
+        op: FileOp.Delete,
+        t: RunningOpImpl,
+        dirty: MutableSet<String>,
+        binned: MutableList<XEntry>,
+    ): String {
         // A trash is one rename, so don't walk the tree just to count it.
         val trashMounted = if (op.permanent) null else trash.mountedVolumes()
         val toBin = op.sources.map { src -> trashMounted != null && trash.canTrash(src, trashMounted) }
@@ -506,12 +565,12 @@ class DefaultOperationEngine(
             t.ensureActive()
             t.current(src.name)
             if (toBin[i]) {
-                trashMoved(src, dirty, recoverEdits = false)
+                binned += trashMoved(src, dirty, recoverEdits = false)
                 trashed += perSource[i]
             } else if (trashLate(op, src)) {
                 // The mount list used to count the tree can miss a volume that
                 // finishes mounting during that walk. Do not unlink it.
-                trashMoved(src, dirty)
+                binned += trashMoved(src, dirty)
                 trashed += 1
             } else {
                 if (trash.blocksUnresolved(src)) throw IOException("Storage is still mounting")
@@ -520,8 +579,7 @@ class DefaultOperationEngine(
                 if (op.mustTrash || src.id in op.trashableIds) {
                     throw IOException("Cannot move ${src.name} to the Recycle Bin")
                 }
-                val path = src.localPath ?: src.path
-                val claimed = trash.claimBinBytes(path)
+                val claimed = localPathOf(src)?.let(trash::claimBinBytes)
                 try {
                     deleteSource(src, siblings)
                     forgetTrash(src, dirty)
@@ -695,7 +753,7 @@ class DefaultOperationEngine(
         // Listings hide this name. Cleanup must not treat a failed zip as that directory.
         if (isConcealedBinName(destDir, TrashPaths.DIR_NAME)) destNames += TrashPaths.DIR_NAME
         dirty += destDir.id
-        markRecovered(trash.recoverTruncatedEdits(op.sources.map { it.localPath ?: it.path }), dirty)
+        markRecovered(trash.recoverTruncatedEdits(op.sources.mapNotNull(::localPathOf)), dirty)
 
         val perSource = op.sources.map { scanTree(it, t, carryBin = false) }
         val totalBytes = perSource.sumOf { it.bytes }
@@ -725,24 +783,23 @@ class DefaultOperationEngine(
         val done = java.util.concurrent.atomic.AtomicLong(0)
         val publisher = scope.launch { while (isActive) { t.setBytesDone(done.get()); delay(120) } }
         var completed = false
+        val rawOut = destFs.openOut(destDir, archiveName)
         try {
-            destFs.openOut(destDir, archiveName).use { rawOut ->
-                if (useParallel) {
-                    ZipTurbo.createZip(
-                        sources = sources,
-                        out = rawOut,
-                        cacheDir = cacheDir,
-                        onBytes = { done.set(it) },
-                        isCancelled = { !t.isActive() },
-                    )
-                } else {
-                    ZipTurbo.createZipSequential(
-                        sources = sources,
-                        out = rawOut,
-                        onBytes = { done.set(it) },
-                        isCancelled = { !t.isActive() },
-                    )
-                }
+            if (useParallel) {
+                ZipTurbo.createZip(
+                    sources = sources,
+                    out = rawOut,
+                    cacheDir = cacheDir,
+                    onBytes = { done.set(it) },
+                    isCancelled = { !t.isActive() },
+                )
+            } else {
+                ZipTurbo.createZipSequential(
+                    sources = sources,
+                    out = rawOut,
+                    onBytes = { done.set(it) },
+                    isCancelled = { !t.isActive() },
+                )
             }
             completed = true
         } catch (e: Exception) {
@@ -750,7 +807,7 @@ class DefaultOperationEngine(
             throw e
         } finally {
             publisher.cancel()
-            if (!completed) runCatching { deleteChildIfExists(destDir, archiveName) }
+            finishAndCleanup(rawOut, destDir, archiveName, commit = completed)
         }
         t.setBytesDone(done.get())
         return "Created $archiveName"
@@ -1050,10 +1107,132 @@ class DefaultOperationEngine(
         return trash.mountedVolumes().any { TrashPaths.samePath(it.rootPath, parentPath) }
     }
 
-    /** Name set for a destination dir; case-insensitive for local storage. */
+    /** Name set for a destination dir; case-insensitive where its volume folds case. */
     private fun nameSetFor(destDir: XEntry): MutableSet<String> =
-        if (destDir.scheme == XId.SCHEME_FILE) java.util.TreeSet(String.CASE_INSENSITIVE_ORDER)
+        if (foldsNames(destDir)) java.util.TreeSet(String.CASE_INSENSITIVE_ORDER)
         else HashSet()
+
+    private fun foldsNames(scheme: String): Boolean = scheme == XId.SCHEME_FILE
+
+    /**
+     * Children found by listing display names, not path-shaped ids. SAF document ids are
+     * opaque, so lookup is always a list even when names are case-sensitive.
+     */
+    private fun listedByName(entry: XEntry): Boolean =
+        entry.scheme == XId.SCHEME_SAF || foldsNames(entry)
+
+    private val localFoldCache = ConcurrentHashMap<String, Boolean>()
+
+    /** Scheme table, except local volumes that actually distinguish case. */
+    private fun foldsNames(entry: XEntry): Boolean {
+        if (!foldsNames(entry.scheme)) return false
+        if (entry.scheme != XId.SCHEME_FILE) return true
+        return localVolumeFolds(entry.path)
+    }
+
+    private fun localVolumeFolds(path: String): Boolean {
+        val dir = File(path).let { if (it.isDirectory) it else it.parentFile } ?: return true
+        val key = try {
+            Files.getFileStore(dir.toPath()).name()
+        } catch (_: Exception) {
+            dir.absolutePath
+        }
+        return localFoldCache.getOrPut(key) { probeLocalFolds(dir) }
+    }
+
+    private fun probeLocalFolds(dir: File): Boolean {
+        if (!dir.isDirectory) return true
+        storeFoldsByType(dir)?.let { return it }
+        val marker = File(dir, ".xf-Cs-${java.util.UUID.randomUUID()}")
+        return try {
+            if (!marker.createNewFile()) return true
+            try {
+                File(dir, marker.name.lowercase()).exists()
+            } finally {
+                marker.delete()
+            }
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    private fun storeFoldsByType(dir: File): Boolean? {
+        val type = try {
+            Files.getFileStore(dir.toPath()).type().lowercase()
+        } catch (_: Exception) {
+            return null
+        }
+        return when (type) {
+            "ext4", "ext3", "ext2", "f2fs", "btrfs", "xfs", "erofs" -> false
+            "vfat", "msdos", "exfat", "fat32", "fat16" -> true
+            else -> null
+        }
+    }
+
+    private fun foldsParentCase(scheme: String): Boolean = scheme == XId.SCHEME_FILE
+
+    private fun foldsParentCase(entry: XEntry): Boolean {
+        if (!foldsParentCase(entry.scheme)) return false
+        if (entry.scheme != XId.SCHEME_FILE) return true
+        return localVolumeFolds(entry.path)
+    }
+
+    private fun sameLocalFile(a: XEntry, b: XEntry): Boolean {
+        if (a.id == b.id) return true
+        if (a.scheme != XId.SCHEME_FILE || b.scheme != XId.SCHEME_FILE) return false
+        val fa = File(a.path)
+        val fb = File(b.path)
+        if (!fa.exists() || !fb.exists()) return false
+        return try {
+            Files.isSameFile(fa.toPath(), fb.toPath())
+        } catch (_: Exception) {
+            fa.absolutePath == fb.absolutePath ||
+                (fa.absolutePath.equals(fb.absolutePath, ignoreCase = true) && localVolumeFolds(fa.path))
+        }
+    }
+
+    /** True when copy landed on the source object; skip delete to avoid wiping it where case folds. */
+    private fun sameObjectAfterCopy(remaining: XEntry, destEntry: XEntry?, destId: String): Boolean {
+        if (destEntry != null && sameLocalFile(remaining, destEntry)) return true
+        if (!remaining.id.equals(destId, ignoreCase = true)) return false
+        if (XId.parent(remaining.id) != XId.parent(destId) && !foldsParentCase(remaining)) return false
+        val parentId = XId.parent(remaining.id) ?: return true
+        val parent = XEntry(id = parentId, name = "", isDir = true)
+        val names = try {
+            registry.forScheme(remaining.scheme).list(parent).map { it.name }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return true
+        }
+        val destName = destId.substringAfterLast('/')
+        val matches = names.filter {
+            it.equals(remaining.name, ignoreCase = true) || it.equals(destName, ignoreCase = true)
+        }.toSet()
+        return matches.size <= 1
+    }
+
+    /** True when opening dest would truncate [src] (same inode, or its name where case folds). */
+    private fun writesOntoSource(src: XEntry, destId: String, destFs: XFileSystem): Boolean {
+        if (src.id == destId) return true
+        if (src.scheme != destFs.scheme) return false
+        if (!src.id.equals(destId, ignoreCase = true)) return false
+        if (XId.parent(src.id) != XId.parent(destId) && !foldsParentCase(src)) return false
+        destFs.stat(destId)?.let { destEntry ->
+            return sameObjectAfterCopy(src, destEntry, destId)
+        }
+        // Where case folds, a dest id that is a case-fold of src names src itself.
+        if (foldsNames(src)) return true
+        val probe = XEntry(id = destId, name = destId.substringAfterLast('/'), isDir = src.isDir, size = src.size)
+        return try {
+            destFs.openIn(probe).use { }
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     /** True when [ancestor] is [container] itself or an ancestor of it (scheme-aware). */
     private fun isSelfOrInside(container: XEntry, ancestor: XEntry): Boolean {
@@ -1075,7 +1254,8 @@ class DefaultOperationEngine(
 
     /**
      * Destination child for [name]. SAF ids are provider document ids, not display names, so
-     * [XId.child] cannot be used to look them up.
+     * [XId.child] cannot be used to look them up. Folding dests match ignore-case; SAF matches
+     * the listed display name exactly.
      */
     /** A dangling symlink is invisible to [stat] and [File.exists], but it still occupies the name. */
     private fun symlinkOccupant(parentDir: XEntry, name: String): XEntry? {
@@ -1092,13 +1272,53 @@ class DefaultOperationEngine(
     }
 
     private fun childNamed(parentDir: XEntry, name: String): XEntry? {
-        if (parentDir.scheme == XId.SCHEME_SAF || parentDir.scheme == XId.SCHEME_FILE) {
-            val listed = runCatching { registry.forEntry(parentDir).list(parentDir) }.getOrNull()
-            listed?.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { return it }
+        val fs = registry.forEntry(parentDir)
+        if (listedByName(parentDir) || parentDir.scheme == XId.SCHEME_FILE) {
+            val ignoreCase = foldsNames(parentDir)
+            val listed = try {
+                fs.list(parentDir)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            listed?.firstOrNull { it.name.equals(name, ignoreCase = ignoreCase) }?.let { return it }
+            // The listing hides the bin and can miss grant-only names.
         }
         val childId = XId.child(parentDir, name)
         return registry.forId(childId).stat(childId)
     }
+
+    /**
+     * Opens [name] under [destParent] for writing. If this call created the dest and the
+     * open then failed, the leftover is removed; a pre-existing file or folder is left alone.
+     */
+    private fun openDestOutput(destFs: XFileSystem, destParent: XEntry, name: String): OutputStream {
+        val existed = childNamed(destParent, name) != null
+        return try {
+            destFs.openOut(destParent, name)
+        } catch (t: Throwable) {
+            if (!existed) runCatching { deleteChildIfExists(destParent, name) }
+            throw t
+        }
+    }
+
+    /** Closes dest, then deletes the leftover if the copy did not finish. */
+    private fun finishAndCleanup(
+        output: OutputStream,
+        destParent: XEntry,
+        name: String,
+        commit: Boolean,
+    ) {
+        var committed = false
+        try {
+            output.close()
+            committed = commit
+        } finally {
+            if (!committed) runCatching { deleteChildIfExists(destParent, name) }
+        }
+    }
+
 
     private fun uniqueName(name: String, isDir: Boolean, taken: Set<String>): String {
         val dot = if (isDir) -1 else name.lastIndexOf('.')
@@ -1138,7 +1358,17 @@ class DefaultOperationEngine(
 
     /** A move or permanent delete of a top-level bin item drops its restore record. */
     private fun forgetTrash(entry: XEntry, dirty: MutableSet<String>) {
-        if (trash.noteRemoved(entry.localPath ?: entry.path)) dirty += XId.TRASH_ROOT
+        val path = localPathOf(entry) ?: return
+        if (trash.noteRemoved(path)) dirty += XId.TRASH_ROOT
+    }
+
+    /**
+     * Path the bin and cut-off-save recovery may act on. Only a file on this device has one:
+     * a document in a picked folder or a file in an archive can have a path that looks local.
+     */
+    private fun localPathOf(entry: XEntry): String? = when (entry.scheme) {
+        XId.SCHEME_FILE, XId.SCHEME_ROOT -> entry.localPath ?: entry.path
+        else -> entry.localPath
     }
 
     /**
@@ -1189,13 +1419,40 @@ class DefaultOperationEngine(
      * Marks the source and the bin dirty even when [TrashStore.trash] throws
      * after the bytes have already left the folder.
      */
-    private fun trashMoved(src: XEntry, dirty: MutableSet<String>, recoverEdits: Boolean = true) {
+    private fun trashMoved(src: XEntry, dirty: MutableSet<String>, recoverEdits: Boolean = true): XEntry {
         try {
-            trash.trash(src, recoverEdits)
+            val record = trash.trash(src, recoverEdits)
+            return XEntry(
+                id = XId.file(record.storedPath),
+                name = record.name,
+                isDir = record.storedIsDir,
+                localPath = record.storedPath,
+            )
         } finally {
             dirty += XId.TRASH_ROOT
             XId.parent(src.id)?.let(dirty::add)
         }
+    }
+
+    /**
+     * Deletes a copied move source unless the copy landed on that same object, which a
+     * case-folding backend can do. stat follows links, so a dangling bin symlink is removed
+     * by its node.
+     */
+    private fun deleteMovedSource(src: XEntry, destDir: XEntry, name: String, siblings: EditorSiblingScan) {
+        val srcFs = registry.forScheme(src.scheme)
+        val remaining = srcFs.stat(src.id)
+        if (remaining == null) {
+            if (src.scheme == XId.SCHEME_FILE && Files.isSymbolicLink(File(src.path).toPath())) {
+                deleteSource(src, siblings)
+            }
+            return
+        }
+        if (!srcFs.canWrite(src)) return
+        val destId = XId.child(destDir, name)
+        val destEntry = registry.forId(destId).stat(destId)
+        if (sameObjectAfterCopy(remaining, destEntry, destId)) return
+        deleteSource(src, siblings)
     }
 
     /** Local deletes of one operation share [siblings]: each folder is listed once. */

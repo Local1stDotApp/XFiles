@@ -1,23 +1,19 @@
 package app.local1st.files.core.util
 
-import android.Manifest
 import android.app.ActivityManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInstaller
-import android.content.pm.PackageManager
 import android.os.Build
-import android.provider.Settings
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import java.io.InputStream
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentHashMap
@@ -145,7 +141,8 @@ object ApkInstaller {
                 val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, Int.MIN_VALUE)
                 when (status) {
                     PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                        val confirm = trustedConfirmIntent(app, extractNestedIntent(intent))
+                        // Never start the nested extra as-is — see [InstallConfirmIntents].
+                        val confirm = InstallConfirmIntents.fromStatusIntent(app, intent)
                         if (confirm == null) {
                             toast(app, "Install confirmation unavailable")
                             return
@@ -174,73 +171,9 @@ object ApkInstaller {
             }
         }
         val filter = IntentFilter(expectedAction)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            app.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("UnspecifiedRegisterReceiverFlag")
-            app.registerReceiver(receiver, filter)
-        }
+        ContextCompat.registerReceiver(app, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         receivers[sessionId] = receiver
         return receiver
-    }
-
-    @Suppress("DEPRECATION")
-    private fun extractNestedIntent(intent: Intent): Intent? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
-        } else {
-            intent.getParcelableExtra(Intent.EXTRA_INTENT)
-        }
-
-    /**
-     * Returns a launchable copy of PackageInstaller's nested confirm intent only when it resolves
-     * to a trusted system UI (package installer or Settings unknown-sources grant). Rejects
-     * third-party targets so this app cannot be used for intent redirection.
-     */
-    private fun trustedConfirmIntent(context: Context, nested: Intent?): Intent? {
-        if (nested == null) return null
-        val pm = context.packageManager
-        val resolved = pm.resolveActivity(nested, PackageManager.MATCH_DEFAULT_ONLY) ?: return null
-        val activityInfo = resolved.activityInfo ?: return null
-        val appInfo = activityInfo.applicationInfo ?: return null
-        if (!isSystemApp(appInfo)) return null
-        if (!isAllowedInstallConfirmTarget(pm, nested, activityInfo.packageName)) return null
-
-        // Pin the resolved component and drop a selector so the intent cannot be retargeted after
-        // validation (a common intent-redirection trick).
-        return Intent(nested).apply {
-            component = ComponentName(activityInfo.packageName, activityInfo.name)
-            selector = null
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-    }
-
-    /** System image packages only (includes updated system apps). */
-    private fun isSystemApp(appInfo: ApplicationInfo): Boolean =
-        (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-
-    /**
-     * Legitimate PackageInstaller follow-ups are either the privileged installer UI (holds
-     * [Manifest.permission.INSTALL_PACKAGES]) or Settings routes that ask the user to allow
-     * installs from this app.
-     */
-    private fun isAllowedInstallConfirmTarget(
-        pm: PackageManager,
-        confirm: Intent,
-        packageName: String,
-    ): Boolean {
-        if (pm.checkPermission(Manifest.permission.INSTALL_PACKAGES, packageName) ==
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            return true
-        }
-        if (confirm.action == Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES) {
-            return true
-        }
-        // Some OEMs open an explicit Settings component without the public action string.
-        // Still limited to system packages by [isSystemApp].
-        return packageName == "com.android.settings" ||
-            packageName.endsWith(".settings")
     }
 
     private fun toast(context: Context, message: String) {

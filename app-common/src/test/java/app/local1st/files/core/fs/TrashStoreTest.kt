@@ -42,6 +42,44 @@ class TrashStoreTest {
     }
 
     @Test
+    fun aVolumeBinThatIsNotThereYetIsAskedAboutUntilThePersonSaysYes() {
+        val volume = temporaryFolder.newFolder("vol")
+        val a = File(volume, "DCIM/a.jpg").apply { parentFile!!.mkdirs(); writeText("a") }
+        val b = File(volume, "b.txt").apply { writeText("b") }
+        val answers = BinAnswers.InMemory()
+        val store = TrashStore(
+            volumes = { listOf(TrashVolume(volume.absolutePath, "Internal storage", writable = true)) },
+            answers = answers,
+        )
+
+        val asked = store.newBins(listOf(fileEntry(a), fileEntry(b)))
+
+        assertEquals(listOf(File(volume, ".xfiles-trash").path), asked.map { it.binId })
+        assertEquals("Internal storage", asked.single().folder)
+        assertEquals(setOf(fileEntry(a).id, fileEntry(b).id), asked.single().itemIds)
+        // Asking makes nothing on the volume.
+        assertFalse(File(volume, ".xfiles-trash").exists())
+
+        store.agree(asked.single().binId)
+        assertTrue(store.newBins(listOf(fileEntry(a))).isEmpty())
+        assertTrue(answers.agreed(File(volume, ".xfiles-trash").path))
+    }
+
+    @Test
+    fun aVolumeBinFolderAlreadyThereIsNotAskedAbout() {
+        val volume = temporaryFolder.newFolder("vol")
+        store(volume).trash(fileEntry(File(volume, "a.txt").apply { writeText("a") }))
+        val answers = BinAnswers.InMemory()
+        val fresh = TrashStore(
+            volumes = { listOf(TrashVolume(volume.absolutePath, "Internal storage", writable = true)) },
+            answers = answers,
+        )
+
+        assertTrue(fresh.newBins(listOf(fileEntry(File(volume, "b.txt").apply { writeText("b") }))).isEmpty())
+        assertTrue("found there counts as agreed", answers.agreed(File(volume, ".xfiles-trash").path))
+    }
+
+    @Test
     fun moveDirectoryKeepsChildren() {
         val volume = temporaryFolder.newFolder("vol")
         val photos = File(volume, "photos").apply { mkdirs() }

@@ -1,11 +1,17 @@
 package app.local1st.files.ui.appinfo
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
+import androidx.compose.runtime.CompositionLocalProvider
+import app.local1st.files.ui.components.rememberBackdrop
+import app.local1st.files.ui.components.backdropSource
+import app.local1st.files.ui.components.LocalBackdrop
+import app.local1st.files.ui.components.BlurredTopBar
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -74,19 +80,28 @@ fun AppInfoScreen(packageName: String, onBack: () -> Unit) {
     }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    // The bar has no block of colour: the page passes under it, blurred (see BlurredTopBar).
+    val backdrop = rememberBackdrop()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+      CompositionLocalProvider(LocalBackdrop provides backdrop) {
         Scaffold(
             modifier = Modifier
                 .fillMaxSize()
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             topBar = {
-                LargeFlexibleTopAppBar(
-                    title = { Text(details?.label ?: pkg, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    navigationIcon = {
-                        TooltipIconButton(stringResource(R.string.back), Icons.AutoMirrored.Outlined.ArrowBack, onClick = close)
-                    },
-                    scrollBehavior = scrollBehavior,
-                )
+                BlurredTopBar {
+                    LargeFlexibleTopAppBar(
+                        title = { Text(details?.label ?: pkg, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        navigationIcon = {
+                            TooltipIconButton(stringResource(R.string.back), Icons.AutoMirrored.Outlined.ArrowBack, onClick = close)
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent,
+                            scrolledContainerColor = Color.Transparent,
+                        ),
+                        scrollBehavior = scrollBehavior,
+                    )
+                }
             },
         ) { padding ->
             val d = details
@@ -100,6 +115,8 @@ fun AppInfoScreen(packageName: String, onBack: () -> Unit) {
             Column(
                 Modifier
                     .fillMaxSize()
+                    .backdropSource(backdrop)
+                    .background(MaterialTheme.colorScheme.surface)
                     .verticalScroll(rememberScrollState())
                     .padding(padding)
                     .padding(horizontal = 16.dp),
@@ -125,6 +142,7 @@ fun AppInfoScreen(packageName: String, onBack: () -> Unit) {
                 Spacer(Modifier.height(32.dp))
             }
         }
+      }
     }
 }
 

@@ -355,7 +355,7 @@ class DefaultRootsRepository(
                 diskIsUsb = diskIsUsb(volume),
             ),
             badge = if (total > 0 && free >= 0) {
-                "${Format.bytes(free)} free of ${Format.bytes(total)}"
+                context.getString(R.string.storage_free_of, Format.bytes(free), Format.bytes(total))
             } else {
                 null
             },

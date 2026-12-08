@@ -6,7 +6,7 @@
     <string name="cancel">Cancelar</string>
     <string name="create">Crear</string>
     <string name="delete">Eliminar</string>
-    <string name="rename">Cambiar nombre</string>
+    <string name="rename">Renombrar</string>
     <string name="save">Guardar</string>
     <string name="copy">Copiar</string>
     <string name="move">Mover</string>
@@ -17,12 +17,13 @@
     <string name="more">Más</string>
     <string name="new_folder">Nueva carpeta</string>
     <string name="new_text_file">Nuevo archivo de texto</string>
+    <string name="default_text_file_name" translatable="false">untitled.txt</string>
     <string name="collapse">Contraer</string>
     <string name="expand">Expandir</string>
     <string name="select">Seleccionar</string>
     <string name="deselect">Deseleccionar</string>
     <string name="clear">Limpiar</string>
-    <string name="switch_pane">Cambiar panel</string>
+    <string name="switch_pane">Cambiar de panel</string>
     <string name="zip">Comprimir</string>
     <string name="compress">Comprimir</string>
     <string name="install">Instalar</string>
@@ -56,9 +57,7 @@
     <string name="location_pinned_local">Se añadió %1$s a favoritos</string>
     <string name="location_grant_failed">No se pudo añadir la ubicación: %1$s</string>
     <string name="location_guide_title">¿Añadir una ubicación de red?</string>
-    <string name="location_guide_body">XFiles no tiene permiso de red, así que no puede abrir SFTP, SMB, WebDAV, Google Drive ni ninguna otra ubicación remota por sí mismo.
-
-Monta esa ubicación como carpeta en otra app primero — RCX (rclone), Nextcloud o cualquier app de archivos que aparezca en el selector del sistema — y elige esa carpeta aquí. XFiles copia los archivos; la otra app es la que se conecta.</string>
+    <string name="location_guide_body">XFiles no tiene permiso de red, así que no puede abrir SFTP, SMB, WebDAV, Google Drive ni ninguna otra ubicación remota por sí mismo.\n\nPrimero monta esa ubicación como carpeta en otra app —RCX (rclone), Nextcloud o cualquier app de archivos que aparezca en el selector del sistema— y luego elige esa carpeta aquí. XFiles copia los archivos; la otra app es la que se conecta.</string>
     <string name="location_guide_continue">Elegir carpeta</string>
     <string name="location_guide_open">Abrir la guía completa</string>
     <string name="dont_remind_next_time">No volver a recordármelo</string>
@@ -92,7 +91,7 @@ Monta esa ubicación como carpeta en otra app primero — RCX (rclone), Nextclou
     <string name="dynamic_color_summary">Colores del fondo de pantalla (Android 12+)</string>
     <string name="browsing">Exploración</string>
     <string name="show_hidden">Mostrar archivos ocultos</string>
-    <string name="show_hidden_summary">Incluir archivos con punto y carpetas ocultas</string>
+    <string name="show_hidden_summary">Incluir archivos que empiezan por punto y carpetas ocultas</string>
     <string name="folders_first">Carpetas primero</string>
     <string name="folders_first_summary">Mostrar carpetas antes que archivos</string>
     <string name="collapse_sibling_folders">Mantener abierta una sola carpeta del mismo nivel</string>
@@ -108,7 +107,7 @@ Monta esa ubicación como carpeta en otra app primero — RCX (rclone), Nextclou
     <string name="open_supported_archives_with_xfiles">Usar XFiles para abrir cualquier archivo comprimido compatible</string>
     <string name="supported_archives_summary">Compatible con ZIP, ZIPX, JAR, APK, AAB, APKS, APKM, XAPK, 7Z, RAR, TAR, TAR.GZ/TGZ, TAR.BZ2/TBZ2, TAR.XZ/TXZ, TAR.ZST, TAR.LZ4, ISO, CPIO, DEB, GZ, BZ2, XZ, ZST, LZ4, LZ, LZMA y Z</string>
     <string name="view_images_with_xfiles">Usar XFiles para ver imágenes</string>
-    <string name="view_pdfs_with_xfiles">Usar XFiles para ver PDFs</string>
+    <string name="view_pdfs_with_xfiles">Usar XFiles para ver archivos PDF</string>
     <string name="view_text_with_xfiles">Usar XFiles para ver archivos de texto</string>
     <string name="play_videos_with_xfiles">Usar XFiles para reproducir vídeos</string>
     <string name="root">Root</string>
@@ -139,6 +138,7 @@ Monta esa ubicación como carpeta en otra app primero — RCX (rclone), Nextclou
     <string name="about">Acerca de</string>
     <string name="app_tagline">Gestor de archivos sin conexión y de código abierto. Sin red ni telemetría.</string>
     <string name="source_code">Código fuente</string>
+    <string name="contact_support">Contactar con soporte</string>
     <string name="search_files_hint">Buscar archivos (comodines * y ?)</string>
     <string name="close_search">Cerrar búsqueda</string>
     <string name="clear_query">Borrar consulta</string>
@@ -148,7 +148,7 @@ Monta esa ubicación como carpeta en otra app primero — RCX (rclone), Nextclou
     <string name="one_result">1 resultado</string>
     <string name="results">%1$d resultados</string>
     <string name="search_progress">%1$s revisados · %2$s encontrados</string>
-    <string name="search_paused">Aún no termina · %1$s revisados · %2$s encontrados</string>
+    <string name="search_paused">Aún no ha terminado · %1$s revisados · %2$s encontrados</string>
     <string name="search_keep_going">Seguir buscando</string>
     <string name="search_to_the_end">Buscar hasta el final</string>
     <string name="search_stop">Detener</string>
@@ -162,11 +162,12 @@ Monta esa ubicación como carpeta en otra app primero — RCX (rclone), Nextclou
     <string name="no_results_for">No hay resultados para «%1$s»</string>
     <string name="all_files_access">Acceso a todos los archivos</string>
     <string name="storage_access_summary">Necesario para explorar y administrar los archivos de este dispositivo.</string>
+    <string name="storage_free_of">%1$s libres de %2$s</string>
     <string name="grant_access">Conceder acceso</string>
     <string name="delete_confirmation">¿Eliminar %1$s%2$s? No se puede deshacer.</string>
     <string name="recycle_bin">Papelera</string>
     <string name="move_to_recycle_bin_confirmation">¿Mover %1$s%2$s a la papelera?</string>
-    <string name="mixed_delete_confirmation">%1$s%2$s se moverá a la papelera. Lo que no se pueda recuperar se eliminará de forma permanente.</string>
+    <string name="mixed_delete_confirmation">Mover %1$s%2$s a la papelera. Lo que no se pueda recuperar se eliminará de forma permanente.</string>
     <string name="delete_permanently">Eliminar permanentemente</string>
     <string name="confirm_recycle_bin">Preguntar antes de mover a la papelera</string>
     <string name="confirm_recycle_bin_summary">Antes de eliminar permanentemente siempre se pregunta</string>
@@ -175,6 +176,9 @@ Monta esa ubicación como carpeta en otra app primero — RCX (rclone), Nextclou
     <string name="empty_recycle_bin_confirmation">¿Eliminar permanentemente todo el contenido de la papelera? No se puede deshacer.</string>
     <string name="recycle_bin_empty">La papelera está vacía</string>
     <string name="recycle_bin_unknown_location">%1$s · ubicación original desconocida</string>
+    <string name="new_bin_title">¿Crear una papelera?</string>
+    <string name="new_bin_message_local">Para que puedas restaurar lo que eliminas, XFiles lo mueve a una nueva carpeta oculta, .xfiles-trash, en la raíz de %1$s. Lo eliminado sigue ocupando espacio allí hasta que vacíes la papelera.</string>
+    <string name="use_recycle_bin">Usar la papelera</string>
     <string name="and_more">\u0020y %1$d más</string>
     <string name="location">Ubicación: %1$s</string>
     <string name="size">Tamaño: %1$s</string>
@@ -204,6 +208,22 @@ Monta esa ubicación como carpeta en otra app primero — RCX (rclone), Nextclou
     <string name="this_device">Este dispositivo</string>
     <string name="cannot_create_folder">No se puede crear la carpeta</string>
     <string name="cannot_create_file">No se puede crear el archivo</string>
+    <!-- Welcome on first launch and the feedback tip -->
+    <string name="welcome_title">Todo empieza con archivos</string>
+    <string name="welcome_subtitle">Cada lugar es una carpeta en un solo árbol.</string>
+    <string name="welcome_meta_archive">Archivo comprimido · se abre como una carpeta</string>
+    <string name="welcome_privacy_free">Sin analíticas y sin permiso de internet. Dinos qué te parece en %1$s.</string>
+    <string name="welcome_this_phone">Este teléfono</string>
+    <string name="welcome_internal_storage">Almacenamiento interno</string>
+    <string name="welcome_sd_card">Tarjeta SD</string>
+    <string name="welcome_removable">Almacenamiento extraíble</string>
+    <string name="welcome_apps_meta">Apps instaladas, como carpetas</string>
+    <string name="welcome_continue">Continuar</string>
+    <string name="feedback_tip_title">¿Qué tal te va con XFiles?</string>
+    <string name="feedback_tip_body">XFiles no recopila nada, así que solo sabemos lo que nos cuentes.</string>
+    <string name="send_feedback">Enviar comentarios</string>
+    <string name="feedback_tip_closed">«Enviar comentarios» sigue en Ajustes › Acerca de</string>
+    <string name="feedback_footer">XFiles no recopila datos, así que lo que nos cuentas es como sabemos qué arreglar.</string>
     <string name="cancel_operation">Cancelar</string>
     <string name="cannot_play">No se puede reproducir %1$s</string>
     <string name="music">Música</string>
@@ -219,7 +239,7 @@ Monta esa ubicación como carpeta en otra app primero — RCX (rclone), Nextclou
     <string name="saved">Se guardó %1$s</string>
     <string name="save_failed">No se pudo guardar</string>
     <string name="cannot_encode_text">No se puede codificar el texto en esta codificación</string>
-    <string name="cannot_decode_text">No se puede decodificar el texto en esta codificación</string>
+    <string name="cannot_decode_text">No se puede descodificar el texto en esta codificación</string>
     <string name="lines">%1$d líneas</string>
     <string name="edit">Editar</string>
     <string name="stop_editing">Dejar de editar</string>
@@ -231,7 +251,7 @@ Monta esa ubicación como carpeta en otra app primero — RCX (rclone), Nextclou
     <string name="unsaved_changes_message">Tus cambios no se han guardado.</string>
     <string name="discard">Descartar</string>
     <string name="wrap_lines">Ajustar líneas</string>
-    <string name="stop_wrapping">Dejar de ajustar</string>
+    <string name="stop_wrapping">No ajustar líneas</string>
     <string name="text_size">Tamaño del texto</string>
     <string name="smaller_text">Texto más pequeño</string>
     <string name="larger_text">Texto más grande</string>
@@ -239,7 +259,7 @@ Monta esa ubicación como carpeta en otra app primero — RCX (rclone), Nextclou
     <string name="auto_detect">Detectar automáticamente</string>
     <string name="playback_speed">Velocidad de reproducción</string>
     <string name="picture_in_picture">Imagen en imagen</string>
-    <string name="decoded_binary_xml">Decodificado de XML binario de Android (solo lectura)</string>
+    <string name="decoded_binary_xml">Descodificado de XML binario de Android (solo lectura)</string>
     <string name="previous_frame">Fotograma anterior</string>
     <string name="next_frame">Fotograma siguiente</string>
     <string name="back_5_seconds">Retroceder 5 segundos</string>
