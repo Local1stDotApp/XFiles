@@ -161,7 +161,9 @@
     <string name="search_minimum_length">検索するには %1$d 文字以上入力してください</string>
     <string name="no_results_for">「%1$s」の結果はありません</string>
     <string name="all_files_access">すべてのファイルへのアクセス</string>
-    <string name="storage_access_summary">このデバイスのファイルを閲覧、管理するために必要です。</string>
+    <string name="storage_access_why">このアクセスにより、XFiles はこのデバイスや SDカード、USBドライブ上のファイルとフォルダを表示し、コピー、移動、名前の変更、削除ができるようになります。</string>
+    <string name="storage_access_next">次に Android の設定が開きます。そこで XFiles のアクセスをオンにしてから戻ってください。アクセスはいつでもオフに戻せます。</string>
+    <string name="storage_access_next_legacy">次に Android から許可を求められます。許可はいつでも Android の設定でオフにできます。</string>
     <string name="storage_free_of">空き %1$s / %2$s</string>
     <string name="grant_access">アクセスを許可</string>
     <string name="delete_confirmation">%1$s%2$s を削除しますか？この操作は元に戻せません。</string>

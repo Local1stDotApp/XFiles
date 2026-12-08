@@ -161,7 +161,9 @@
     <string name="search_minimum_length">검색하려면 최소 %1$d자를 입력하세요.</string>
     <string name="no_results_for">“%1$s”에 대한 검색결과가 없습니다.</string>
     <string name="all_files_access">모든 파일 액세스</string>
-    <string name="storage_access_summary">이 기기에서 파일을 찾아보고 관리하는 데 필요합니다.</string>
+    <string name="storage_access_why">이 액세스 권한이 있으면 XFiles가 이 기기와 SD 카드, USB 드라이브의 파일과 폴더를 표시하고 복사, 이동, 이름 변경, 삭제할 수 있습니다.</string>
+    <string name="storage_access_next">다음으로 Android 설정이 열립니다. 거기서 XFiles의 액세스를 켠 다음 돌아오세요. 언제든지 다시 끌 수 있습니다.</string>
+    <string name="storage_access_next_legacy">다음으로 Android에서 허용할지 묻습니다. 언제든지 Android 설정에서 다시 끌 수 있습니다.</string>
     <string name="storage_free_of">%2$s 중 %1$s 사용 가능</string>
     <string name="grant_access">액세스 권한 부여</string>
     <string name="delete_confirmation">%1$s%2$s을(를) 삭제할까요? 이 작업은 취소할 수 없습니다.</string>

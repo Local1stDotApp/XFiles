@@ -161,7 +161,9 @@
     <string name="search_minimum_length">Ketik minimal %1$d karakter untuk mencari</string>
     <string name="no_results_for">Tidak ada hasil untuk “%1$s”</string>
     <string name="all_files_access">Akses semua file</string>
-    <string name="storage_access_summary">Diperlukan untuk menelusuri dan mengelola file di perangkat ini.</string>
+    <string name="storage_access_why">Dengan akses ini, XFiles dapat menampilkan file dan folder di perangkat ini, kartu SD, dan drive USB, serta menyalin, memindahkan, mengganti nama, dan menghapusnya.</string>
+    <string name="storage_access_next">Selanjutnya, setelan Android akan terbuka: aktifkan akses untuk XFiles di sana, lalu kembali. Anda dapat menonaktifkannya lagi kapan saja.</string>
+    <string name="storage_access_next_legacy">Selanjutnya, Android akan meminta Anda mengizinkannya. Anda dapat menonaktifkannya lagi kapan saja di setelan Android.</string>
     <string name="storage_free_of">%1$s kosong dari %2$s</string>
     <string name="grant_access">Berikan akses</string>
     <string name="delete_confirmation">Hapus %1$s%2$s? Hal ini tidak dapat dibatalkan.</string>

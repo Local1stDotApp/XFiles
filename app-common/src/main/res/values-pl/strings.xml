@@ -161,7 +161,9 @@
     <string name="search_minimum_length">Wpisz co najmniej %1$d znaki, aby wyszukać</string>
     <string name="no_results_for">Brak wyników dla „%1$s”</string>
     <string name="all_files_access">Dostęp do wszystkich plików</string>
-    <string name="storage_access_summary">Wymagany do przeglądania plików na tym urządzeniu i zarządzania nimi.</string>
+    <string name="storage_access_why">Dzięki temu dostępowi XFiles może wyświetlać pliki i foldery na tym urządzeniu, kartach SD i dyskach USB oraz kopiować je, przenosić, zmieniać ich nazwy i usuwać.</string>
+    <string name="storage_access_next">Następnie otworzą się ustawienia Androida: włącz tam dostęp dla XFiles, a potem wróć. Możesz go w każdej chwili wyłączyć.</string>
+    <string name="storage_access_next_legacy">Następnie Android poprosi o zgodę. Możesz ją w każdej chwili wycofać w ustawieniach Androida.</string>
     <string name="storage_free_of">Wolne: %1$s z %2$s</string>
     <string name="grant_access">Przyznaj dostęp</string>
     <string name="delete_confirmation">Usunąć %1$s%2$s? Tej operacji nie można cofnąć.</string>

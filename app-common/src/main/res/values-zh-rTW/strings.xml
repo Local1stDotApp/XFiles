@@ -161,7 +161,9 @@
     <string name="search_minimum_length">請輸入至少 %1$d 個字元以進行搜尋</string>
     <string name="no_results_for">找不到「%1$s」的結果</string>
     <string name="all_files_access">所有檔案存取權</string>
-    <string name="storage_access_summary">用於瀏覽及管理這台裝置上的檔案。</string>
+    <string name="storage_access_why">有了這項權限，XFiles 才能顯示這台裝置、SD 卡和 USB 隨身碟上的檔案和資料夾，並進行複製、移動、重新命名和刪除。</string>
+    <string name="storage_access_next">接著會開啟 Android 設定：在那裡為 XFiles 開啟存取權，然後返回。你隨時可以再關閉。</string>
+    <string name="storage_access_next_legacy">接著 Android 會請你允許。你隨時可以在 Android 設定中再關閉。</string>
     <string name="storage_free_of">%1$s 可用，共 %2$s</string>
     <string name="grant_access">授予存取權</string>
     <string name="delete_confirmation">要刪除 %1$s%2$s 嗎？此操作無法復原。</string>

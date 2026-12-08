@@ -161,7 +161,9 @@
     <string name="search_minimum_length">اكتب %1$d أحرف على الأقل للبحث</string>
     <string name="no_results_for">لا توجد نتائج لـ "%1$s"</string>
     <string name="all_files_access">الوصول إلى كل الملفات</string>
-    <string name="storage_access_summary">مطلوب لتصفح وإدارة الملفات على هذا الجهاز.</string>
+    <string name="storage_access_why">بهذا الوصول، يستطيع XFiles عرض الملفات والمجلدات على هذا الجهاز وعلى بطاقات SD ومحركات أقراص USB، ونسخها ونقلها وإعادة تسميتها وحذفها.</string>
+    <string name="storage_access_next">بعد ذلك تُفتح إعدادات Android: فعّل الوصول لـ XFiles هناك، ثم عُد. يمكنك إيقافه في أي وقت.</string>
+    <string name="storage_access_next_legacy">بعد ذلك يطلب منك Android السماح بذلك. يمكنك إيقافه في أي وقت من إعدادات Android.</string>
     <string name="storage_free_of">%1$s متوفرة من %2$s</string>
     <string name="grant_access">منح الوصول</string>
     <string name="delete_confirmation">هل تريد حذف %1$s%2$s؟ لا يمكن التراجع عن هذا.</string>

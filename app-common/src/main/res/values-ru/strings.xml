@@ -161,7 +161,9 @@
     <string name="search_minimum_length">Для поиска введите не менее %1$d символов</string>
     <string name="no_results_for">По запросу «%1$s» нет результатов.</string>
     <string name="all_files_access">Доступ ко всем файлам</string>
-    <string name="storage_access_summary">Требуется для просмотра и управления файлами на этом устройстве.</string>
+    <string name="storage_access_why">С этим доступом XFiles может показывать файлы и папки на этом устройстве, SD-картах и USB-накопителях, а также копировать, перемещать, переименовывать и удалять их.</string>
+    <string name="storage_access_next">Затем откроются настройки Android: включите там доступ для XFiles и вернитесь назад. Его можно отключить в любой момент.</string>
+    <string name="storage_access_next_legacy">Затем Android попросит вас разрешить доступ. Его можно отключить в любой момент в настройках Android.</string>
     <string name="storage_free_of">%1$s свободно из %2$s</string>
     <string name="grant_access">Предоставить доступ</string>
     <string name="delete_confirmation">Удалить %1$s%2$s? Это невозможно отменить.</string>

@@ -159,7 +159,9 @@
     <string name="no_results">没有结果</string>
     <string name="start_search">输入搜索内容</string>
     <string name="all_files_access">所有文件访问权限</string>
-    <string name="storage_access_summary">用于浏览和管理此设备上的文件。</string>
+    <string name="storage_access_why">有了这项权限，XFiles 才能显示此设备、SD 卡和 U 盘上的文件和文件夹，并对它们进行复制、移动、重命名和删除。</string>
+    <string name="storage_access_next">接下来会打开 Android 设置：在那里为 XFiles 开启访问权限，然后返回。你随时可以再关闭它。</string>
+    <string name="storage_access_next_legacy">接下来 Android 会请你授予此权限。你随时可以在 Android 设置中关闭它。</string>
     <string name="storage_free_of">%1$s 可用，共 %2$s</string>
     <string name="grant_access">授予访问权限</string>
     <string name="delete_confirmation">删除 %1$s%2$s？此操作无法撤销。</string>

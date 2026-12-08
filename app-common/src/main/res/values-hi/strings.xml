@@ -161,7 +161,9 @@
     <string name="search_minimum_length">खोजने के लिए कम से कम %1$d अक्षर टाइप करें</string>
     <string name="no_results_for">“%1$s” के लिए कोई परिणाम नहीं</string>
     <string name="all_files_access">सभी फ़ाइलों का ऐक्सेस</string>
-    <string name="storage_access_summary">इस डिवाइस पर फ़ाइलें ब्राउज़ और प्रबंधित करने के लिए आवश्यक।</string>
+    <string name="storage_access_why">इस ऐक्सेस से XFiles इस डिवाइस, SD कार्ड और USB ड्राइव पर मौजूद फ़ाइलें और फ़ोल्डर दिखा सकता है, और उन्हें कॉपी कर सकता है, ले जा सकता है, उनका नाम बदल सकता है और उन्हें हटा सकता है।</string>
+    <string name="storage_access_next">इसके बाद Android की सेटिंग खुलेगी: वहाँ XFiles के लिए ऐक्सेस चालू करें, फिर वापस आएँ। आप इसे कभी भी फिर से बंद कर सकते हैं।</string>
+    <string name="storage_access_next_legacy">इसके बाद Android आपसे इसकी अनुमति माँगेगा। आप इसे कभी भी Android की सेटिंग में फिर से बंद कर सकते हैं।</string>
     <string name="storage_free_of">%2$s में से %1$s खाली</string>
     <string name="grant_access">ऐक्सेस दें</string>
     <string name="delete_confirmation">%1$s%2$s हटाएँ? इसे वापस नहीं लाया जा सकता।</string>

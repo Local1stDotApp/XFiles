@@ -161,7 +161,9 @@
     <string name="search_minimum_length">Nhập ít nhất %1$d ký tự để tìm kiếm</string>
     <string name="no_results_for">Không có kết quả nào cho "%1$s"</string>
     <string name="all_files_access">Quyền truy cập vào tất cả các tệp</string>
-    <string name="storage_access_summary">Cần để duyệt và quản lý tệp trên thiết bị này.</string>
+    <string name="storage_access_why">Với quyền truy cập này, XFiles có thể hiển thị tệp và thư mục trên thiết bị này, thẻ SD và ổ USB, cũng như sao chép, di chuyển, đổi tên và xóa chúng.</string>
+    <string name="storage_access_next">Tiếp theo, phần cài đặt Android sẽ mở ra: hãy bật quyền truy cập cho XFiles ở đó rồi quay lại. Bạn có thể tắt quyền này bất cứ lúc nào.</string>
+    <string name="storage_access_next_legacy">Tiếp theo, Android sẽ hỏi bạn có cho phép không. Bạn có thể tắt quyền này bất cứ lúc nào trong phần cài đặt Android.</string>
     <string name="storage_free_of">%1$s trống trên %2$s</string>
     <string name="grant_access">Cấp quyền truy cập</string>
     <string name="delete_confirmation">Xóa %1$s%2$s? Không thể hoàn tác thao tác này.</string>

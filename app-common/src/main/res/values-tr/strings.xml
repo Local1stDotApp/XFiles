@@ -161,7 +161,9 @@
     <string name="search_minimum_length">Aramak için en az %1$d karakter yazın</string>
     <string name="no_results_for">“%1$s” için sonuç yok</string>
     <string name="all_files_access">Tüm dosyalara erişim</string>
-    <string name="storage_access_summary">Bu cihazdaki dosyalara göz atmak ve dosyaları yönetmek için gerekli.</string>
+    <string name="storage_access_why">Bu erişimle XFiles; bu cihazdaki, SD kartlardaki ve USB sürücülerdeki dosya ve klasörleri gösterebilir, bunları kopyalayabilir, taşıyabilir, yeniden adlandırabilir ve silebilir.</string>
+    <string name="storage_access_next">Ardından Android ayarları açılır: Orada XFiles için erişimi açın, sonra geri dönün. Erişimi istediğiniz zaman yeniden kapatabilirsiniz.</string>
+    <string name="storage_access_next_legacy">Ardından Android sizden izin ister. İzni istediğiniz zaman Android ayarlarından yeniden kapatabilirsiniz.</string>
     <string name="storage_free_of">%1$s boş, toplam %2$s</string>
     <string name="grant_access">Erişim ver</string>
     <string name="delete_confirmation">%1$s%2$s silinsin mi? Bu geri alınamaz.</string>

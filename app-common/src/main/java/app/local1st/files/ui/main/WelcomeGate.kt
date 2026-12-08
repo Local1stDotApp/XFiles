@@ -1,9 +1,11 @@
 package app.local1st.files.ui.main
 
+import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -87,18 +89,25 @@ private data class SampleRow(
 /**
  * The welcome, seen once. "Everything starts with files" over an example of the tree, the promise
  * that nothing is collected with the feedback address, and at the bottom either the All files
- * access request (a new install) or Continue (an update from a version without the welcome, which
- * already has access).
+ * access request, saying what the access is for and what Grant access does next (a new install),
+ * or Continue (an update from a version without the welcome, which already has access).
  */
 @Composable
 internal fun WelcomeGate(needsAccess: Boolean, onPrimary: () -> Unit) {
     val context = LocalContext.current
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .safeDrawingPadding(),
+        ) {
+        // A short window, such as a phone held sideways, has no room for the access card under
+        // the example: there the card scrolls with the rest instead of covering it.
+        val pinCard = maxHeight >= PinnedCardMinHeight
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxSize()
-                .safeDrawingPadding()
                 .testTag("xfiles_welcome"),
         ) {
             val scroll = rememberScrollState()
@@ -132,6 +141,14 @@ internal fun WelcomeGate(needsAccess: Boolean, onPrimary: () -> Unit) {
                 Spacer(Modifier.height(16.dp))
                 PrivacyLine(onOpenFeedback = { FeedbackLink.open(context) })
                 Spacer(Modifier.height(16.dp))
+                if (needsAccess && !pinCard) {
+                    AccessCard(
+                        onGrantAccess = onPrimary,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 16.dp),
+                    )
+                }
             }
             // More below: the list fades out under the access card instead of a hard cut.
             if (scroll.canScrollForward) {
@@ -146,13 +163,15 @@ internal fun WelcomeGate(needsAccess: Boolean, onPrimary: () -> Unit) {
             }
             }
             if (needsAccess) {
-                AccessCard(
-                    onGrantAccess = onPrimary,
-                    modifier = Modifier
-                        .widthIn(max = 560.dp)
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-                )
+                if (pinCard) {
+                    AccessCard(
+                        onGrantAccess = onPrimary,
+                        modifier = Modifier
+                            .widthIn(max = 560.dp)
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                    )
+                }
             } else {
                 Button(
                     onClick = onPrimary,
@@ -167,8 +186,12 @@ internal fun WelcomeGate(needsAccess: Boolean, onPrimary: () -> Unit) {
                 }
             }
         }
+        }
     }
 }
+
+/** Below this height the access card would cover most of the welcome, so it scrolls instead. */
+private val PinnedCardMinHeight = 560.dp
 
 @Composable
 private fun sampleRows(): List<SampleRow> {
@@ -377,8 +400,22 @@ private fun AccessCard(onGrantAccess: () -> Unit, modifier: Modifier = Modifier)
                 )
             }
             Text(
-                stringResource(R.string.storage_access_summary),
+                stringResource(R.string.storage_access_why),
                 style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("xfiles_storage_access_why"),
+            )
+            // What the button does next: Android 11 and later grant it on a settings page, older
+            // versions in a dialog.
+            Text(
+                stringResource(
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        R.string.storage_access_next
+                    } else {
+                        R.string.storage_access_next_legacy
+                    },
+                ),
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))

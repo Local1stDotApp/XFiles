@@ -161,7 +161,9 @@
     <string name="search_minimum_length">Typ minimaal %1$d tekens om te zoeken</string>
     <string name="no_results_for">Geen resultaat voor “%1$s”</string>
     <string name="all_files_access">Toegang tot alle bestanden</string>
-    <string name="storage_access_summary">Nodig om door bestanden op dit apparaat te bladeren en deze te beheren.</string>
+    <string name="storage_access_why">Met deze toegang kan XFiles de bestanden en mappen op dit apparaat, op SD-kaarten en op USB-opslag tonen, en ze kopiëren, verplaatsen, hernoemen en verwijderen.</string>
+    <string name="storage_access_next">Daarna openen de Android-instellingen: zet daar toegang voor XFiles aan en kom dan terug. Je kunt het altijd weer uitzetten.</string>
+    <string name="storage_access_next_legacy">Daarna vraagt Android of je dit toestaat. Je kunt het altijd weer uitzetten in de Android-instellingen.</string>
     <string name="storage_free_of">%1$s vrij van %2$s</string>
     <string name="grant_access">Toegang verlenen</string>
     <string name="delete_confirmation">%1$s%2$s verwijderen? Dit kan niet ongedaan worden gemaakt.</string>

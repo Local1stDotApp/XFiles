@@ -163,7 +163,9 @@
     <string name="search_minimum_length">Type at least %1$d characters to search</string>
     <string name="no_results_for">No results for “%1$s”</string>
     <string name="all_files_access">All-files access</string>
-    <string name="storage_access_summary">Needed to browse and manage files on this device.</string>
+    <string name="storage_access_why">With this access, XFiles can show the files and folders on this device and on SD cards and USB drives, and copy, move, rename and delete them.</string>
+    <string name="storage_access_next">Next, Android settings open: turn on access for XFiles there, then come back. You can turn it off again at any time.</string>
+    <string name="storage_access_next_legacy">Next, Android asks you to allow it. You can turn it off again at any time in Android settings.</string>
     <string name="storage_free_of">%1$s free of %2$s</string>
     <string name="grant_access">Grant access</string>
     <string name="delete_confirmation">Delete %1$s%2$s? This cannot be undone.</string>
