@@ -221,6 +221,10 @@
     <string name="welcome_removable">Çıkarılabilir depolama</string>
     <string name="welcome_apps_meta">Yüklü uygulamalar, klasör olarak</string>
     <string name="welcome_continue">Devam</string>
+    <string name="notifications_prompt_title">İlerleme bildirimlerde gösterilsin mi?</string>
+    <string name="notifications_prompt_body">Kopyalama, taşıma ve diğer dosya işlemleri başka bir uygulamaya geçtiğinizde de sürer. Bir bildirim ilerlemelerini gösterir ve bunları iptal etmenizi sağlar.</string>
+    <string name="not_now">Şimdi değil</string>
+    <string name="continue_action">Devam</string>
     <string name="feedback_tip_title">XFiles işinize yarıyor mu?</string>
     <string name="feedback_tip_body">XFiles hiçbir şey toplamaz; yalnızca bize anlattıklarınızı biliriz.</string>
     <string name="send_feedback">Geri bildirim gönder</string>

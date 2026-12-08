@@ -221,6 +221,10 @@
     <string name="welcome_removable">이동식 저장소</string>
     <string name="welcome_apps_meta">설치된 앱을 폴더로</string>
     <string name="welcome_continue">계속</string>
+    <string name="notifications_prompt_title">알림에 진행 상황을 표시할까요?</string>
+    <string name="notifications_prompt_body">복사, 이동 등 파일 작업은 다른 앱으로 전환해도 계속 진행됩니다. 알림에서 진행 상황을 보고 작업을 취소할 수 있습니다.</string>
+    <string name="not_now">지금은 안 함</string>
+    <string name="continue_action">계속</string>
     <string name="feedback_tip_title">XFiles는 어떠신가요?</string>
     <string name="feedback_tip_body">XFiles는 아무것도 수집하지 않아서, 알려 주시는 것만 알 수 있습니다.</string>
     <string name="send_feedback">피드백 보내기</string>

@@ -221,6 +221,10 @@
     <string name="welcome_removable">Wechselspeicher</string>
     <string name="welcome_apps_meta">Installierte Apps als Ordner</string>
     <string name="welcome_continue">Fortfahren</string>
+    <string name="notifications_prompt_title">Fortschritt in Benachrichtigungen anzeigen?</string>
+    <string name="notifications_prompt_body">Kopier-, Verschiebe- und andere Dateivorgänge laufen weiter, wenn du die App wechselst. Eine Benachrichtigung zeigt ihren Fortschritt, und darüber kannst du sie abbrechen.</string>
+    <string name="not_now">Nicht jetzt</string>
+    <string name="continue_action">Fortfahren</string>
     <string name="feedback_tip_title">Wie läuft es mit XFiles?</string>
     <string name="feedback_tip_body">XFiles erfasst nichts – wir wissen nur, was du uns erzählst.</string>
     <string name="send_feedback">Feedback senden</string>

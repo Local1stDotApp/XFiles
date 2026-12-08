@@ -1,8 +1,6 @@
 package app.local1st.files.ui.main
 
-import android.Manifest
 import android.app.Activity
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -33,14 +31,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventTransitionState
@@ -108,7 +104,7 @@ fun AppHost(vm: MainViewModel) {
             if (result == SnackbarResult.ActionPerformed) request.run()
         }
     }
-    if (sessionReady) RequestNotificationPermission()
+    if (sessionReady) NotificationsPrompt()
     if (sessionReady) LegacySafGrantHost(vm)
     if (sessionReady) SafLocationPickerHost(vm)
 
@@ -262,23 +258,6 @@ private fun AppScreenBody(vm: MainViewModel, entry: AppScreenEntry) {
             request = screen.request,
             onBack = { vm.navigateBack(entry.id) },
         )
-    }
-}
-
-/** Requests POST_NOTIFICATIONS once on Android 13+ so file-op progress is actually visible. */
-@Composable
-private fun RequestNotificationPermission() {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-    val context = LocalContext.current
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { /* result ignored: denial just means no progress notification */ }
-    LaunchedEffect(Unit) {
-        val granted = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.POST_NOTIFICATIONS,
-        ) == PackageManager.PERMISSION_GRANTED
-        if (!granted) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 }
 

@@ -221,6 +221,10 @@
     <string name="welcome_removable">Memoria rimovibile</string>
     <string name="welcome_apps_meta">App installate, come cartelle</string>
     <string name="welcome_continue">Continua</string>
+    <string name="notifications_prompt_title">Mostrare l’avanzamento nelle notifiche?</string>
+    <string name="notifications_prompt_body">Copie, spostamenti e altre operazioni sui file continuano quando passi a un’altra app. Una notifica ne mostra l’avanzamento e ti permette di annullarle.</string>
+    <string name="not_now">Non ora</string>
+    <string name="continue_action">Continua</string>
     <string name="feedback_tip_title">Come ti trovi con XFiles?</string>
     <string name="feedback_tip_body">XFiles non raccoglie nulla, quindi sappiamo solo ciò che ci racconti.</string>
     <string name="send_feedback">Invia feedback</string>

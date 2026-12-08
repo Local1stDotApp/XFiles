@@ -273,6 +273,7 @@ class SettingsRepo(private val context: Context) {
     private val keyLocationGuideSeen = booleanPreferencesKey("location_guide_seen")
     private val keyDestinationGuideSeen = booleanPreferencesKey("destination_guide_seen")
     private val keyWelcomeSeen = booleanPreferencesKey("welcome_seen")
+    private val keyNotificationsExplained = booleanPreferencesKey("notifications_explained")
     private val keyFeedbackFirstDay = longPreferencesKey("feedback_first_day")
     private val keyFeedbackLastDay = longPreferencesKey("feedback_last_day")
     private val keyFeedbackActiveDays = intPreferencesKey("feedback_active_days")
@@ -380,6 +381,9 @@ class SettingsRepo(private val context: Context) {
      * from a version without it with Continue.
      */
     val welcomeSeen: Flow<Boolean> = setting { it[keyWelcomeSeen] ?: false }
+
+    /** The notifications explanation was answered (Continue or Not now); it is not shown again. */
+    val notificationsExplained: Flow<Boolean> = setting { it[keyNotificationsExplained] ?: false }
 
     /** False until the user continues past the one-time Add location explanation. */
     val locationGuideSeen: Flow<Boolean> = setting { it[keyLocationGuideSeen] ?: false }
@@ -499,6 +503,9 @@ class SettingsRepo(private val context: Context) {
     }
     suspend fun setWelcomeSeen() = context.dataStore.edit {
         it[keyWelcomeSeen] = true
+    }
+    suspend fun setNotificationsExplained() = context.dataStore.edit {
+        it[keyNotificationsExplained] = true
     }
     suspend fun setLocationGuideSeen(value: Boolean) = context.dataStore.edit {
         it[keyLocationGuideSeen] = value

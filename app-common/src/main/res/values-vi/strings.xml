@@ -221,6 +221,10 @@
     <string name="welcome_removable">Bộ nhớ di động</string>
     <string name="welcome_apps_meta">Ứng dụng đã cài, dưới dạng thư mục</string>
     <string name="welcome_continue">Tiếp tục</string>
+    <string name="notifications_prompt_title">Hiển thị tiến trình trong thông báo?</string>
+    <string name="notifications_prompt_body">Các thao tác sao chép, di chuyển và thao tác tệp khác vẫn tiếp tục khi bạn chuyển sang ứng dụng khác. Thông báo cho thấy tiến trình và cho phép bạn hủy chúng.</string>
+    <string name="not_now">Không phải bây giờ</string>
+    <string name="continue_action">Tiếp tục</string>
     <string name="feedback_tip_title">Bạn thấy XFiles thế nào?</string>
     <string name="feedback_tip_body">XFiles không thu thập gì, nên chúng tôi chỉ biết những gì bạn chia sẻ.</string>
     <string name="send_feedback">Gửi phản hồi</string>

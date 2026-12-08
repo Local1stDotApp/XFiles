@@ -225,6 +225,10 @@
     <string name="welcome_removable">وحدة تخزين قابلة للإزالة</string>
     <string name="welcome_apps_meta">التطبيقات المثبتة، كمجلدات</string>
     <string name="welcome_continue">متابعة</string>
+    <string name="notifications_prompt_title">هل تريد عرض التقدم في الإشعارات؟</string>
+    <string name="notifications_prompt_body">تستمر عمليات النسخ والنقل وغيرها من عمليات الملفات عند التبديل إلى تطبيق آخر. يعرض الإشعار تقدمها ويتيح لك إلغاءها.</string>
+    <string name="not_now">ليس الآن</string>
+    <string name="continue_action">متابعة</string>
     <string name="feedback_tip_title">كيف تجد XFiles حتى الآن؟</string>
     <string name="feedback_tip_body">لا يجمع XFiles أي شيء، لذا لا نعرف إلا ما تخبرنا به.</string>
     <string name="send_feedback">إرسال ملاحظات</string>

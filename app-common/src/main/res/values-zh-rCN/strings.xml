@@ -219,6 +219,10 @@
     <string name="welcome_removable">可移动存储</string>
     <string name="welcome_apps_meta">已安装的应用，以文件夹呈现</string>
     <string name="welcome_continue">继续</string>
+    <string name="notifications_prompt_title">在通知中显示进度？</string>
+    <string name="notifications_prompt_body">切换到其他应用后，复制、移动等文件操作仍会继续。通知会显示它们的进度，你也可以在通知中取消。</string>
+    <string name="not_now">暂不</string>
+    <string name="continue_action">继续</string>
     <string name="feedback_tip_title">XFiles 用起来怎么样？</string>
     <string name="feedback_tip_body">XFiles 不收集任何数据，我们只能从你这里听到真实的使用感受。</string>
     <string name="send_feedback">发送反馈</string>

@@ -221,6 +221,10 @@
     <string name="welcome_removable">Armazenamento removível</string>
     <string name="welcome_apps_meta">Apps instalados, como pastas</string>
     <string name="welcome_continue">Continuar</string>
+    <string name="notifications_prompt_title">Mostrar o progresso nas notificações?</string>
+    <string name="notifications_prompt_body">Cópias, movimentações e outras operações com arquivos continuam quando você troca de app. Uma notificação mostra o progresso e permite cancelá-las.</string>
+    <string name="not_now">Agora não</string>
+    <string name="continue_action">Continuar</string>
     <string name="feedback_tip_title">Como está sendo usar o XFiles?</string>
     <string name="feedback_tip_body">O XFiles não coleta nada, então só sabemos o que você nos contar.</string>
     <string name="send_feedback">Enviar feedback</string>

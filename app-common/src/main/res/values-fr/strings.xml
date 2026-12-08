@@ -221,6 +221,10 @@
     <string name="welcome_removable">Stockage amovible</string>
     <string name="welcome_apps_meta">Applications installées, en dossiers</string>
     <string name="welcome_continue">Continuer</string>
+    <string name="notifications_prompt_title">Afficher la progression dans les notifications ?</string>
+    <string name="notifications_prompt_body">Les copies, les déplacements et les autres opérations sur les fichiers se poursuivent quand vous changez d’application. Une notification affiche leur progression et vous permet de les annuler.</string>
+    <string name="not_now">Pas maintenant</string>
+    <string name="continue_action">Continuer</string>
     <string name="feedback_tip_title">Comment trouvez-vous XFiles ?</string>
     <string name="feedback_tip_body">XFiles ne collecte rien : nous ne savons que ce que vous nous dites.</string>
     <string name="send_feedback">Envoyer un avis</string>

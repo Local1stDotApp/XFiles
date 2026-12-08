@@ -221,6 +221,10 @@
     <string name="welcome_removable">हटाने योग्य स्टोरेज</string>
     <string name="welcome_apps_meta">इंस्टॉल किए गए ऐप्स, फ़ोल्डर के रूप में</string>
     <string name="welcome_continue">जारी रखें</string>
+    <string name="notifications_prompt_title">सूचनाओं में प्रगति दिखाएँ?</string>
+    <string name="notifications_prompt_body">ऐप बदलने पर भी कॉपी करना, ले जाना और फ़ाइलों से जुड़े दूसरे काम चलते रहते हैं। सूचना में उनकी प्रगति दिखती है और आप उन्हें रद्द कर सकते हैं।</string>
+    <string name="not_now">अभी नहीं</string>
+    <string name="continue_action">जारी रखें</string>
     <string name="feedback_tip_title">XFiles आपके लिए कैसा चल रहा है?</string>
     <string name="feedback_tip_body">XFiles कुछ भी इकट्ठा नहीं करता, इसलिए हमें सिर्फ़ वही पता चलता है जो आप बताते हैं।</string>
     <string name="send_feedback">प्रतिक्रिया भेजें</string>

@@ -221,6 +221,10 @@
     <string name="welcome_removable">可移除式儲存空間</string>
     <string name="welcome_apps_meta">已安裝的應用程式，以資料夾呈現</string>
     <string name="welcome_continue">繼續</string>
+    <string name="notifications_prompt_title">要在通知中顯示進度嗎？</string>
+    <string name="notifications_prompt_body">切換到其他應用程式後，複製、移動等檔案操作仍會繼續。通知會顯示進度，也能讓你取消。</string>
+    <string name="not_now">暫時不要</string>
+    <string name="continue_action">繼續</string>
     <string name="feedback_tip_title">XFiles 用起來怎麼樣？</string>
     <string name="feedback_tip_body">XFiles 不收集任何資料，我們只能從你這裡聽到真實的使用感受。</string>
     <string name="send_feedback">傳送意見回饋</string>

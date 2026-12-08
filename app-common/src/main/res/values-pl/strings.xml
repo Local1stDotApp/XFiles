@@ -223,6 +223,10 @@
     <string name="welcome_removable">Pamięć wymienna</string>
     <string name="welcome_apps_meta">Zainstalowane aplikacje jako foldery</string>
     <string name="welcome_continue">Kontynuuj</string>
+    <string name="notifications_prompt_title">Pokazywać postęp w powiadomieniach?</string>
+    <string name="notifications_prompt_body">Kopiowanie, przenoszenie i inne operacje na plikach trwają dalej, gdy przełączysz się na inną aplikację. Powiadomienie pokazuje ich postęp i pozwala je anulować.</string>
+    <string name="not_now">Nie teraz</string>
+    <string name="continue_action">Kontynuuj</string>
     <string name="feedback_tip_title">Jak sprawdza się u ciebie XFiles?</string>
     <string name="feedback_tip_body">XFiles niczego nie zbiera, więc wiemy tylko to, co nam powiesz.</string>
     <string name="send_feedback">Wyślij opinię</string>

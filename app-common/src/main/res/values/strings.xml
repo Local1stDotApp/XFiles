@@ -220,6 +220,10 @@
     <string name="welcome_removable">Removable storage</string>
     <string name="welcome_apps_meta">Installed apps, as folders</string>
     <string name="welcome_continue">Continue</string>
+    <string name="notifications_prompt_title">Show progress in notifications?</string>
+    <string name="notifications_prompt_body">Copies, moves and other file operations keep running when you switch apps. A notification shows their progress and lets you cancel them.</string>
+    <string name="not_now">Not now</string>
+    <string name="continue_action">Continue</string>
     <string name="feedback_tip_title">How is XFiles working for you?</string>
     <string name="feedback_tip_body">XFiles collects nothing, so we only know what you tell us.</string>
     <string name="send_feedback">Send feedback</string>

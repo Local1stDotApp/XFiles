@@ -221,6 +221,10 @@
     <string name="welcome_removable">Verwisselbare opslag</string>
     <string name="welcome_apps_meta">Geïnstalleerde apps, als mappen</string>
     <string name="welcome_continue">Ga door</string>
+    <string name="notifications_prompt_title">Voortgang in meldingen tonen?</string>
+    <string name="notifications_prompt_body">Kopiëren, verplaatsen en andere bestandsbewerkingen gaan door als je naar een andere app gaat. Een melding toont de voortgang en daarmee kun je ze annuleren.</string>
+    <string name="not_now">Niet nu</string>
+    <string name="continue_action">Ga door</string>
     <string name="feedback_tip_title">Hoe bevalt XFiles je?</string>
     <string name="feedback_tip_body">XFiles verzamelt niets, dus we weten alleen wat jij ons vertelt.</string>
     <string name="send_feedback">Feedback sturen</string>

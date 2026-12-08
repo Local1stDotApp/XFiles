@@ -220,6 +220,10 @@
     <string name="welcome_removable">リムーバブルストレージ</string>
     <string name="welcome_apps_meta">インストール済みアプリをフォルダとして</string>
     <string name="welcome_continue">続ける</string>
+    <string name="notifications_prompt_title">進行状況を通知に表示しますか？</string>
+    <string name="notifications_prompt_body">コピーや移動などのファイル操作は、別のアプリに切り替えても続きます。通知で進行状況を確認したり、操作をキャンセルしたりできます。</string>
+    <string name="not_now">今はしない</string>
+    <string name="continue_action">続ける</string>
     <string name="feedback_tip_title">XFiles の使い心地はいかがですか？</string>
     <string name="feedback_tip_body">XFiles は何も収集しないので、教えていただいたことしか分かりません。</string>
     <string name="send_feedback">フィードバックを送信</string>

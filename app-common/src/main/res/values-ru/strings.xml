@@ -223,6 +223,10 @@
     <string name="welcome_removable">Съёмный носитель</string>
     <string name="welcome_apps_meta">Установленные приложения в виде папок</string>
     <string name="welcome_continue">Продолжить</string>
+    <string name="notifications_prompt_title">Показывать ход операций в уведомлениях?</string>
+    <string name="notifications_prompt_body">Копирование, перемещение и другие операции с файлами продолжаются, когда вы переключаетесь на другое приложение. Уведомление показывает их ход и позволяет их отменить.</string>
+    <string name="not_now">Не сейчас</string>
+    <string name="continue_action">Продолжить</string>
     <string name="feedback_tip_title">Как вам XFiles?</string>
     <string name="feedback_tip_body">XFiles ничего не собирает, поэтому мы знаем только то, что вы нам расскажете.</string>
     <string name="send_feedback">Отправить отзыв</string>
