@@ -257,7 +257,7 @@ app-common/src/main/java/app/local1st/files/
 │                  in-process aapt2 (ARSCLib), self-signed signing
 ├── di/            Graph (composition root) + GraphInit wiring
 └── ui/
-    ├── browser/   PaneController (tree state machine), PaneView, EntryRow
+    ├── browser/   PaneController (tree state machine), PaneView, EntryRow, FolderMotion
     ├── components/ shared Compose bits (tooltips, predictive back)
     ├── main/      MainViewModel, MainScreen (dual pane + floating toolbar), PermissionGate
     ├── dialogs/   rename/new-folder/new-file/delete/zip/details, ops progress + conflicts

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -37,8 +38,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
@@ -49,9 +52,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LocalPinnableContainer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.fastForEach
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.local1st.files.R
 import app.local1st.files.core.fs.XEntry
@@ -163,6 +168,16 @@ fun PaneView(
         }
     }
 
+    // Folders open and close as pictures over the list (see [FolderMotion]). The list is composed
+    // with [rows]: the tree's, but for changes inside rows that wait until nothing moves.
+    val motionScope = rememberCoroutineScope()
+    val motion = remember(controller, listState) { FolderMotion(motionScope, listState, state.nodes) }
+    val rows = motion.rowsToCompose(state.nodes)
+    SideEffect { motion.afterCompose(rows, state.focusedDirId, enabled = itemAnimationsEnabled) }
+    LaunchedEffect(motion, listState) {
+        snapshotFlow { listState.isScrollInProgress }.collect { if (it) motion.stop() }
+    }
+
     // A reveal expands folders first, and the tree is flattened off the main thread, so the row
     // can reach this list a few frames after the request. Look it up here, in the nodes this list
     // is composed with: an index taken from newer nodes than the list has would land on the wrong
@@ -170,7 +185,7 @@ fun PaneView(
     val scrollRequest by controller.scrollRequest.collectAsStateWithLifecycle()
     val pendingScroll = scrollRequest
     val pendingIndex = pendingScroll?.let { request ->
-        state.nodes.indexOfFirst { node ->
+        rows.indexOfFirst { node ->
             if (request.key != null) node.key == request.key else node.entry.id == request.id
         }
     } ?: -1
@@ -182,7 +197,7 @@ fun PaneView(
             controller.onScrollRequestHandled(request, shown = false)
             return@LaunchedEffect
         }
-        listState.bringRowIntoView(pendingIndex, state.nodes[pendingIndex].key, request.animate)
+        listState.bringRowIntoView(pendingIndex, rows[pendingIndex].key, request.animate, motion::stop)
         controller.onScrollRequestHandled(request, shown = true)
     }
 
@@ -199,14 +214,14 @@ fun PaneView(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // Rows are padded 4.dp on each side.
             val indentColumns = treeIndentColumns(maxWidth - 8.dp)
-            val branch = remember(state.nodes, state.focusedDirId) {
-                branchLines(state.nodes, state.nodes.indexOfFirst { it.entry.id == state.focusedDirId })
+            val branch = remember(rows, state.focusedDirId) {
+                branchLines(rows, rows.indexOfFirst { it.entry.id == state.focusedDirId })
             }
-            val rowsBack = remember(state.nodes, state.focusedDirId) {
-                rowsAfterFocusedFolder(state.nodes, state.focusedDirId)
+            val rowsBack = remember(rows, state.focusedDirId) {
+                rowsAfterFocusedFolder(rows, state.focusedDirId)
             }
-            val addLocationBack = remember(state.nodes, state.focusedDirId) {
-                keepsAddLocationRow(state.nodes, state.focusedDirId)
+            val addLocationBack = remember(rows, state.focusedDirId) {
+                keepsAddLocationRow(rows, state.focusedDirId)
             }
             // Rows scroll edge-to-edge under the status bar and the floating breadcrumb;
             // the top inset only keeps row 0 initially clear of both.
@@ -217,75 +232,73 @@ fun PaneView(
                     LoadingIndicator()
                 }
             } else {
-                LazyColumn(
-                    state = listState,
-                    contentPadding = PaddingValues(
-                        top = headerHeight,
-                        bottom = contentPadding.calculateBottomPadding(),
-                    ),
-                    // With the pane's colour inside, so the blur is of the pane as it looks.
-                    // Without a blur (before Android 13) the Surface's colour already shows, and
-                    // a second fill would cost every frame.
-                    modifier = Modifier
+                Box(
+                    Modifier
                         .fillMaxSize()
+                        .onSizeChanged { motion.stop() }
+                        // With the pane's colour inside, so the blur is of the pane as it looks.
+                        // Without a blur (before Android 13) the Surface's colour already shows, and
+                        // a second fill would cost every frame.
                         .backdropSource(backdrop)
                         .then(if (backdrop != null) Modifier.background(paneColor) else Modifier),
                 ) {
-                    items(
-                        count = state.nodes.size,
-                        key = { state.nodes[it].key },
-                    ) { index ->
-                        val node = state.nodes[index]
-                        if (index in rowsBack) KeepComposed()
-                        EntryRow(
-                            node = node,
-                            selected = node.entry.id in state.selection,
-                            focused = node.entry.id == state.focusedDirId,
-                            highlighted = node.entry.id == state.highlightedId,
-                            onClick = {
-                                onActivate()
-                                controller.clearHighlight()
-                                onOpenEntry(node.entry)
-                            },
-                            onLongClick = {
-                                onActivate()
-                                controller.clearHighlight()
-                                onEntryMenu(node.entry)
-                            },
-                            onToggleSelect = {
-                                onActivate()
-                                controller.clearHighlight()
-                                controller.toggleSelect(node.entry)
-                            },
-                            enabled = !state.snapshotOnly,
-                            richContent = richRowsEnabled,
-                            indentColumns = indentColumns,
-                            branch = branch.getOrElse(index) { BranchLines.None },
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp)
-                                .then(
-                                    if (itemAnimationsEnabled) Modifier.animateItem()
-                                    else Modifier,
-                                ),
-                        )
+                    LazyColumn(
+                        state = listState,
+                        contentPadding = PaddingValues(
+                            top = headerHeight,
+                            bottom = contentPadding.calculateBottomPadding(),
+                        ),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        items(
+                            count = rows.size,
+                            key = { rows[it].key },
+                        ) { index ->
+                            val node = rows[index]
+                            if (index in rowsBack) KeepComposed()
+                            EntryRow(
+                                node = node,
+                                drawn = remember(node.key, motion) { DrawnRow(node.key, motion) },
+                                selected = node.entry.id in state.selection,
+                                focused = node.entry.id == state.focusedDirId,
+                                highlighted = node.entry.id == state.highlightedId,
+                                onClick = {
+                                    onActivate()
+                                    controller.clearHighlight()
+                                    onOpenEntry(node.entry)
+                                },
+                                onLongClick = {
+                                    onActivate()
+                                    controller.clearHighlight()
+                                    onEntryMenu(node.entry)
+                                },
+                                onToggleSelect = {
+                                    onActivate()
+                                    controller.clearHighlight()
+                                    controller.toggleSelect(node.entry)
+                                },
+                                enabled = !state.snapshotOnly,
+                                richContent = richRowsEnabled,
+                                indentColumns = indentColumns,
+                                branch = branch.getOrElse(index) { BranchLines.None },
+                                modifier = rowModifier(itemAnimationsEnabled),
+                            )
+                        }
+                        item(key = ADD_LOCATION_ROW_KEY) {
+                            if (addLocationBack) KeepComposed()
+                            AddLocationRow(
+                                drawn = remember(motion) { DrawnRow(ADD_LOCATION_ROW_KEY, motion) },
+                                enabled = !state.snapshotOnly,
+                                onClick = {
+                                    onActivate()
+                                    controller.clearHighlight()
+                                    onAddLocation()
+                                },
+                                modifier = rowModifier(itemAnimationsEnabled),
+                            )
+                        }
                     }
-                    item(key = "action:add-location") {
-                        if (addLocationBack) KeepComposed()
-                        AddLocationRow(
-                            enabled = !state.snapshotOnly,
-                            onClick = {
-                                onActivate()
-                                controller.clearHighlight()
-                                onAddLocation()
-                            },
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp)
-                                .then(
-                                    if (itemAnimationsEnabled) Modifier.animateItem()
-                                    else Modifier,
-                                ),
-                        )
-                    }
+                    motion.pictures.fastForEach { Spacer(Modifier.motionPicture(it, paneColor)) }
                 }
             }
 
@@ -320,6 +333,12 @@ fun PaneView(
     }
 }
 
+/** A row's place in the list, where the list's own item animations move it once [animated]. */
+private fun LazyItemScope.rowModifier(animated: Boolean): Modifier {
+    val inset = Modifier.padding(horizontal = RowInset)
+    return if (animated) inset.animateItem() else inset
+}
+
 /**
  * Keeps this list item composed while it is off screen. Opening a folder pushes the rows after it
  * off screen, where the list would let go of them, and closing the folder brings them all back in
@@ -342,7 +361,12 @@ private const val REVEAL_ROW_WAIT_MS = 3_000L
  * Brings row [index] ([key]) on screen. A row already in full view stays where it is; otherwise it
  * lands about a third of the way down, so some of the folder above it shows too.
  */
-private suspend fun LazyListState.bringRowIntoView(index: Int, key: String, animate: Boolean) {
+private suspend fun LazyListState.bringRowIntoView(
+    index: Int,
+    key: String,
+    animate: Boolean,
+    onScroll: () -> Unit,
+) {
     val info = layoutInfo
     // Offsets count from the top content padding, below the floating breadcrumb. Found by key:
     // the last layout may predate rows the reveal just inserted.
@@ -352,6 +376,7 @@ private suspend fun LazyListState.bringRowIntoView(index: Int, key: String, anim
     val rowSize = info.visibleItemsInfo.firstOrNull()?.size ?: 0
     val rowsAbove = if (rowSize > 0) visibleEnd / 3 / rowSize else 0
     val target = (index - rowsAbove).coerceAtLeast(0)
+    onScroll()
     if (animate) animateScrollToItem(target) else scrollToItem(target)
 }
 

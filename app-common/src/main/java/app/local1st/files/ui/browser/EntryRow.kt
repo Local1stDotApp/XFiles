@@ -72,6 +72,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastForEach
 import app.local1st.files.R
 import app.local1st.files.core.fs.EntryKind
@@ -112,7 +113,8 @@ fun treeIndentColumns(rowWidth: Dp): Int =
 
 /** Action row shown after the pane-root list; same geometry as a depth-0 [EntryRow]. */
 @Composable
-fun AddLocationRow(
+internal fun AddLocationRow(
+    drawn: DrawnRow,
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -123,7 +125,7 @@ fun AddLocationRow(
         modifier = modifier
             .fillMaxWidth()
             .height(RowHeight)
-            .clip(RoundedCornerShape(12.dp))
+            .drawnRow(drawn, RowCorner)
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
             .semantics { contentDescription = label },
     ) {
@@ -163,7 +165,9 @@ private fun Modifier.onSecondaryClick(enabled: Boolean, onSecondaryClick: () -> 
         awaitPointerEventScope {
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                val right = event.type == PointerEventType.Press && event.buttons.isSecondaryPressed
+                // Consumed on the way here: the row shows elsewhere for now (see [FolderMotion]).
+                if (right && event.changes.fastAny { !it.isConsumed }) {
                     event.changes.fastForEach { it.consume() }
                     current()
                 }
@@ -174,8 +178,9 @@ private fun Modifier.onSecondaryClick(enabled: Boolean, onSecondaryClick: () -> 
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun EntryRow(
+internal fun EntryRow(
     node: TreeNode,
+    drawn: DrawnRow,
     selected: Boolean,
     focused: Boolean,
     onClick: () -> Unit,
@@ -236,21 +241,18 @@ fun EntryRow(
         null
     }
 
+    // Tree lines, on the focused branch only (see [BranchLines]). Drawn outside the row's rounded
+    // shape, so a line meets the next row's instead of breaking at the corners.
+    val lines: (DrawScope.() -> Unit)? =
+        if (branch == BranchLines.None) null
+        else { { drawBranch(node, column, indentColumns, branch, guideColor) } }
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .height(RowHeight)
-            // Tree lines, on the focused branch only (see [BranchLines]). Drawn outside the
-            // rounded clip, so a line meets the next row's instead of breaking at the corners.
-            .then(
-                if (branch == BranchLines.None) Modifier
-                else Modifier.drawWithContent {
-                    drawContent()
-                    drawBranch(node, column, indentColumns, branch, guideColor)
-                },
-            )
-            .clip(RoundedCornerShape(RowCorner))
+            .drawnRow(drawn, RowCorner, lines)
             .background(background)
             .then(
                 if (highlight == null) Modifier

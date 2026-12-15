@@ -226,7 +226,7 @@ app-common/src/main/java/app/local1st/files/
 │                  进程内 aapt2（ARSCLib）、自签名
 ├── di/            Graph（组合根）+ GraphInit 装配
 └── ui/
-    ├── browser/   PaneController（树状态机）、PaneView、EntryRow
+    ├── browser/   PaneController（树状态机）、PaneView、EntryRow、FolderMotion
     ├── components/ 共享 Compose 组件（tooltip、预测性返回）
     ├── main/      MainViewModel、MainScreen（双栏 + 悬浮工具栏）、PermissionGate
     ├── dialogs/   重命名/新建文件夹/新建文件/删除/压缩/详情、操作进度 + 冲突
