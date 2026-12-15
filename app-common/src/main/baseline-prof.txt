@@ -1,0 +1,3 @@
+# Written by hand, beside the generated profile in generated/baselineProfiles. That one is recorded
+# on Android 14, where Compose draws its layers with other classes than on Android 8 and 9.
+HSPLandroidx/compose/ui/graphics/layer/**;->**(**)**

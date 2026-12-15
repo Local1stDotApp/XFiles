@@ -18,6 +18,9 @@ import java.util.regex.Pattern
 private const val PACKAGE = "app.local1st.files"
 private const val TIMEOUT_MS = 5_000L
 
+/** A little longer than a folder takes to open or close. */
+private const val FOLDER_MOTION_MS = 700L
+
 // Seeded under Pictures so a fresh emulator has a folder of real thumbnails to expand.
 private const val SAMPLE_DIR = "XFilesProfile"
 private const val SAMPLE_PATH = "/sdcard/Pictures/$SAMPLE_DIR"
@@ -49,16 +52,20 @@ class BaselineProfileGenerator {
     @get:Rule
     val rule = BaselineProfileRule()
 
+    private var firstPass = true
+
     @Test
     fun generate() = rule.collect(packageName = PACKAGE) {
         prepareDevice()
         pressHome()
         startActivityAndWait()
+        leaveWelcome()
 
         // A fresh install opens with internal storage expanded; later passes find it collapsed.
         expand("Internal shared storage")
         expand("Pictures")
         expand(SAMPLE_DIR)
+        turnBack(SAMPLE_DIR)
         flingList()
 
         // Select a row, then leave selection mode.
@@ -100,10 +107,9 @@ class BaselineProfileGenerator {
         device.pressBack()
         awaitGone(By.text("Appearance"))
 
-        collapse("Internal shared storage")
-
         // App manager: the apps load with their icons. A clean emulator installs only a few,
-        // so the system apps give the list something to scroll.
+        // so the system apps give the list something to scroll. Opening it closes the storage
+        // beside it in the same motion.
         expand("App manager")
         expand("Installed")
         expand("System")
@@ -122,6 +128,15 @@ class BaselineProfileGenerator {
         // Screenshots stand in for photos: any real image gives the thumbnail path its work.
         SAMPLE_IMAGES.forEach { device.executeShellCommand("screencap -p $SAMPLE_PATH/$it") }
         device.executeShellCommand("touch " + SAMPLE_OTHERS.joinToString(" ") { "$SAMPLE_PATH/$it" })
+    }
+
+    /** A fresh install opens with the welcome over the tree, once, and takes its time to. */
+    private fun MacrobenchmarkScope.leaveWelcome() {
+        if (!firstPass) return
+        firstPass = false
+        val button = By.res("xfiles_welcome_continue")
+        device.wait(Until.findObject(button), 15_000L)?.click() ?: return
+        awaitGone(button)
     }
 
     /** The tree, or null while it all fits on screen: Compose marks it scrollable only then. */
@@ -166,7 +181,25 @@ class BaselineProfileGenerator {
         if (!row.hasObject(By.desc(from))) return
         row.click()
         await(rowSelector(label).hasChild(By.desc(to)))
+        awaitFolderMotion()
     }
+
+    /** Closes an open folder and opens it again while its rows are still on their way. */
+    private fun MacrobenchmarkScope.turnBack(label: String) {
+        val row = reveal(label).visibleCenter
+        repeat(2) {
+            device.click(row.x, row.y)
+            Thread.sleep(150)
+        }
+        await(rowSelector(label).hasChild(By.desc("Collapse")))
+        awaitFolderMotion()
+    }
+
+    /**
+     * The list has its new rows in their places at once, and that is all that shows here, but what
+     * is on screen slides there, and a row takes no tap while it is elsewhere.
+     */
+    private fun awaitFolderMotion() = Thread.sleep(FOLDER_MOTION_MS)
 
     /** One fling down, then back to the top. */
     private fun MacrobenchmarkScope.flingList() {
@@ -176,9 +209,9 @@ class BaselineProfileGenerator {
     }
 
     /**
-     * Waits for the rows to stop moving: they slide while a folder expands or collapses and while
-     * a fling runs out. waitForIdle doesn't cover this, as Compose sends no accessibility events
-     * for moves, and a row tapped mid-slide takes the tap somewhere else.
+     * Waits for the rows to stop moving, as when a fling runs out. waitForIdle doesn't cover this,
+     * as Compose sends no accessibility events for moves, and a row tapped mid-slide takes the tap
+     * somewhere else.
      */
     private fun MacrobenchmarkScope.awaitSettled() {
         var last: List<Rect>? = null
