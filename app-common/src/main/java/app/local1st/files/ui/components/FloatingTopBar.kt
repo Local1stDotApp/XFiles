@@ -35,7 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
@@ -218,10 +218,17 @@ fun BlurredTopBar(
  */
 @Composable
 fun rememberBarBackdrop(page: Color, atTop: Boolean, backdrop: Backdrop? = LocalBackdrop.current): Modifier {
-    val blurred = backdrop != null
-    return Modifier
-        .backdropBlur(backdrop, strongAtTop = atTop)
-        .drawBehind { drawRect(tint(page, atTop, blurred)) }
+    // The same instance across recompositions, so the gradient is built again only when the bar's
+    // size changes, not each time the content under the bar redraws.
+    return remember(page, atTop, backdrop) {
+        val blurred = backdrop != null
+        Modifier
+            .backdropBlur(backdrop, strongAtTop = atTop)
+            .drawWithCache {
+                val brush = tint(page, atTop, blurred)
+                onDrawBehind { drawRect(brush) }
+            }
+    }
 }
 
 private fun tint(page: Color, atTop: Boolean, blurred: Boolean): Brush {

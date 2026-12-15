@@ -38,6 +38,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +60,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -386,8 +388,7 @@ private fun ExpandChevron(
     animate: Boolean,
 ) {
     val target = if (expanded) 90f else 0f
-    val animated by animateFloatAsState(target, label = "chevron")
-    val rotation = if (animate) animated else target
+    val turned = animateFloatAsState(target, label = "chevron")
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     // Separate sibling so Layout Inspector reports the canvas inset from the
     // selection highlight. Padding on the canvas itself is part of that node's
@@ -396,6 +397,23 @@ private fun ExpandChevron(
     Canvas(
         Modifier
             .size(ChevronSize)
+            .then(
+                if (!animate) Modifier
+                else Modifier.layout { measurable, constraints ->
+                    val chevron = measurable.measure(constraints)
+                    val mirror = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
+                    layout(chevron.width, chevron.height) {
+                        // Turning it as a layer leaves the row as it is drawn. The layer stays, at
+                        // rest, until the chevron is next laid out: taking it away as the turn ends
+                        // would draw the row again in the middle of the folder's motion.
+                        if (Snapshot.withoutReadObservation { turned.value } != target) {
+                            chevron.placeWithLayer(0, 0) { rotationZ = mirror * (turned.value - target) }
+                        } else {
+                            chevron.place(0, 0)
+                        }
+                    }
+                },
+            )
             .semantics {
                 if (label != null) {
                     contentDescription = label
@@ -403,10 +421,8 @@ private fun ExpandChevron(
             },
     ) {
         // Rotate in the draw scope so the layout box stays in this slot.
-        // Modifier.rotate() attaches a graphics layer; when the chevron points
-        // down, Layout Inspector reports that layer on top of the folder icon.
         // Mirrored right to left, it points at the content and still turns down.
-        mirrorForRtl { rotate(rotation) {
+        mirrorForRtl { rotate(target) {
             // 90° tip (45° arms), same opening as Material's chevron, without its
             // 24dp-viewport padding. A square corner-to-corner stroke was ~53° and
             // read as a spike.

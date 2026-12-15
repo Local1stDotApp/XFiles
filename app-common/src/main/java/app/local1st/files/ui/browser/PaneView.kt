@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -47,6 +48,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -200,6 +202,12 @@ fun PaneView(
             val branch = remember(state.nodes, state.focusedDirId) {
                 branchLines(state.nodes, state.nodes.indexOfFirst { it.entry.id == state.focusedDirId })
             }
+            val rowsBack = remember(state.nodes, state.focusedDirId) {
+                rowsAfterFocusedFolder(state.nodes, state.focusedDirId)
+            }
+            val addLocationBack = remember(state.nodes, state.focusedDirId) {
+                keepsAddLocationRow(state.nodes, state.focusedDirId)
+            }
             // Rows scroll edge-to-edge under the status bar and the floating breadcrumb;
             // the top inset only keeps row 0 initially clear of both.
             val headerHeight = paneHeaderHeight()
@@ -216,16 +224,19 @@ fun PaneView(
                         bottom = contentPadding.calculateBottomPadding(),
                     ),
                     // With the pane's colour inside, so the blur is of the pane as it looks.
+                    // Without a blur (before Android 13) the Surface's colour already shows, and
+                    // a second fill would cost every frame.
                     modifier = Modifier
                         .fillMaxSize()
                         .backdropSource(backdrop)
-                        .background(paneColor),
+                        .then(if (backdrop != null) Modifier.background(paneColor) else Modifier),
                 ) {
                     items(
                         count = state.nodes.size,
                         key = { state.nodes[it].key },
                     ) { index ->
                         val node = state.nodes[index]
+                        if (index in rowsBack) KeepComposed()
                         EntryRow(
                             node = node,
                             selected = node.entry.id in state.selection,
@@ -259,6 +270,7 @@ fun PaneView(
                         )
                     }
                     item(key = "action:add-location") {
+                        if (addLocationBack) KeepComposed()
                         AddLocationRow(
                             enabled = !state.snapshotOnly,
                             onClick = {
@@ -305,6 +317,21 @@ fun PaneView(
                 },
             )
         }
+    }
+}
+
+/**
+ * Keeps this list item composed while it is off screen. Opening a folder pushes the rows after it
+ * off screen, where the list would let go of them, and closing the folder brings them all back in
+ * its animation's first frame: composing them again there took 45-90 ms on an Android 9 phone.
+ * The rows after the focused folder keep themselves (see [rowsAfterFocusedFolder]).
+ */
+@Composable
+private fun KeepComposed() {
+    val container = LocalPinnableContainer.current
+    DisposableEffect(container) {
+        val handle = container?.pin()
+        onDispose { handle?.release() }
     }
 }
 

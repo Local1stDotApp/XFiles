@@ -4,8 +4,39 @@ import java.text.DateFormat
 import java.text.NumberFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 object Format {
+
+    /**
+     * The formatters for one locale and time zone. A browser row formats its date (and a file its
+     * size) each time it is composed, and building a DateFormat costs about a millisecond on an
+     * Android 9 phone: closing a folder brings half a screen of rows in within one frame. They
+     * are not thread-safe, so each thread keeps its own.
+     */
+    private class Formatters(val locale: Locale, val zone: String, val builtAt: Long) {
+        val dateTime: DateFormat = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale)
+        val size: NumberFormat = NumberFormat.getNumberInstance(locale).apply { minimumFractionDigits = 0 }
+        val count: NumberFormat = NumberFormat.getIntegerInstance(locale)
+    }
+
+    private val cache = ThreadLocal<Formatters>()
+
+    private const val KEEP_NANOS = 5_000_000_000L
+
+    /**
+     * This thread's formatters, built again when the default locale or time zone changes, and every
+     * few seconds: a DateFormat takes the phone's 12 or 24-hour setting only as it is built.
+     */
+    private fun formatters(): Formatters {
+        val locale = Locale.getDefault()
+        val zone = TimeZone.getDefault().id
+        val now = System.nanoTime()
+        cache.get()?.let {
+            if (it.locale == locale && it.zone == zone && now - it.builtAt < KEEP_NANOS) return it
+        }
+        return Formatters(locale, zone, now).also(cache::set)
+    }
 
     fun bytes(bytes: Long): String {
         if (bytes < 0) return ""
@@ -17,22 +48,17 @@ object Format {
             value /= 1024
             unit++
         }
-        val number = NumberFormat.getNumberInstance(Locale.getDefault()).apply {
+        val number = formatters().size.apply {
             maximumFractionDigits = if (value >= 100) 0 else 1
-            minimumFractionDigits = 0
         }.format(value)
         return "$number ${units[unit]}"
     }
 
     fun dateTime(epochMillis: Long): String =
-        if (epochMillis <= 0) "" else DateFormat.getDateTimeInstance(
-            DateFormat.SHORT,
-            DateFormat.SHORT,
-            Locale.getDefault(),
-        ).format(Date(epochMillis))
+        if (epochMillis <= 0) "" else formatters().dateTime.format(Date(epochMillis))
 
     /** A count with the locale's digit grouping, e.g. 182,340. */
-    fun count(n: Int): String = NumberFormat.getIntegerInstance(Locale.getDefault()).format(n)
+    fun count(n: Int): String = formatters().count.format(n)
 
     /** Browser row subtitle: size or item count plus date. */
     fun details(vararg parts: String): String =

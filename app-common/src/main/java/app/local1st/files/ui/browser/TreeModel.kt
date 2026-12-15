@@ -84,6 +84,52 @@ fun focusedPathNames(focusedDirId: String?, nodes: List<TreeNode>): Map<String, 
     return nodes.filter { it.entry.id in path }.associate { it.entry.id to it.entry.name }
 }
 
+/**
+ * How many rows after the focused folder's own rows its pane keeps composed: enough to fill a phone
+ * screen below the folder once it closes.
+ */
+internal const val ROWS_KEPT_AFTER_FOCUS = 16
+
+/**
+ * Up to [max] rows that follow the focused folder, past its own rows while it is open. Opening the
+ * folder pushes them off screen and closing it brings them back. They are the same rows whether it
+ * is open or closed, so a list that keeps them composed keeps the same rows as the folder opens and
+ * closes, and changes them only when the focus moves.
+ */
+internal fun rowsAfterFocusedFolder(
+    nodes: List<TreeNode>,
+    focusedId: String?,
+    max: Int = ROWS_KEPT_AFTER_FOCUS,
+): IntRange {
+    val end = focusedFolderEnd(nodes, focusedId)
+    if (end < 0) return IntRange.EMPTY
+    return end until minOf(end + max, nodes.size)
+}
+
+/**
+ * Whether the list's add-location row, which comes after its last row, is one of the rows after
+ * the focused folder that [rowsAfterFocusedFolder] counts up to [max].
+ */
+internal fun keepsAddLocationRow(
+    nodes: List<TreeNode>,
+    focusedId: String?,
+    max: Int = ROWS_KEPT_AFTER_FOCUS,
+): Boolean {
+    val end = focusedFolderEnd(nodes, focusedId)
+    return end >= 0 && nodes.size - end < max
+}
+
+/** The index after the focused folder's own rows, or -1 when it has no row. */
+private fun focusedFolderEnd(nodes: List<TreeNode>, focusedId: String?): Int {
+    if (focusedId == null) return -1
+    val folder = nodes.indexOfFirst { it.entry.id == focusedId }
+    if (folder < 0) return -1
+    val depth = nodes[folder].depth
+    var end = folder + 1
+    while (end < nodes.size && nodes[end].depth > depth) end++
+    return end
+}
+
 /** One visible row of a pane's flattened tree. */
 @Immutable
 data class TreeNode(

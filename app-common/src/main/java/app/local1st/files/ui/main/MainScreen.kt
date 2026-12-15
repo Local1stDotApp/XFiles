@@ -107,7 +107,11 @@ import app.local1st.files.di.Graph
 import app.local1st.files.ui.navigationBarsStable
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.ui.browser.CrumbBarHeight
+import app.local1st.files.ui.browser.PaneController
+import app.local1st.files.ui.browser.PaneUiState
 import app.local1st.files.ui.browser.PaneView
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import app.local1st.files.ui.dialogs.paneLocationPath
 import app.local1st.files.ui.components.TooltipIconButton
 import app.local1st.files.ui.dialogs.DialogRequest
@@ -124,10 +128,12 @@ private val CompactIosChevronSize = 12.dp
 fun MainScreen(vm: MainViewModel = viewModel()) {
     val sessionReady by vm.sessionReady.collectAsStateWithLifecycle()
     val activePane by vm.activePane.collectAsStateWithLifecycle()
-    val activeState by vm.panes[activePane].state.collectAsStateWithLifecycle()
+    // Only what this screen shows of each pane: opening or closing a folder changes none of it,
+    // so the screen, its toolbar and its pager skip while the pane redraws its own rows.
+    val activeState = paneSummary(vm.panes[activePane])
     val otherPaneController = vm.panes[1 - activePane]
-    val otherPaneState by otherPaneController.state.collectAsStateWithLifecycle()
-    val otherPaneDestination = otherPaneController.focusedDirEntry()
+    val otherPaneState = paneSummary(otherPaneController)
+    val otherPaneDestination = otherPaneState.focusedEntry
     val otherPaneName = paneLocationName(otherPaneDestination, otherPaneState.focusedDirId)
     val mountedVolumes by Graph.roots.mountedVolumes.collectAsStateWithLifecycle()
     // Same list instance until the volumes change, so the lambdas that capture it (the pane
@@ -152,7 +158,7 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
     val coveredPane = toolsSide.takeIf { toolsLayout.besideTree }
 
     val selectionCount = activeState.selection.size
-    val selected = if (selectionCount > 0) vm.activeCtrl.selectionEntries() else emptyList()
+    val selected = activeState.selectedEntries
     val selectedFiles = selected.filter { !it.isDir }
     val canRestoreSelection = selected.isNotEmpty() && selected.all { entry ->
         entry.scheme == XId.SCHEME_FILE &&
@@ -215,7 +221,8 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
             Modifier
                 .fillMaxSize()
                 .backdropSource(backdrop)
-                .background(MaterialTheme.colorScheme.background),
+                // For the blur; without one (before Android 13) the Box above already paints it.
+                .then(if (backdrop != null) Modifier.background(MaterialTheme.colorScheme.background) else Modifier),
         ) {
             val wide = maxWidth >= 700.dp
             // A tool beside a tree needs room under its own bars; phones in landscape keep the
@@ -308,13 +315,12 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                         },
                         headerOverlay = {
                             val targetPane = 1 - page
-                            val targetController = vm.panes[targetPane]
                             val targetState = if (targetPane == activePane) {
                                 activeState
                             } else {
                                 otherPaneState
                             }
-                            val targetDestination = targetController.focusedDirEntry()
+                            val targetDestination = targetState.focusedEntry
                             OtherPaneTargetChip(
                                 name = paneLocationName(
                                     targetDestination,
@@ -610,6 +616,38 @@ private fun OtherPaneTargetChip(
             }
         }
     }
+}
+
+/**
+ * The part of a pane [MainScreen] shows. [focusedEntry] and [selectedEntries] come from the pane's
+ * listings, which are not snapshot state: they are looked up again with every new state, so the
+ * other pane's target chip turns ready once a restored focus is listed.
+ */
+private data class PaneSummary(
+    val selection: Set<String>,
+    val snapshotOnly: Boolean,
+    val focusedDirId: String?,
+    val focusedEntry: XEntry?,
+    val selectedEntries: List<XEntry>,
+)
+
+private fun PaneController.summary(state: PaneUiState) = PaneSummary(
+    selection = state.selection,
+    snapshotOnly = state.snapshotOnly,
+    focusedDirId = state.focusedDirId,
+    focusedEntry = focusedDirEntry(),
+    selectedEntries = if (state.selection.isEmpty()) emptyList() else selectionEntries(),
+)
+
+/**
+ * [pane]'s [PaneSummary], read so that the caller recomposes when the summary changes and not on
+ * every new list of rows.
+ */
+@Composable
+private fun paneSummary(pane: PaneController): PaneSummary {
+    val summaries = remember(pane) { pane.state.map { pane.summary(it) }.distinctUntilChanged() }
+    val initial = remember(pane) { pane.summary(pane.state.value) }
+    return summaries.collectAsStateWithLifecycle(initial).value
 }
 
 @Composable

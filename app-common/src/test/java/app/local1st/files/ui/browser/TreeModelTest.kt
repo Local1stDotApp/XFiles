@@ -2,7 +2,9 @@ package app.local1st.files.ui.browser
 
 import app.local1st.files.core.fs.XEntry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TreeModelTest {
@@ -183,5 +185,82 @@ class TreeModelTest {
             branchLines(rows, focusIndex = 4),
         )
         assertEquals(List(rows.size) { BranchLines.None }, branchLines(rows, focusIndex = -1))
+    }
+
+    private fun row(id: String, depth: Int, expanded: Boolean = false) = TreeNode(
+        entry = XEntry(id = id, name = id.substringAfterLast('/'), isDir = true),
+        key = id,
+        depth = depth,
+        expanded = expanded,
+        loading = false,
+        guides = emptyList(),
+        isLastChild = false,
+    )
+
+    @Test
+    fun rowsAfterFocusedFolderAreTheOnesItsClosingBringsBack() {
+        val nodes = listOf(
+            row("file:///s", 0, expanded = true),
+            row("file:///s/a", 1),
+            row("file:///s/dl", 1, expanded = true),
+            row("file:///s/dl/x", 2, expanded = true),
+            row("file:///s/dl/x/y", 3),
+            row("file:///s/dl/z", 2),
+            row("file:///s/m", 1),
+            row("file:///s/p", 1),
+            row("file:///t", 0),
+        )
+
+        assertEquals(6..8, rowsAfterFocusedFolder(nodes, "file:///s/dl"))
+        assertEquals(6..7, rowsAfterFocusedFolder(nodes, "file:///s/dl", max = 2))
+        // Rows deeper inside it are its own; the next row at its depth or above ends them.
+        assertEquals(5..8, rowsAfterFocusedFolder(nodes, "file:///s/dl/x"))
+        assertEquals(8..8, rowsAfterFocusedFolder(nodes, "file:///s"))
+    }
+
+    @Test
+    fun rowsAfterFocusedFolderAreTheSameRowsOpenOrClosed() {
+        val open = listOf(
+            row("file:///s", 0, expanded = true),
+            row("file:///s/dl", 1, expanded = true),
+            row("file:///s/dl/x", 2),
+            row("file:///s/dl/y", 2),
+            row("file:///s/m", 1),
+            row("file:///s/p", 1),
+        )
+        val closed = listOf(open[0], row("file:///s/dl", 1), open[4], open[5])
+
+        assertEquals(
+            rowsAfterFocusedFolder(open, "file:///s/dl").map { open[it].key },
+            rowsAfterFocusedFolder(closed, "file:///s/dl").map { closed[it].key },
+        )
+    }
+
+    @Test
+    fun rowsAfterFocusedFolderAreNoneWithoutAFocusInTheList() {
+        val nodes = listOf(row("file:///s", 0, expanded = true), row("file:///s/a", 1), row("file:///s/b", 1))
+
+        assertEquals(IntRange.EMPTY, rowsAfterFocusedFolder(nodes, "file:///gone"))
+        assertEquals(IntRange.EMPTY, rowsAfterFocusedFolder(nodes, null))
+        // Nothing after it: nothing to keep.
+        assertEquals(IntRange.EMPTY, rowsAfterFocusedFolder(nodes, "file:///s"))
+    }
+
+    @Test
+    fun theAddLocationRowIsKeptWhenFewRowsFollowTheFocusedFolder() {
+        val nodes = listOf(
+            row("file:///s", 0, expanded = true),
+            row("file:///s/dl", 1, expanded = true),
+            row("file:///s/dl/x", 2),
+            row("file:///s/m", 1),
+        )
+
+        assertTrue(keepsAddLocationRow(nodes, "file:///s/dl"))
+        assertFalse(keepsAddLocationRow(nodes, "file:///s/dl", max = 1))
+        assertTrue(keepsAddLocationRow(nodes, "file:///s/dl", max = 2))
+        // Its own rows do not count: here the folder is the list's last.
+        assertTrue(keepsAddLocationRow(nodes.dropLast(1), "file:///s/dl", max = 1))
+        assertFalse(keepsAddLocationRow(nodes, null))
+        assertFalse(keepsAddLocationRow(nodes, "file:///gone"))
     }
 }
