@@ -12,6 +12,7 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.drawable.toBitmap
 import app.local1st.files.core.fs.XEntry
 import java.io.File
+import java.util.Locale
 
 object IntentUtils {
 
@@ -87,6 +88,12 @@ object IntentUtils {
         context.launch(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     } catch (_: Throwable) {
         false
+    }
+
+    /** Shows a place, marked with [label], in the user's map app. False when there is none. */
+    fun openMap(context: Context, latitude: Double, longitude: Double, label: String): Boolean {
+        val place = String.format(Locale.ROOT, "%.6f,%.6f", latitude, longitude)
+        return context.launch(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$place?q=${Uri.encode("$place($label)", ",")}")))
     }
 
     /** Writes to [address] in the user's email app. False when there is none. */

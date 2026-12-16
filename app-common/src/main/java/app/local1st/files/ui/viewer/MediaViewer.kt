@@ -80,6 +80,8 @@ import kotlinx.coroutines.withContext
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.fs.XId
 import app.local1st.files.core.fs.priv.PrivilegedAccess
+import app.local1st.files.core.media.hasId3
+import app.local1st.files.core.media.latin1Mended
 import app.local1st.files.di.Graph
 import app.local1st.files.core.util.FileCategory
 import app.local1st.files.core.util.FileTypes
@@ -402,8 +404,12 @@ private fun AudioPlayerScreen(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 16.dp).testTag("xfiles_media_title"),
                     )
+                    val artist = remember(metadata) {
+                        val tracks = player.currentTracks.groups.flatMap { group -> List(group.length, group::getTrackFormat) }
+                        metadata.artist?.toString()?.let { if (hasId3(tracks)) latin1Mended(listOf(it)).single() else it }
+                    }
                     Text(
-                        metadata.artist?.toString()?.takeIf { it.isNotBlank() } ?: stringResource(R.string.unknown_artist),
+                        artist?.takeIf { it.isNotBlank() } ?: stringResource(R.string.unknown_artist),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp),

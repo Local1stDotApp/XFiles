@@ -1,7 +1,6 @@
 package app.local1st.files.ui.viewer
 
 import android.content.Context
-import android.content.res.Resources
 import android.icu.text.LocaleDisplayNames
 import android.icu.util.ULocale
 import android.os.Handler
@@ -155,6 +154,7 @@ import app.local1st.files.core.text.TextRowIndexStore
 import app.local1st.files.core.text.detectTextEncoding
 import app.local1st.files.core.text.isTextCodingFailure
 import app.local1st.files.core.text.legacyEncodingHints
+import app.local1st.files.core.text.readerLocales
 import app.local1st.files.core.text.selectableEncodings
 import app.local1st.files.core.util.AxmlDecoder
 import app.local1st.files.core.util.Format
@@ -2233,12 +2233,6 @@ private fun textRowStyle(base: TextStyle, scale: Float): TextStyle = base.copy(
     lineHeight = if (base.lineHeight.isSpecified) base.lineHeight * scale else base.lineHeight,
     textDirection = TextDirection.Content,
 )
-
-/** The app's language first, then the device's, for guessing what a legacy file was written in. */
-private fun readerLocales(): List<Locale> {
-    val device = Resources.getSystem().configuration.locales
-    return listOf(Locale.getDefault()) + (0 until device.size()).map { device[it] }
-}
 
 /** What the More menu has for text alone. */
 @Composable

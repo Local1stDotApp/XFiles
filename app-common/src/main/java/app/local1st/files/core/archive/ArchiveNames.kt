@@ -2,6 +2,7 @@ package app.local1st.files.core.archive
 
 import app.local1st.files.core.text.charsetOrNull
 import app.local1st.files.core.text.chineseLegacyCharset
+import app.local1st.files.core.text.looksLikeGbk
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
@@ -71,31 +72,6 @@ internal object ArchiveNames {
         if (own != null && own.yieldsToGbk) strictAll(names, own.charset)?.let { return it }
         if (CP437 != null) strictAll(names, CP437)?.let { return it }
         return names.map { String(it, Charsets.ISO_8859_1) }
-    }
-
-    /**
-     * Whether [names] read as GBK text: at least half of their two-byte characters lie where
-     * GB 2312 keeps its symbols and hanzi, a lead byte of A1-A9 or B0-F7 with a trail byte of
-     * A1-FE.
-     */
-    private fun looksLikeGbk(names: List<ByteArray>): Boolean {
-        var pairs = 0
-        var gb2312 = 0
-        for (name in names) {
-            var i = 0
-            while (i < name.size) {
-                val lead = name[i].toInt() and 0xFF
-                if (lead < 0x80 || i + 1 == name.size) {
-                    i++
-                    continue
-                }
-                val trail = name[i + 1].toInt() and 0xFF
-                pairs++
-                if ((lead in 0xA1..0xA9 || lead in 0xB0..0xF7) && trail in 0xA1..0xFE) gb2312++
-                i += 2
-            }
-        }
-        return pairs > 0 && gb2312 * 2 >= pairs
     }
 
     /**

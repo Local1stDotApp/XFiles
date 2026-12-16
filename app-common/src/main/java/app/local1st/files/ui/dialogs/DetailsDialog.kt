@@ -69,6 +69,7 @@ import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.fs.hasFolderSize
 import app.local1st.files.core.fs.mayNeedNetwork
 import app.local1st.files.core.fs.openEntry
+import app.local1st.files.core.media.actualImageType
 import app.local1st.files.core.util.Checksum
 import app.local1st.files.core.util.ChecksumVerdict
 import app.local1st.files.core.util.Checksums
@@ -98,6 +99,7 @@ internal fun DetailsDialog(entry: XEntry, nameOf: (id: String) -> String?, onDis
         detailLocationOf(entry, volumeRoots, binName, nameOf)
     }
     val folderSize = if (hasFolderSize(entry)) rememberFolderSize(entry) else null
+    val media = rememberMediaInfo(entry)
     AlertDialog(
         onDismissRequest = onDismiss,
         // The name heads the text, styled as the title, so it scrolls with the details.
@@ -115,13 +117,14 @@ internal fun DetailsDialog(entry: XEntry, nameOf: (id: String) -> String?, onDis
                     color = AlertDialogDefaults.titleContentColor,
                     modifier = Modifier.padding(bottom = 16.dp),
                 )
-                if (location != null) Text(stringResource(R.string.location, location))
+                if (location != null) DetailLine(R.string.location, location)
                 // Another app may hand over a file without saying how long it is.
-                if (!entry.isDir && entry.size >= 0L) Text(stringResource(R.string.size, Format.bytes(entry.size)))
+                if (!entry.isDir && entry.size >= 0L) DetailLine(R.string.size, Format.bytes(entry.size))
                 if (folderSize != null) FolderSizeLines(folderSize)
                 // A storage volume has no time of its own.
-                if (entry.mtime > 0L) Text(stringResource(R.string.modified, Format.dateTime(entry.mtime)))
-                entry.mime?.let { Text(stringResource(R.string.file_type, it)) }
+                if (entry.mtime > 0L) DetailLine(R.string.modified, Format.dateTime(entry.mtime))
+                actualImageType(entry.mime, media?.image?.mime)?.let { DetailLine(R.string.file_type, it) }
+                if (media != null) MediaLines(entry, media)
                 if (folderSize?.paused == true) {
                     FilledTonalButton(
                         onClick = folderSize::goOn,
@@ -205,11 +208,9 @@ private fun FolderSizeLines(state: FolderSizeState) {
     val started = state.finished || totals != FolderTotals()
     val atLeast = state.paused || (state.finished && totals.atLeast)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            stringResource(
-                if (atLeast) R.string.size_at_least else R.string.size,
-                if (started) Format.bytes(totals.bytes) else "…",
-            ),
+        DetailLine(
+            if (atLeast) R.string.size_at_least else R.string.size,
+            if (started) Format.bytes(totals.bytes) else "…",
             Modifier.testTag("xfiles_folder_size"),
         )
         if (state.counting) {

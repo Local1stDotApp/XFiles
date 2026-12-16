@@ -2,6 +2,8 @@ package app.local1st.files.core.util
 
 import java.text.DateFormat
 import java.text.NumberFormat
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -18,6 +20,7 @@ object Format {
         val dateTime: DateFormat = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale)
         val size: NumberFormat = NumberFormat.getNumberInstance(locale).apply { minimumFractionDigits = 0 }
         val count: NumberFormat = NumberFormat.getIntegerInstance(locale)
+        val plain: NumberFormat = NumberFormat.getNumberInstance(locale).apply { isGroupingUsed = false }
     }
 
     private val cache = ThreadLocal<Formatters>()
@@ -57,10 +60,21 @@ object Format {
     fun dateTime(epochMillis: Long): String =
         if (epochMillis <= 0) "" else formatters().dateTime.format(Date(epochMillis))
 
+    /** A time off a clock of which the zone is not known, such as a camera's: it shows as it stands. */
+    fun dateTime(clockTime: LocalDateTime): String {
+        val format = formatters().dateTime.clone() as DateFormat
+        format.timeZone = TimeZone.getTimeZone("UTC")
+        return format.format(Date(clockTime.toInstant(ZoneOffset.UTC).toEpochMilli()))
+    }
+
     /** A count with the locale's digit grouping, e.g. 182,340. */
     fun count(n: Int): String = count(n.toLong())
 
     fun count(n: Long): String = formatters().count.format(n)
+
+    /** A measurement such as 4000 or 2.5: no grouping, and no more than [decimals] digits after the point. */
+    fun number(value: Double, decimals: Int): String =
+        formatters().plain.apply { maximumFractionDigits = decimals }.format(value)
 
     /** Browser row subtitle: size or item count plus date. */
     fun details(vararg parts: String): String =

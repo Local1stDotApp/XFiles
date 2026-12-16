@@ -91,6 +91,8 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.video)
     implementation(libs.coil.gif)
+    // Coil and Media3 bring it along anyway.
+    implementation(libs.androidx.exifinterface)
 
     // RAR 1.x archives only (see productFlavors above): junrar is pure Java but under the UnRAR
     // licence.

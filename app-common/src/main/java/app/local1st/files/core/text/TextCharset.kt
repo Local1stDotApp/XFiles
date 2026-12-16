@@ -248,6 +248,31 @@ internal fun chineseLegacyCharset(): Charset? {
     return null
 }
 
+/**
+ * Whether [names] read as GBK text: at least half of their two-byte characters lie where
+ * GB 2312 keeps its symbols and hanzi, a lead byte of A1-A9 or B0-F7 with a trail byte of
+ * A1-FE.
+ */
+internal fun looksLikeGbk(names: List<ByteArray>): Boolean {
+    var pairs = 0
+    var gb2312 = 0
+    for (name in names) {
+        var i = 0
+        while (i < name.size) {
+            val lead = name[i].toInt() and 0xFF
+            if (lead < 0x80 || i + 1 == name.size) {
+                i++
+                continue
+            }
+            val trail = name[i + 1].toInt() and 0xFF
+            pairs++
+            if ((lead in 0xA1..0xA9 || lead in 0xB0..0xF7) && trail in 0xA1..0xFE) gb2312++
+            i += 2
+        }
+    }
+    return pairs > 0 && gb2312 * 2 >= pairs
+}
+
 internal fun charsetOrNull(name: String): Charset? = try {
     if (Charset.isSupported(name)) Charset.forName(name) else null
 } catch (_: Exception) {
