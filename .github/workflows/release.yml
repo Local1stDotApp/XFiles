@@ -136,6 +136,25 @@ jobs:
           ./gradlew :app:assembleFullRelease :app:bundleFullRelease :app:assembleFdroidRelease
           -PbuildNumber=${{ steps.decide.outputs.build }} --no-daemon
 
+      # Zopfli compresses the same files about 4 % better, and phones read the result like any other
+      # APK. Repacking drops the signature, so the APK is signed again, with the v2 scheme like
+      # Gradle does. Google Play and F-Droid pack and sign their own APKs.
+      - name: Recompress the APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -eu
+          TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          APK=app/build/outputs/apk/full/release/app-full-release.apk
+          "$TOOLS/zipalign" -f -z -P 16 4 "$APK" "$RUNNER_TEMP/packed.apk"
+          "$TOOLS/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled false \
+            --out "$APK" "$RUNNER_TEMP/packed.apk"
+          "$TOOLS/apksigner" verify "$APK"
+
       # Not attached to the public release: the AAB is only useful for a Play upload,
       # and shipping it alongside the APK would just confuse people. Grab it from the
       # run's artifacts when you need to push a Play build.
