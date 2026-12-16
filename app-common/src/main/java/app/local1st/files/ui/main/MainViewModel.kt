@@ -21,6 +21,7 @@ import app.local1st.files.core.fs.XId
 import app.local1st.files.core.ops.BackgroundJob
 import app.local1st.files.core.ops.BackgroundJobs
 import app.local1st.files.core.ops.FileOp
+import app.local1st.files.core.ops.OpState
 import app.local1st.files.core.ops.OpsService
 import app.local1st.files.core.ops.canEditCreatedTextFile
 import app.local1st.files.core.ops.canMoveSource
@@ -48,6 +49,7 @@ import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.time.LocalDate
 import java.util.zip.ZipFile
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import app.local1st.files.ui.browser.PaneController
@@ -64,12 +66,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -128,7 +133,21 @@ class MainViewModel : ViewModel() {
     /** A file open beside the tree on a tablet (see [PaneTools]); null otherwise. */
     val paneViewer = MutableStateFlow<ViewerRequest?>(null)
 
+    private val _deleting = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Ids a delete is at work on. */
+    val deleting: StateFlow<Set<String>> = _deleting.asStateFlow()
+
+    private val _deletedMeanwhile = MutableStateFlow<Set<String>>(emptySet())
+
+    /**
+     * Ids deleted since a viewer opened. It goes through the folder as it was then, and leaves
+     * these out. Undo takes an id out of here again.
+     */
+    val deletedMeanwhile: StateFlow<Set<String>> = _deletedMeanwhile.asStateFlow()
+
     private fun showViewer(request: ViewerRequest) {
+        _deletedMeanwhile.value = emptySet()
         if (PaneTools.open(PaneToolKind.VIEWER, request.toolId())) {
             paneViewer.value = request
             return
@@ -225,7 +244,7 @@ class MainViewModel : ViewModel() {
                     snackbar.tryEmit(event.message)
                 } else {
                     snackbarActions.tryEmit(
-                        SnackbarAction(event.message, text(R.string.undo)) { Graph.opEngine.submit(undo) },
+                        SnackbarAction(event.message, text(R.string.undo)) { undoDelete(undo) },
                     )
                 }
             }
@@ -1009,12 +1028,22 @@ class MainViewModel : ViewModel() {
         }
     }
 
+    /** Ids whose delete was asked for and is still being looked into, before it asks or starts. */
+    private val planningDelete: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     /**
      * The one delete: to the recycle bin where the volume has one, permanent elsewhere.
      * Permanent removal of binned items is Empty recycle bin's job.
      */
     fun requestDelete(entries: List<XEntry> = activeCtrl.selectionEntries()) {
         if (entries.isEmpty()) return
+        // A second tap before the first has an answer, or while that delete is still at work.
+        if (entries.all { it.id in planningDelete || it.id in _deleting.value }) {
+            if (dialog.value is DialogRequest.EntryMenu) dialog.value = null
+            return
+        }
+        val ids = entries.mapTo(HashSet()) { it.id }
+        planningDelete += ids
         // disposition walks StorageManager when the mount cache is stale.
         viewModelScope.launch {
             val plan = try {
@@ -1057,7 +1086,7 @@ class MainViewModel : ViewModel() {
                 plan.mode,
                 trashableIds = plan.trashableIds,
             )
-        }
+        }.invokeOnCompletion { planningDelete -= ids }
     }
 
     /**
@@ -1078,11 +1107,13 @@ class MainViewModel : ViewModel() {
         permanent: Boolean = false,
     ) {
         dialog.value = null
+        val ids = entries.mapTo(HashSet()) { it.id }
         viewModelScope.launch {
+            _deleting.update { it + ids }
             try {
                 // The op title reads the mount list before the worker starts.
                 // Inferred "permanent" is not latched: the worker asks the bin again.
-                withContext(Dispatchers.IO) {
+                val running = withContext(Dispatchers.IO) {
                     Graph.opEngine.submit(
                         if (permanent) {
                             FileOp.Delete(entries, permanent = true)
@@ -1095,15 +1126,36 @@ class MainViewModel : ViewModel() {
                         },
                     )
                 }
+                panes.forEach { it.dropSelection(ids) }
+                // A picture deleted in the viewer is not the end of a selection made in the tree.
+                if (!viewerOpen()) activeCtrl.clearSelection()
+                if (running.progress.first { it.state.isOver }.state == OpState.DONE) {
+                    _deletedMeanwhile.update { it + ids }
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
                 snackbar.tryEmit(e.message ?: text(R.string.cannot_read_folder))
-                return@launch
+            } finally {
+                _deleting.update { it - ids }
             }
-            val ids = entries.mapTo(HashSet()) { it.id }
-            panes.forEach { it.dropSelection(ids) }
-            activeCtrl.clearSelection()
+        }
+    }
+
+    private fun viewerOpen(): Boolean =
+        paneViewer.value != null || screenBackStack.last().screen is AppScreen.Viewer
+
+    /** Takes a delete back with [op], and what it brings back returns to the viewer too. */
+    private fun undoDelete(op: FileOp) {
+        val running = Graph.opEngine.submit(op)
+        viewModelScope.launch {
+            running.progress.first { it.state.isOver }
+            val back = withContext(Dispatchers.IO) {
+                _deletedMeanwhile.value.filterTo(HashSet()) { id ->
+                    runCatching { Graph.fsRegistry.forId(id).stat(id) }.getOrNull() != null
+                }
+            }
+            _deletedMeanwhile.update { it - back }
         }
     }
 

@@ -40,7 +40,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
@@ -74,7 +73,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -84,6 +85,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -106,6 +108,7 @@ import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.ui.PlayerView
 import app.local1st.files.R
 import app.local1st.files.core.fs.XEntry
+import app.local1st.files.ui.components.SnackbarRoom
 import app.local1st.files.ui.components.TooltipIconButton
 import app.local1st.files.ui.navigationBarsStable
 import app.local1st.files.ui.topBarsStable
@@ -137,8 +140,8 @@ fun VideoPlayerScreen(
     hasNext: Boolean,
     playError: String? = null,
     speed: Float,
+    actions: ViewerActions,
     onClose: () -> Unit,
-    onOpenWith: () -> Unit,
 ) {
     // All of these are UNKEYED remembers on purpose: long-lived gesture closures
     // (pointerInput below) capture the state objects once, and only an unkeyed
@@ -154,7 +157,7 @@ fun VideoPlayerScreen(
     var sliderPos by remember { mutableStateOf<Float?>(null) }
     var resumeAfterScrub by remember { mutableStateOf(false) }
     var cardDragging by remember { mutableStateOf(false) }
-    var speedMenuOpen by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     var videoAspect by remember { mutableStateOf<Float?>(null) }
     // The player view's bounds in the window: where a picture-in-picture window grows out of.
     var playerBounds by remember { mutableStateOf<android.graphics.Rect?>(null) }
@@ -325,7 +328,7 @@ fun VideoPlayerScreen(
     }
     // Auto-hide only while playing hands-free: a finger on the slider or the card must
     // never have the control it's holding vanish beneath it.
-    val interacting = scrubbing || cardDragging || sliderPos != null || speedMenuOpen
+    val interacting = scrubbing || cardDragging || sliderPos != null || menuOpen
     LaunchedEffect(controlsVisible, playing, interacting, interactionTick) {
         if (controlsVisible && playing && !interacting) {
             delay(AUTO_HIDE_MS)
@@ -342,6 +345,22 @@ fun VideoPlayerScreen(
     var parentHeightPx by remember { mutableIntStateOf(0) }
     var cardHeightPx by remember { mutableIntStateOf(0) }
     var cardOffsetY by remember { mutableFloatStateOf(0f) }
+
+    val density = LocalDensity.current
+    val latestInPip by rememberUpdatedState(inPip)
+    LaunchedEffect(density) {
+        val margin = with(density) { 10.dp.roundToPx() }
+        val snackbar = with(density) { SNACKBAR_HEIGHT.roundToPx() }
+        try {
+            snapshotFlow {
+                // Dragged up far enough, the card leaves the place under it.
+                val below = margin - cardOffsetY.roundToInt()
+                if (!controlsVisible || latestInPip || below >= snackbar) 0 else below + cardHeightPx
+            }.collect { SnackbarRoom.px = it }
+        } finally {
+            SnackbarRoom.px = 0
+        }
+    }
 
     // Letterboxing on a checkerboard, so a dark frame's edges stay visible. PiP keeps black:
     // its window already has the video's shape.
@@ -502,7 +521,7 @@ fun VideoPlayerScreen(
                             interactionTick++
                         },
                         contentColor = Color.White,
-                        onExpandedChange = { speedMenuOpen = it },
+                        onExpandedChange = { menuOpen = it },
                     )
                     if (pipAvailable) {
                         TooltipIconButton(
@@ -510,13 +529,16 @@ fun VideoPlayerScreen(
                             Icons.Outlined.PictureInPictureAlt,
                         ) { enterPip() }
                     }
-                    TooltipIconButton(
-                        stringResource(R.string.open_with),
-                        Icons.AutoMirrored.Outlined.OpenInNew,
-                    ) {
-                        armPip(armed = false)
-                        onOpenWith()
-                    }
+                    ViewerMenu(
+                        entry,
+                        actions.copy(
+                            openWith = {
+                                armPip(armed = false)
+                                actions.openWith(it)
+                            },
+                        ),
+                        onExpandedChange = { menuOpen = it },
+                    )
                 }
             }
         }
@@ -897,6 +919,7 @@ private val STANDARD_FPS =
     floatArrayOf(23.976f, 24f, 25f, 29.97f, 30f, 48f, 50f, 59.94f, 60f, 90f, 120f)
 
 private const val FALLBACK_FPS = 30f
+private val SNACKBAR_HEIGHT = 72.dp // of one line, with the margins around it
 private const val STALE_SEEK_MS = 800L
 private const val FRAME_SWIPE_DP = 8f // one frame per this much horizontal travel
 private const val EDGE_GUARD_DP = 24 // scrub dead zone at screen edges (back gesture)

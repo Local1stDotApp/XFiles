@@ -1,7 +1,10 @@
 package app.local1st.files.ui.dialogs
 
 import android.content.ClipData
+import android.content.ContentResolver
+import android.content.Context
 import android.os.Build
+import android.provider.MediaStore
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,6 +38,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -53,6 +57,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -82,9 +87,14 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 internal fun DetailsDialog(entry: XEntry, nameOf: (id: String) -> String?, onDismiss: () -> Unit) {
+    val context = LocalContext.current
     val volumeRoots = Graph.roots.mountedVolumes.collectAsState().value.map { it.path }
     val binName = stringResource(R.string.recycle_bin)
-    val location = remember(entry.id, volumeRoots) {
+    val handedOver = entry.scheme == ContentResolver.SCHEME_CONTENT
+    val giver by produceState<String?>(null, entry.id) {
+        if (handedOver) value = withContext(Dispatchers.IO) { giverOf(context, entry) }
+    }
+    val location = if (handedOver) giver else remember(entry.id, volumeRoots) {
         detailLocationOf(entry, volumeRoots, binName, nameOf)
     }
     val folderSize = if (hasFolderSize(entry)) rememberFolderSize(entry) else null
@@ -105,8 +115,9 @@ internal fun DetailsDialog(entry: XEntry, nameOf: (id: String) -> String?, onDis
                     color = AlertDialogDefaults.titleContentColor,
                     modifier = Modifier.padding(bottom = 16.dp),
                 )
-                Text(stringResource(R.string.location, location))
-                if (!entry.isDir) Text(stringResource(R.string.size, Format.bytes(entry.size)))
+                if (location != null) Text(stringResource(R.string.location, location))
+                // Another app may hand over a file without saying how long it is.
+                if (!entry.isDir && entry.size >= 0L) Text(stringResource(R.string.size, Format.bytes(entry.size)))
                 if (folderSize != null) FolderSizeLines(folderSize)
                 // A storage volume has no time of its own.
                 if (entry.mtime > 0L) Text(stringResource(R.string.modified, Format.dateTime(entry.mtime)))
@@ -122,6 +133,22 @@ internal fun DetailsDialog(entry: XEntry, nameOf: (id: String) -> String?, onDis
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
+}
+
+/**
+ * Where a file is that another app handed over: its path, which the media library tells, or the
+ * name of the app, which is as much as there is to know of the others.
+ */
+private fun giverOf(context: Context, entry: XEntry): String? {
+    val uri = entry.id.toUri()
+    val path = runCatching {
+        context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+    }.getOrNull()
+    if (path?.startsWith('/') == true) return path
+    return uri.authority?.let { context.packageManager.resolveContentProvider(it, 0) }
+        ?.applicationInfo?.loadLabel(context.packageManager)?.toString()
 }
 
 /** The count of one folder's size while the dialog is open. */

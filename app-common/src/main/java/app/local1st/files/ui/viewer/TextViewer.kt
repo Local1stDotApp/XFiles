@@ -42,25 +42,21 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.automirrored.outlined.WrapText
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EditOff
-import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.TextDecrease
 import androidx.compose.material.icons.outlined.TextIncrease
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -240,9 +236,9 @@ private class EditorHandle {
 fun TextViewer(
     entry: XEntry,
     startEditing: Boolean = false,
+    actions: ViewerActions,
     onClose: () -> Unit,
     onFileChanged: () -> Unit = {},
-    onOpenWith: () -> Unit,
 ) {
     val context = LocalContext.current
     val cannotRead = stringResource(R.string.cannot_read, entry.name)
@@ -277,7 +273,6 @@ fun TextViewer(
     // Unwrapped, a full-length row is laid out at its whole width, and past this limit that
     // width no longer fits a layout: the scale gives way instead of the viewer crashing.
     val effectiveScale = if (wrap) textScale else minOf(textScale, unwrappedScaleLimit)
-    var menuOpen by remember { mutableStateOf(false) }
     var choosingEncoding by remember { mutableStateOf(false) }
     // Null is "detect it": what the bytes and the reader's languages suggest.
     var encodingOverride by remember(entry.id) { mutableStateOf<TextEncoding?>(null) }
@@ -436,6 +431,12 @@ fun TextViewer(
             toggleEditing()
         }
     }
+    // Deleted here or, beside a tree, over there. What was typed is not in the bin, so with
+    // that the viewer stays until it is saved or dropped.
+    val gone = entry.id in actions.deleted
+    LaunchedEffect(gone, editing, editDirty, saving) {
+        if (gone && !saving && !(editing && editDirty)) closeViewer()
+    }
     // Dirty buffer: prompt. In-flight save: pop would cancel the write. A clean editor
     // leaves predictive back to the screen host.
     BackHandler(enabled = saving || (editing && editDirty)) { requestClose() }
@@ -516,13 +517,8 @@ fun TextViewer(
                     // Not while editing: the bar is full there, and neither the encoding nor
                     // another app can take over a buffer with unsaved changes in it.
                     if (!editing) {
-                        Box {
-                            TooltipIconButton(stringResource(R.string.more), Icons.Outlined.MoreVert) {
-                                menuOpen = true
-                            }
-                            TextViewerMenu(
-                                expanded = menuOpen,
-                                onDismiss = { menuOpen = false },
+                        ViewerMenu(entry, actions) { close ->
+                            TextViewerItems(
                                 scale = effectiveScale,
                                 storedScale = textScale,
                                 maxScale = if (wrap) TEXT_SCALE_STEPS.last() else unwrappedScaleLimit,
@@ -530,12 +526,8 @@ fun TextViewer(
                                 // A decoded binary XML is UTF-8 that XFiles wrote itself.
                                 canChangeEncoding = opened && !document.axml.value,
                                 onChooseEncoding = {
-                                    menuOpen = false
+                                    close()
                                     choosingEncoding = true
-                                },
-                                onOpenWith = {
-                                    menuOpen = false
-                                    onOpenWith()
                                 },
                             )
                         }
@@ -2248,68 +2240,59 @@ private fun readerLocales(): List<Locale> {
     return listOf(Locale.getDefault()) + (0 until device.size()).map { device[it] }
 }
 
+/** What the More menu has for text alone. */
 @Composable
-private fun TextViewerMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
+private fun TextViewerItems(
     scale: Float,
     storedScale: Float,
     maxScale: Float,
     encodingLabel: String,
     canChangeEncoding: Boolean,
     onChooseEncoding: () -> Unit,
-    onOpenWith: () -> Unit,
 ) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        // Stays open while stepping, so the text can be watched changing behind it.
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 16.dp, end = 4.dp),
+    // The menu stays open while stepping, so the text can be watched changing behind it.
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(start = 16.dp, end = 4.dp),
+    ) {
+        Text(stringResource(R.string.text_size), style = MaterialTheme.typography.labelLarge)
+        Spacer(Modifier.width(8.dp))
+        val smaller = textScaleStep(storedScale.coerceAtMost(maxScale), up = false)
+        val larger = textScaleStep(storedScale, up = true)?.takeIf { it <= maxScale + 0.001f }
+        TooltipIconButton(
+            stringResource(R.string.smaller_text),
+            Icons.Outlined.TextDecrease,
+            enabled = smaller != null,
         ) {
-            Text(stringResource(R.string.text_size), style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.width(8.dp))
-            val smaller = textScaleStep(storedScale.coerceAtMost(maxScale), up = false)
-            val larger = textScaleStep(storedScale, up = true)?.takeIf { it <= maxScale + 0.001f }
-            TooltipIconButton(
-                stringResource(R.string.smaller_text),
-                Icons.Outlined.TextDecrease,
-                enabled = smaller != null,
-            ) {
-                smaller?.let { next -> Graph.appScope.launch { Graph.settings.setTextScale(next) } }
-            }
-            Text(
-                "${(scale * 100).roundToInt()}%",
-                style = MaterialTheme.typography.labelLarge,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(min = 44.dp),
-            )
-            TooltipIconButton(
-                stringResource(R.string.larger_text),
-                Icons.Outlined.TextIncrease,
-                enabled = larger != null,
-            ) {
-                larger?.let { next -> Graph.appScope.launch { Graph.settings.setTextScale(next) } }
-            }
+            smaller?.let { next -> Graph.appScope.launch { Graph.settings.setTextScale(next) } }
         }
-        HorizontalDivider()
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.encoding)) },
-            trailingIcon = {
-                Text(
-                    encodingLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-            enabled = canChangeEncoding,
-            onClick = onChooseEncoding,
+        Text(
+            "${(scale * 100).roundToInt()}%",
+            style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(min = 44.dp),
         )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.open_with)) },
-            leadingIcon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null) },
-            onClick = onOpenWith,
-        )
+        TooltipIconButton(
+            stringResource(R.string.larger_text),
+            Icons.Outlined.TextIncrease,
+            enabled = larger != null,
+        ) {
+            larger?.let { next -> Graph.appScope.launch { Graph.settings.setTextScale(next) } }
+        }
     }
+    HorizontalDivider()
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.encoding)) },
+        trailingIcon = {
+            Text(
+                encodingLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        enabled = canChangeEncoding,
+        onClick = onChooseEncoding,
+    )
 }
 
 /**

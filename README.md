@@ -172,10 +172,14 @@ other folder. Thumbnails, viewers and even video playback work on privileged pat
 ### Viewers
 
 Built-in **PDF viewer** (long-press to select and copy text on Android 15+, and on
-Android 12–14 with recent system updates), **image viewer** (pager + pinch zoom), **hex viewer** with
-on-demand paging, **audio player**, **text viewer & editor** (loads large files in
-on-demand stretches rather than all at once, with undo/redo, line wrap and GBK
-detection), and a **video player** (Media3/ExoPlayer) with **frame-accurate stepping**.
+Android 12–14 with recent system updates), **image viewer** (pager + pinch zoom),
+**hex viewer** with on-demand paging, **audio player**, **text viewer & editor** (loads
+large files in on-demand stretches rather than all at once, with undo/redo, line wrap and
+GBK detection), and a **video player** (Media3/ExoPlayer) with **frame-accurate stepping**.
+
+The **More** menu of each one opens the file in another app, shows its details, or deletes
+it, with Undo wherever there is a Recycle Bin. Delete a picture, a video or a song, and the
+next one in the folder follows.
 
 In the video player, tap the time readout to swap it for a frame counter — current frame,
 total, and the real frame rate — then step ±1 frame, swipe on the picture to scrub by

@@ -4,7 +4,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.local1st.files.core.fs.XEntry
+import app.local1st.files.ui.dialogs.DialogRequest
 import app.local1st.files.ui.main.MainViewModel
 
 /**
@@ -13,24 +19,46 @@ import app.local1st.files.ui.main.MainViewModel
  */
 @Composable
 fun ViewerScreen(vm: MainViewModel, request: ViewerRequest, onBack: () -> Unit) {
-    val req = request
-    val close = onBack
+    val deleting by vm.deleting.collectAsStateWithLifecycle()
+    val deleted by vm.deletedMeanwhile.collectAsStateWithLifecycle()
+    val actions = ViewerActions(
+        openWith = vm::openWith,
+        details = { vm.dialog.value = DialogRequest.Details(it) },
+        delete = { vm.requestDelete(listOf(it)) },
+        deleting = deleting,
+        deleted = deleted,
+    )
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        when (req) {
-            // The picture on screen, not the tapped one: the pager moves through the folder.
-            is ViewerRequest.Image -> ImageViewer(req.items, req.startIndex, close, onOpenWith = vm::openWith)
+        when (request) {
+            is ViewerRequest.Image -> ImageViewer(request.items, request.startIndex, actions, onBack)
+            is ViewerRequest.Media -> MediaViewer(request.entry, request.playlist, actions, onBack)
             is ViewerRequest.Text -> TextViewer(
-                entry = req.entry,
-                startEditing = req.startEditing,
-                onClose = close,
-                onFileChanged = { vm.refreshListedFile(req.entry.id) },
-                onOpenWith = { vm.openWith(req.entry) },
+                entry = request.entry,
+                startEditing = request.startEditing,
+                actions = actions,
+                onClose = onBack,
+                onFileChanged = { vm.refreshListedFile(request.entry.id) },
             )
-            is ViewerRequest.Hex -> HexViewer(req.entry, close) { vm.openWith(req.entry) }
-            is ViewerRequest.Pdf -> PdfViewer(req.entry, close) { vm.openWith(req.entry) }
-            // The playing item, not the tapped one: next/previous move through the folder.
-            is ViewerRequest.Media -> MediaViewer(req.entry, req.playlist, close, onOpenWith = vm::openWith)
+            is ViewerRequest.Hex -> {
+                CloseOnceDeleted(request.entry, deleted, onBack)
+                HexViewer(request.entry, actions, onBack)
+            }
+            is ViewerRequest.Pdf -> {
+                CloseOnceDeleted(request.entry, deleted, onBack)
+                PdfViewer(request.entry, actions, onBack)
+            }
         }
     }
+}
+
+/**
+ * For a viewer of one file. Those of a whole folder go on to the next one by themselves, and the
+ * text viewer looks after what is typed into it first.
+ */
+@Composable
+private fun CloseOnceDeleted(entry: XEntry, deleted: Set<String>, onClose: () -> Unit) {
+    val gone = entry.id in deleted
+    val latestOnClose by rememberUpdatedState(onClose)
+    LaunchedEffect(gone) { if (gone) latestOnClose() }
 }

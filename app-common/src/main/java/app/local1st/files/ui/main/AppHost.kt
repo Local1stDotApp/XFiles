@@ -5,10 +5,12 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -33,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -44,7 +47,9 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import app.local1st.files.di.Graph
 import app.local1st.files.ui.appinfo.AppInfoScreen
+import app.local1st.files.ui.components.SnackbarRoom
 import app.local1st.files.ui.dialogs.MainDialogs
+import app.local1st.files.ui.dialogs.OpsConflicts
 import app.local1st.files.ui.dialogs.OpsHost
 import app.local1st.files.ui.motion.AppScreenSurface
 import app.local1st.files.ui.motion.AppScreenSwitcher
@@ -60,6 +65,7 @@ import app.local1st.files.ui.search.SearchScreen
 import app.local1st.files.ui.settings.SettingsScreen
 import app.local1st.files.ui.viewer.ViewerScreen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -94,7 +100,9 @@ fun AppHost(vm: MainViewModel) {
         vm.snackbar.collect { snackbarHostState.showSnackbar(it) }
     }
     LaunchedEffect(vm) {
-        vm.snackbarActions.collect { request ->
+        // The latest, not each in its turn: deleting one picture after another, Undo has to be
+        // the last one's, and not wait behind the others.
+        vm.snackbarActions.collectLatest { request ->
             val result = snackbarHostState.showSnackbar(
                 message = request.message,
                 actionLabel = request.label,
@@ -215,12 +223,18 @@ fun AppHost(vm: MainViewModel) {
             }
         }
 
+        // Over every screen: the image viewer asks before it deletes, as the browser does.
+        MainDialogs(vm)
+        OpsConflicts()
+
+        val snackbarLift by animateIntAsState(SnackbarRoom.px)
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .zIndex(PaneToolsAbove)
-                .windowInsetsPadding(WindowInsets.navigationBarsStable),
+                .windowInsetsPadding(WindowInsets.navigationBarsStable)
+                .offset { IntOffset(0, -snackbarLift) },
         )
     }
 }
@@ -235,7 +249,6 @@ private fun AppScreenBody(vm: MainViewModel, entry: AppScreenEntry) {
                 MainScreen(vm)
             }
             OpsHost()
-            MainDialogs(vm)
         }
 
         is AppScreen.Search -> SearchScreen(

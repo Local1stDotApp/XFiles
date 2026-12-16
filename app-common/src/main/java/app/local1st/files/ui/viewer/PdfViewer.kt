@@ -36,7 +36,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -132,7 +131,7 @@ private const val RENDER_ATTEMPTS = 4
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun PdfViewer(entry: XEntry, onClose: () -> Unit, onOpenWith: () -> Unit) {
+fun PdfViewer(entry: XEntry, actions: ViewerActions, onClose: () -> Unit) {
     val context = LocalContext.current
     val passwordError = stringResource(R.string.pdf_password_protected, entry.name)
     val invalidError = stringResource(R.string.pdf_corrupt_or_incomplete, entry.name)
@@ -174,12 +173,12 @@ fun PdfViewer(entry: XEntry, onClose: () -> Unit, onOpenWith: () -> Unit) {
         topBar = { scrollBehavior ->
             PdfTopBar(
                 scrollBehavior,
-                entry.name,
+                entry,
                 pageCount.takeIf { it > 0 }?.let {
                     stringResource(R.string.pdf_page_indicator, currentPage.value, it)
                 },
+                actions,
                 onClose,
-                onOpenWith,
             )
         },
     ) { chrome ->
@@ -202,16 +201,16 @@ fun PdfViewer(entry: XEntry, onClose: () -> Unit, onOpenWith: () -> Unit) {
 @Composable
 private fun PdfTopBar(
     scrollBehavior: TopAppBarScrollBehavior,
-    name: String,
+    entry: XEntry,
     pageIndicator: String?,
+    actions: ViewerActions,
     onClose: () -> Unit,
-    onOpenWith: () -> Unit,
 ) {
     FloatingTopAppBar(
         scrollBehavior = scrollBehavior,
         title = {
             Column {
-                Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 pageIndicator?.let {
                     Text(
                         it,
@@ -224,13 +223,7 @@ private fun PdfTopBar(
         navigationIcon = {
             TooltipIconButton(stringResource(R.string.close), Icons.Outlined.Close, onClick = onClose)
         },
-        actions = {
-            TooltipIconButton(
-                stringResource(R.string.open_with),
-                Icons.AutoMirrored.Outlined.OpenInNew,
-                onClick = onOpenWith,
-            )
-        },
+        actions = { ViewerMenu(entry, actions) },
     )
 }
 

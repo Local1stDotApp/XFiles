@@ -50,7 +50,12 @@ sealed interface FileOp {
     }
 }
 
-enum class OpState { SCANNING, RUNNING, AWAITING_CONFLICT, DONE, FAILED, CANCELLED }
+enum class OpState {
+    SCANNING, RUNNING, AWAITING_CONFLICT, DONE, FAILED, CANCELLED;
+
+    /** The last state of an operation. */
+    val isOver: Boolean get() = this >= DONE
+}
 
 data class OpProgress(
     val title: String,

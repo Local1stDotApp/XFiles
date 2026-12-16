@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.local1st.files.R
 import app.local1st.files.core.ops.BackgroundJobs
+import app.local1st.files.core.ops.Conflict
 import app.local1st.files.core.ops.ConflictChoice
 import app.local1st.files.core.ops.ConflictResolution
 import app.local1st.files.core.ops.OpState
@@ -48,7 +49,7 @@ import app.local1st.files.ui.browser.paneHeaderHeight
 import app.local1st.files.ui.components.TooltipIconButton
 import kotlinx.coroutines.delay
 
-/** Floating progress chip / cards + conflict dialogs for running file operations. */
+/** Floating progress chip / cards for running file operations. [OpsConflicts] has their questions. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun OpsHost() {
@@ -151,50 +152,65 @@ fun OpsHost() {
                             }
                         }
                     }
-
-                    val conflict by op.pendingConflict.collectAsState()
-                    conflict?.let { c ->
-                        var applyToAll by remember { mutableStateOf(false) }
-                        AlertDialog(
-                            onDismissRequest = {},
-                            title = { Text(stringResource(R.string.name_conflict)) },
-                            text = {
-                                // A long name can push "Apply to all" out of the dialog.
-                                Column(Modifier.verticalScroll(rememberScrollState())) {
-                                    Text(stringResource(R.string.already_exists, c.existingName))
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.padding(top = 8.dp),
-                                    ) {
-                                        Checkbox(checked = applyToAll, onCheckedChange = { applyToAll = it })
-                                        Text(stringResource(R.string.apply_to_all))
-                                    }
-                                }
-                            },
-                            confirmButton = {
-                                // Wraps where a large font or a long translation makes the three wider
-                                // than the dialog. A Row squeezed the last button into a column of letters.
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    TextButton(onClick = {
-                                        op.resolveConflict(ConflictResolution(ConflictChoice.SKIP, applyToAll))
-                                    }) { Text(stringResource(R.string.skip)) }
-                                    TextButton(onClick = {
-                                        op.resolveConflict(ConflictResolution(ConflictChoice.RENAME, applyToAll))
-                                    }) { Text(stringResource(R.string.keep_both)) }
-                                    Button(onClick = {
-                                        op.resolveConflict(ConflictResolution(ConflictChoice.OVERWRITE, applyToAll))
-                                    }) { Text(stringResource(R.string.overwrite)) }
-                                }
-                            },
-                        )
-                    }
                 }
             }
         }
     }
+}
+
+/**
+ * Asks about a name that is taken, for an operation that waits for the answer. Over every screen:
+ * Undo in the image viewer can run into one too, and would otherwise wait unseen.
+ */
+@Composable
+fun OpsConflicts() {
+    val ops by Graph.opEngine.active.collectAsState()
+    ops.forEach { op ->
+        key(op.id) {
+            val conflict by op.pendingConflict.collectAsState()
+            conflict?.let { ConflictDialog(op, it) }
+        }
+    }
+}
+
+@Composable
+private fun ConflictDialog(op: RunningOp, conflict: Conflict) {
+    var applyToAll by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text(stringResource(R.string.name_conflict)) },
+        text = {
+            // A long name can push "Apply to all" out of the dialog.
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.already_exists, conflict.existingName))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 8.dp),
+                ) {
+                    Checkbox(checked = applyToAll, onCheckedChange = { applyToAll = it })
+                    Text(stringResource(R.string.apply_to_all))
+                }
+            }
+        },
+        confirmButton = {
+            // Wraps where a large font or a long translation makes the three wider
+            // than the dialog. A Row squeezed the last button into a column of letters.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                TextButton(onClick = {
+                    op.resolveConflict(ConflictResolution(ConflictChoice.SKIP, applyToAll))
+                }) { Text(stringResource(R.string.skip)) }
+                TextButton(onClick = {
+                    op.resolveConflict(ConflictResolution(ConflictChoice.RENAME, applyToAll))
+                }) { Text(stringResource(R.string.keep_both)) }
+                Button(onClick = {
+                    op.resolveConflict(ConflictResolution(ConflictChoice.OVERWRITE, applyToAll))
+                }) { Text(stringResource(R.string.overwrite)) }
+            }
+        },
+    )
 }
 
 @Composable

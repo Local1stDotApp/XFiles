@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -74,7 +73,7 @@ internal fun hexFileSize(file: File?, entrySize: Long): Long {
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun HexViewer(entry: XEntry, onClose: () -> Unit, onOpenWith: () -> Unit) {
+fun HexViewer(entry: XEntry, actions: ViewerActions, onClose: () -> Unit) {
     // localPath is cleared for a bin symlink. Falling back to the file:// path
     // would follow that link into the live target.
     val localPath = remember(entry.id) { entry.localPath }
@@ -100,7 +99,7 @@ fun HexViewer(entry: XEntry, onClose: () -> Unit, onOpenWith: () -> Unit) {
     ViewerChrome(
         topBar = { scrollBehavior ->
             val size = if (fileSize >= 0) fileSize else loaded?.getOrNull()?.size?.toLong() ?: -1L
-            HexTopBar(scrollBehavior, entry.name, size, onClose, onOpenWith)
+            HexTopBar(scrollBehavior, entry, size, actions, onClose)
         },
     ) { chrome ->
         if (file != null) {
@@ -136,16 +135,16 @@ fun HexViewer(entry: XEntry, onClose: () -> Unit, onOpenWith: () -> Unit) {
 @Composable
 private fun HexTopBar(
     scrollBehavior: TopAppBarScrollBehavior,
-    name: String,
+    entry: XEntry,
     sizeBytes: Long,
+    actions: ViewerActions,
     onClose: () -> Unit,
-    onOpenWith: () -> Unit,
 ) {
     FloatingTopAppBar(
         scrollBehavior = scrollBehavior,
         title = {
             Column {
-                Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(entry.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (sizeBytes >= 0) {
                     Text(
                         Format.bytes(sizeBytes),
@@ -158,13 +157,7 @@ private fun HexTopBar(
         navigationIcon = {
             TooltipIconButton(stringResource(R.string.close), Icons.Outlined.Close, onClick = onClose)
         },
-        actions = {
-            TooltipIconButton(
-                stringResource(R.string.open_with),
-                Icons.AutoMirrored.Outlined.OpenInNew,
-                onClick = onOpenWith,
-            )
-        },
+        actions = { ViewerMenu(entry, actions) },
     )
 }
 

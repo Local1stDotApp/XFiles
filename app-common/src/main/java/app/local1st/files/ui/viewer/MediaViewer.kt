@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Forward5
@@ -47,7 +46,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -96,6 +97,9 @@ import kotlinx.coroutines.isActive
  * - `root://` → [PrivilegedDataSource] (seekable fd)
  * - Documents in picked folders, files inside archives → [EntryStreamDataSource]
  *   via [Graph.fsRegistry] `openIn`
+ *
+ * What is deleted meanwhile ([ViewerActions.deleted]) leaves the queue, and playback goes on with
+ * what comes next. The viewer closes when nothing is left.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -103,8 +107,8 @@ import kotlinx.coroutines.isActive
 fun MediaViewer(
     entry: XEntry,
     playlist: List<XEntry>,
+    actions: ViewerActions,
     onClose: () -> Unit,
-    onOpenWith: (XEntry) -> Unit,
 ) {
     val privilegedFdAvailable = PrivilegedAccess.canOpenFd()
     var prepared by remember(entry.id, playlist) { mutableStateOf<List<Pair<XEntry, MediaItem>>?>(null) }
@@ -148,6 +152,8 @@ fun MediaViewer(
     }
 
     val context = LocalContext.current
+    // What the player holds, item for item.
+    var queue by remember(playable) { mutableStateOf(playable) }
     // Recreate when the queue changes. Shizuku/root arriving later adds rows the
     // first player never received, and next/previous would disagree with the UI.
     val player = remember(playable) {
@@ -203,14 +209,46 @@ fun MediaViewer(
         }
     }
 
-    val currentEntry = playable[currentIndex.coerceIn(0, playable.lastIndex)].first
-    val isVideo = FileTypes.categoryOf(currentEntry.name, currentEntry.mime) == FileCategory.VIDEO
-    // The playing item, which next/previous may have moved off the tapped one. Paused first: the
-    // other app is about to play it too.
-    val openWith = {
-        player.pause()
-        onOpenWith(currentEntry)
+    val latestDeleted by rememberUpdatedState(actions.deleted)
+    val latestOnClose by rememberUpdatedState(onClose)
+    LaunchedEffect(player) {
+        snapshotFlow { latestDeleted }.collect { gone ->
+            val rest = playable.filter { (item, _) -> item.id !in gone }
+            if (rest.isEmpty()) {
+                player.stop()
+                latestOnClose()
+                return@collect
+            }
+            val before = queue.map { it.first.id }
+            if (rest.map { it.first.id } == before) return@collect
+            // On to the next one before this one goes, as with pictures. Left to itself the
+            // player would stop where the last one was, or stay at the end of one played out.
+            pageBesideDeleted(before, player.currentMediaItemIndex, gone)?.let(player::seekToDefaultPosition)
+            for (i in before.indices.reversed()) if (before[i] in gone) player.removeMediaItem(i)
+            val known = before.toHashSet()
+            rest.forEachIndexed { i, (item, media) ->
+                if (item.id in known) return@forEachIndexed
+                // Undo brought it back, which the user wants to see.
+                player.addMediaItem(i, media)
+                player.seekToDefaultPosition(i)
+            }
+            // A file that went while it was being read is an error, and not one of the next file.
+            playError = null
+            if (player.playbackState == Player.STATE_IDLE) player.prepare()
+            queue = rest
+            currentIndex = player.currentMediaItemIndex
+        }
     }
+
+    val currentEntry = queue[currentIndex.coerceIn(0, queue.lastIndex)].first
+    val isVideo = FileTypes.categoryOf(currentEntry.name, currentEntry.mime) == FileCategory.VIDEO
+    // Paused first: the other app is about to play it too.
+    val playerActions = actions.copy(
+        openWith = {
+            player.pause()
+            actions.openWith(it)
+        },
+    )
 
     if (isVideo) {
         VideoPlayerScreen(
@@ -221,8 +259,8 @@ fun MediaViewer(
             hasNext = hasNext,
             playError = playError,
             speed = speed,
+            actions = playerActions,
             onClose = onClose,
-            onOpenWith = openWith,
         )
     } else {
         AudioPlayerScreen(
@@ -231,13 +269,13 @@ fun MediaViewer(
             metadata = metadata,
             playing = playing,
             trackNumber = currentIndex + 1,
-            trackCount = playable.size,
+            trackCount = queue.size,
             hasPrevious = hasPrevious,
             hasNext = hasNext,
             playError = playError,
             speed = speed,
+            actions = playerActions,
             onClose = onClose,
-            onOpenWith = openWith,
         )
     }
 }
@@ -307,8 +345,8 @@ private fun AudioPlayerScreen(
     hasNext: Boolean,
     playError: String?,
     speed: Float,
+    actions: ViewerActions,
     onClose: () -> Unit,
-    onOpenWith: () -> Unit,
 ) {
     var positionMs by remember { mutableLongStateOf(0L) }
     var durationMs by remember { mutableLongStateOf(0L) }
@@ -339,13 +377,7 @@ private fun AudioPlayerScreen(
                 navigationIcon = {
                     TooltipIconButton(stringResource(R.string.close), Icons.Outlined.Close, onClick = onClose)
                 },
-                actions = {
-                    TooltipIconButton(
-                        stringResource(R.string.open_with),
-                        Icons.AutoMirrored.Outlined.OpenInNew,
-                        onClick = onOpenWith,
-                    )
-                },
+                actions = { ViewerMenu(entry, actions) },
             )
         },
     ) { chrome ->

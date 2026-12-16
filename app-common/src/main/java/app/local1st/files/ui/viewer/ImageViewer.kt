@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.BrokenImage
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,7 +49,10 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -68,14 +70,16 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import coil3.compose.AsyncImage
 import app.local1st.files.R
-import app.local1st.files.ui.components.TooltipIconButton
 import app.local1st.files.ui.topBarsStable
 import app.local1st.files.ui.theme.DarkSystemBars
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.di.Graph
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 private const val MIN_SCALE = 1f
@@ -88,15 +92,19 @@ private const val MAX_IMAGE_BYTES = 64L * 1024 * 1024
 /**
  * X-plore style full-screen image browser: swipe between sibling images,
  * pinch/double-tap to zoom, tap to toggle the overlay bar.
+ *
+ * Pictures deleted meanwhile ([ViewerActions.deleted]) are left out of [items], and the viewer
+ * closes when none is left.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ImageViewer(
     items: List<XEntry>,
     startIndex: Int,
+    actions: ViewerActions,
     onClose: () -> Unit,
-    onOpenWith: (XEntry) -> Unit,
 ) {
+    val deleted = actions.deleted
     // Light status-bar icons in either theme: the top bar's dark gradient sits behind them.
     DarkSystemBars()
     val checkerboard = rememberTransparencyCheckerboard()
@@ -106,12 +114,51 @@ fun ImageViewer(
         }
         return
     }
+    var shown by remember(items) { mutableStateOf(items.filter { it.id !in deleted }) }
     val pagerState = rememberPagerState(
         initialPage = startIndex.coerceIn(0, items.size - 1),
-    ) { items.size }
+    ) { shown.size }
+    val latestDeleted by rememberUpdatedState(deleted)
+    val latestOnClose by rememberUpdatedState(onClose)
+    LaunchedEffect(items) {
+        // A swipe that takes over ends the slide, and nothing else.
+        suspend fun slideTo(page: Int) = try {
+            pagerState.animateScrollToPage(page)
+        } catch (_: CancellationException) {
+            currentCoroutineContext().ensureActive()
+        }
+        // One change after another: a second delete can end while the first picture is still
+        // sliding away, and the pager's page number has to belong to the list it is looked up in.
+        snapshotFlow { latestDeleted }.collect { gone ->
+            val rest = items.filter { it.id !in gone }
+            if (rest.isEmpty()) {
+                latestOnClose()
+                return@collect
+            }
+            val before = shown.map { it.id }
+            if (rest.map { it.id } == before) return@collect
+            // The picture leaves as a swipe would take it away, and only then goes from the list.
+            pageBesideDeleted(before, pagerState.currentPage, gone)?.let { slideTo(it) }
+            shown = rest
+            // The pager finds its page in the new list as it is measured next.
+            repeat(2) { withFrameNanos { } }
+            // Undo brought one back, which the user wants to see.
+            val known = before.toHashSet()
+            val restored = rest.indexOfFirst { it.id !in known }
+            if (restored >= 0) slideTo(restored)
+        }
+    }
+    if (shown.isEmpty()) return
     var barsVisible by remember { mutableStateOf(true) }
-    val zoomedPages = remember { mutableStateMapOf<Int, Boolean>() }
-    val currentZoomed = zoomedPages[pagerState.currentPage] == true
+    // By id: a deleted picture moves the numbers of those after it.
+    val zoomed = remember { mutableStateMapOf<String, Boolean>() }
+    val currentPage = pagerState.currentPage.coerceIn(0, shown.size - 1)
+    val current = shown[currentPage]
+    val currentZoomed = zoomed[current.id] == true
+    // A deleted picture does not count any more, though it is still on its way out.
+    val position = remember(shown, deleted, currentPage) {
+        "${shown.subList(0, currentPage).count { it.id !in deleted } + 1}/${shown.count { it.id !in deleted }}"
+    }
 
     // The overlay bar and the system bars are one piece of chrome: hiding one and leaving the other
     // would give the picture the whole screen except a strip it still cannot use.
@@ -123,15 +170,17 @@ fun ImageViewer(
             state = pagerState,
             userScrollEnabled = !currentZoomed,
             beyondViewportPageCount = 1,
-            key = { items[it].id },
+            key = { shown[it].id },
             modifier = Modifier.fillMaxSize(),
         ) { page ->
+            val entry = shown.getOrNull(page) ?: return@HorizontalPager
             ZoomableImagePage(
-                entry = items[page],
+                entry = entry,
                 contentColor = checkerboard.contentColor,
-                isSettled = pagerState.settledPage == page,
+                // A deleted picture lets go of its zoom too, or it would leave across the next one.
+                isSettled = pagerState.settledPage == page && entry.id !in deleted,
                 onToggleBars = { barsVisible = !barsVisible },
-                onZoomChanged = { zoomedPages[page] = it },
+                onZoomChanged = { zoomed[entry.id] = it },
             )
         }
 
@@ -170,7 +219,6 @@ fun ImageViewer(
                         Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.close), tint = Color.White)
                     }
                 }
-                val current = items[pagerState.currentPage.coerceIn(0, items.size - 1)]
                 Text(
                     current.name,
                     color = Color.White,
@@ -180,20 +228,27 @@ fun ImageViewer(
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    "${pagerState.currentPage + 1}/${items.size}",
+                    position,
                     color = Color.White,
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(start = 12.dp),
                 )
                 CompositionLocalProvider(LocalContentColor provides Color.White) {
-                    TooltipIconButton(
-                        stringResource(R.string.open_with),
-                        Icons.AutoMirrored.Outlined.OpenInNew,
-                    ) { onOpenWith(current) }
+                    ViewerMenu(current, actions)
                 }
             }
         }
     }
+}
+
+/**
+ * The page to go to when the one at [current] is among [deleted]: the next one that stays, or else
+ * the one before. Null when there is nowhere to go, or no need to.
+ */
+internal fun pageBesideDeleted(ids: List<String>, current: Int, deleted: Set<String>): Int? {
+    if (ids.getOrNull(current) !in deleted) return null
+    return (current + 1..ids.lastIndex).firstOrNull { ids[it] !in deleted }
+        ?: (current - 1 downTo 0).firstOrNull { ids[it] !in deleted }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
