@@ -191,6 +191,13 @@
     <string name="size_keep_counting">Weiterzählen</string>
     <string name="size_unread_folders">Nicht lesbare Ordner: %1$s</string>
     <string name="size_unsized_files">Dateien unbekannter Größe: %1$s</string>
+    <string name="calculate_checksums">Prüfsummen berechnen</string>
+    <string name="checksums_read_file">Dafür wird die ganze Datei gelesen: %1$s</string>
+    <string name="expected_checksum">Erwartete Prüfsumme</string>
+    <string name="paste">Einfügen</string>
+    <string name="checksum_matches">%1$s stimmt überein</string>
+    <string name="checksum_mismatch">Passt nicht zu dieser Datei</string>
+    <string name="not_a_checksum">Keine MD5-, SHA-1-, SHA-256- oder SHA-512-Prüfsumme</string>
     <string name="name_conflict">Namenskonflikt</string>
     <string name="already_exists">„%1$s“ ist bereits im Ziel vorhanden.</string>
     <string name="apply_to_all">Auf alle anwenden</string>

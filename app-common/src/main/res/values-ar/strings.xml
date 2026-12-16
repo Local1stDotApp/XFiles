@@ -191,6 +191,13 @@
     <string name="size_keep_counting">متابعة العد</string>
     <string name="size_unread_folders">المجلدات التي تعذّرت قراءتها: %1$s</string>
     <string name="size_unsized_files">الملفات مجهولة الحجم: %1$s</string>
+    <string name="calculate_checksums">حساب المجاميع الاختبارية</string>
+    <string name="checksums_read_file">يتطلب هذا قراءة الملف بالكامل: %1$s</string>
+    <string name="expected_checksum">المجموع الاختباري المتوقع</string>
+    <string name="paste">لصق</string>
+    <string name="checksum_matches">%1$s متطابق</string>
+    <string name="checksum_mismatch">لا يطابق هذا الملف</string>
+    <string name="not_a_checksum">ليس مجموعًا اختباريًا من نوع MD5 أو SHA-1 أو SHA-256 أو SHA-512</string>
     <string name="name_conflict">تعارض الأسماء</string>
     <string name="already_exists">"%1$s" موجود بالفعل في الوجهة.</string>
     <string name="apply_to_all">تطبيق على الكل</string>

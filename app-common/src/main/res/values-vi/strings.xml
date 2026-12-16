@@ -191,6 +191,13 @@
     <string name="size_keep_counting">Tiếp tục đếm</string>
     <string name="size_unread_folders">Thư mục không đọc được: %1$s</string>
     <string name="size_unsized_files">Tệp không rõ kích thước: %1$s</string>
+    <string name="calculate_checksums">Tính mã checksum</string>
+    <string name="checksums_read_file">Cần đọc toàn bộ tệp: %1$s</string>
+    <string name="expected_checksum">Mã checksum đối chiếu</string>
+    <string name="paste">Dán</string>
+    <string name="checksum_matches">%1$s khớp</string>
+    <string name="checksum_mismatch">Không khớp với tệp này</string>
+    <string name="not_a_checksum">Không phải mã checksum MD5, SHA-1, SHA-256 hoặc SHA-512</string>
     <string name="name_conflict">Xung đột tên</string>
     <string name="already_exists">“%1$s” đã tồn tại ở đích.</string>
     <string name="apply_to_all">Áp dụng cho tất cả</string>

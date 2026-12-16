@@ -191,6 +191,13 @@
     <string name="size_keep_counting">गिनना जारी रखें</string>
     <string name="size_unread_folders">जो फ़ोल्डर पढ़े नहीं जा सके: %1$s</string>
     <string name="size_unsized_files">अज्ञात आकार वाली फ़ाइलें: %1$s</string>
+    <string name="calculate_checksums">चेकसम की गणना करें</string>
+    <string name="checksums_read_file">इसके लिए पूरी फ़ाइल पढ़ी जाती है: %1$s</string>
+    <string name="expected_checksum">अपेक्षित चेकसम</string>
+    <string name="paste">चिपकाएँ</string>
+    <string name="checksum_matches">%1$s मेल खाता है</string>
+    <string name="checksum_mismatch">इस फ़ाइल से मेल नहीं खाता</string>
+    <string name="not_a_checksum">यह MD5, SHA-1, SHA-256 या SHA-512 चेकसम नहीं है</string>
     <string name="name_conflict">नाम का टकराव</string>
     <string name="already_exists">गंतव्य में "%1$s" पहले से मौजूद है।</string>
     <string name="apply_to_all">सभी पर लागू करें</string>

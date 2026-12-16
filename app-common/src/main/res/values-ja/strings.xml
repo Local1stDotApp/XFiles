@@ -191,6 +191,13 @@
     <string name="size_keep_counting">集計を続ける</string>
     <string name="size_unread_folders">読み取れなかったフォルダ: %1$s</string>
     <string name="size_unsized_files">サイズ不明のファイル: %1$s</string>
+    <string name="calculate_checksums">チェックサムを計算</string>
+    <string name="checksums_read_file">ファイル全体を読み取ります: %1$s</string>
+    <string name="expected_checksum">照合するチェックサム</string>
+    <string name="paste">貼り付け</string>
+    <string name="checksum_matches">%1$s が一致しました</string>
+    <string name="checksum_mismatch">このファイルと一致しません</string>
+    <string name="not_a_checksum">MD5、SHA-1、SHA-256、SHA-512 のチェックサムではありません</string>
     <string name="name_conflict">名前の競合</string>
     <string name="already_exists">保存先に「%1$s」がすでに存在します。</string>
     <string name="apply_to_all">すべてに適用</string>

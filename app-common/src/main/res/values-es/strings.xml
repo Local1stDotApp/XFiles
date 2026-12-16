@@ -191,6 +191,13 @@
     <string name="size_keep_counting">Seguir contando</string>
     <string name="size_unread_folders">Carpetas que no se pudieron leer: %1$s</string>
     <string name="size_unsized_files">Archivos de tamaño desconocido: %1$s</string>
+    <string name="calculate_checksums">Calcular sumas de verificación</string>
+    <string name="checksums_read_file">Para esto se lee el archivo completo: %1$s</string>
+    <string name="expected_checksum">Suma de verificación esperada</string>
+    <string name="paste">Pegar</string>
+    <string name="checksum_matches">%1$s coincide</string>
+    <string name="checksum_mismatch">No coincide con este archivo</string>
+    <string name="not_a_checksum">No es una suma de verificación MD5, SHA-1, SHA-256 ni SHA-512</string>
     <string name="name_conflict">Conflicto de nombre</string>
     <string name="already_exists">«%1$s» ya existe en el destino.</string>
     <string name="apply_to_all">Aplicar a todos</string>

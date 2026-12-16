@@ -191,6 +191,13 @@
     <string name="size_keep_counting">Verder tellen</string>
     <string name="size_unread_folders">Mappen die niet gelezen konden worden: %1$s</string>
     <string name="size_unsized_files">Bestanden van onbekende grootte: %1$s</string>
+    <string name="calculate_checksums">Controlesommen berekenen</string>
+    <string name="checksums_read_file">Hiervoor wordt het hele bestand gelezen: %1$s</string>
+    <string name="expected_checksum">Verwachte controlesom</string>
+    <string name="paste">Plakken</string>
+    <string name="checksum_matches">%1$s komt overeen</string>
+    <string name="checksum_mismatch">Komt niet overeen met dit bestand</string>
+    <string name="not_a_checksum">Geen MD5-, SHA-1-, SHA-256- of SHA-512-controlesom</string>
     <string name="name_conflict">Naamconflict</string>
     <string name="already_exists">“%1$s” bestaat al op de bestemming.</string>
     <string name="apply_to_all">Op alles toepassen</string>

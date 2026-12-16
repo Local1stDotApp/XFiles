@@ -191,6 +191,13 @@
     <string name="size_keep_counting">繼續統計</string>
     <string name="size_unread_folders">無法讀取的資料夾：%1$s</string>
     <string name="size_unsized_files">大小不明的檔案：%1$s</string>
+    <string name="calculate_checksums">計算總和檢查碼</string>
+    <string name="checksums_read_file">需要讀取整個檔案：%1$s</string>
+    <string name="expected_checksum">要核對的總和檢查碼</string>
+    <string name="paste">貼上</string>
+    <string name="checksum_matches">%1$s 相符</string>
+    <string name="checksum_mismatch">與此檔案不符</string>
+    <string name="not_a_checksum">不是 MD5、SHA-1、SHA-256 或 SHA-512 總和檢查碼</string>
     <string name="name_conflict">名稱衝突</string>
     <string name="already_exists">目的地已存在「%1$s」。</string>
     <string name="apply_to_all">全部套用</string>

@@ -191,6 +191,13 @@
     <string name="size_keep_counting">Continuer à compter</string>
     <string name="size_unread_folders">Dossiers illisibles : %1$s</string>
     <string name="size_unsized_files">Fichiers de taille inconnue : %1$s</string>
+    <string name="calculate_checksums">Calculer les sommes de contrôle</string>
+    <string name="checksums_read_file">Le fichier entier doit être lu : %1$s</string>
+    <string name="expected_checksum">Somme de contrôle attendue</string>
+    <string name="paste">Coller</string>
+    <string name="checksum_matches">%1$s correspond</string>
+    <string name="checksum_mismatch">Ne correspond pas à ce fichier</string>
+    <string name="not_a_checksum">Ce n’est pas une somme de contrôle MD5, SHA-1, SHA-256 ou SHA-512</string>
     <string name="name_conflict">Conflit de nom</string>
     <string name="already_exists">« %1$s » existe déjà dans le dossier de destination.</string>
     <string name="apply_to_all">Appliquer à tous</string>

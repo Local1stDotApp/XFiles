@@ -193,6 +193,13 @@
     <string name="size_keep_counting">Keep counting</string>
     <string name="size_unread_folders">Folders that couldn’t be read: %1$s</string>
     <string name="size_unsized_files">Files of unknown size: %1$s</string>
+    <string name="calculate_checksums">Calculate checksums</string>
+    <string name="checksums_read_file">This reads the whole file: %1$s</string>
+    <string name="expected_checksum">Expected checksum</string>
+    <string name="paste">Paste</string>
+    <string name="checksum_matches">%1$s matches</string>
+    <string name="checksum_mismatch">Doesn’t match this file</string>
+    <string name="not_a_checksum">Not an MD5, SHA-1, SHA-256 or SHA-512 checksum</string>
     <string name="name_conflict">Name conflict</string>
     <string name="already_exists">“%1$s” already exists in the destination.</string>
     <string name="apply_to_all">Apply to all</string>

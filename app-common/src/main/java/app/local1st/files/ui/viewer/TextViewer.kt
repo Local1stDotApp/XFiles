@@ -140,13 +140,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
-import androidx.core.net.toUri
 import app.local1st.files.R
 import app.local1st.files.core.fs.FileChangedException
 import app.local1st.files.core.fs.FileStamp
 import app.local1st.files.core.fs.LocalFileSystem
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.fs.XId
+import app.local1st.files.core.fs.openEntry
 import app.local1st.files.core.text.ArrayByteWindow
 import app.local1st.files.core.text.ByteWindow
 import app.local1st.files.core.text.EditCaret
@@ -2154,7 +2154,7 @@ private class TextDocument(
         }
         // One byte over the limit tells truncation from a file that ends exactly on it. The window
         // is told to stop at the limit rather than copied down to it.
-        val bytes = openSource(context, entry)
+        val bytes = openEntry(context, entry)
             .use { it.readUpTo(STREAM_LIMIT_BYTES + 1) }
         val cut = bytes.size > STREAM_LIMIT_BYTES
         if (AxmlDecoder.isAxml(bytes)) {
@@ -2193,15 +2193,6 @@ private class TextDocument(
         TextRowIndexStore(File(context.cacheDir, ROW_INDEX_CACHE_DIR))
 
     private fun message(resId: Int): String = Graph.appContext.getString(resId, entry.name)
-}
-
-/** ACTION_VIEW hands us a content URI, not an XFiles filesystem id. */
-private fun openSource(context: Context, entry: XEntry): InputStream {
-    if (entry.scheme == "content") {
-        return context.contentResolver.openInputStream(entry.id.toUri())
-            ?: throw IOException("Cannot read ${entry.name}")
-    }
-    return Graph.fsRegistry.forId(entry.id).openIn(entry)
 }
 
 /** The reader's text sizes, as multiples of the body size. */

@@ -191,6 +191,13 @@
     <string name="size_keep_counting">Lanjutkan menghitung</string>
     <string name="size_unread_folders">Folder yang tidak dapat dibaca: %1$s</string>
     <string name="size_unsized_files">File yang ukurannya tidak diketahui: %1$s</string>
+    <string name="calculate_checksums">Hitung checksum</string>
+    <string name="checksums_read_file">Seluruh file akan dibaca: %1$s</string>
+    <string name="expected_checksum">Checksum yang diharapkan</string>
+    <string name="paste">Tempel</string>
+    <string name="checksum_matches">%1$s cocok</string>
+    <string name="checksum_mismatch">Tidak cocok dengan file ini</string>
+    <string name="not_a_checksum">Bukan checksum MD5, SHA-1, SHA-256, atau SHA-512</string>
     <string name="name_conflict">Konflik nama</string>
     <string name="already_exists">“%1$s” sudah ada di tujuan.</string>
     <string name="apply_to_all">Terapkan ke semua</string>

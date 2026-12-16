@@ -78,13 +78,16 @@ and extract operations keep running in a **foreground service** when the app is
 backgrounded, shown in an ongoing notification with a Cancel action and a wake lock; the
 service self-stops when idle.
 
-### Folder sizes
+### Details: sizes & checksums
 
 **Details** in the long-press menu counts what is in a folder as you watch: its size, and
 how many files and folders it holds, subfolders included. It reads several folders at a
 time. On the device's own storage the count runs to the end; on a network location it
 pauses after ten seconds and leaves it to you whether to go on, so a look at the details
 never turns into a walk through the whole server.
+
+For any file, one tap works out its **MD5, SHA-1 and SHA-256**. Copy them, or paste a
+checksum from a download page (SHA-512 works too) and see whether it matches.
 
 ### Storage & network locations
 

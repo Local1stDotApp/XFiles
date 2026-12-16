@@ -88,15 +88,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import androidx.core.net.toUri
 import app.local1st.files.R
 import app.local1st.files.core.fs.XEntry
+import app.local1st.files.core.fs.openEntry
 import app.local1st.files.di.Graph
 import app.local1st.files.ui.components.FloatingTopAppBar
 import app.local1st.files.ui.components.TooltipIconButton
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.min
@@ -893,7 +892,7 @@ private class PdfDocument private constructor(
                 throw PdfSourceException(error)
             }
             try {
-                openSource(context, entry).use { input ->
+                openEntry(context, entry).use { input ->
                     outputFile.outputStream().use { output ->
                         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                         while (true) {
@@ -912,15 +911,6 @@ private class PdfDocument private constructor(
                 outputFile.delete()
                 throw PdfSourceException(error)
             }
-        }
-
-        /** ACTION_VIEW hands us a content URI, not an XFiles filesystem id. */
-        private fun openSource(context: Context, entry: XEntry): InputStream {
-            if (entry.scheme == "content") {
-                return context.contentResolver.openInputStream(entry.id.toUri())
-                    ?: throw PdfSourceException()
-            }
-            return Graph.fsRegistry.forId(entry.id).openIn(entry)
         }
     }
 }

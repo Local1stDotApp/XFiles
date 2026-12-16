@@ -191,6 +191,13 @@
     <string name="size_keep_counting">Licz dalej</string>
     <string name="size_unread_folders">Foldery, których nie można odczytać: %1$s</string>
     <string name="size_unsized_files">Pliki o nieznanym rozmiarze: %1$s</string>
+    <string name="calculate_checksums">Oblicz sumy kontrolne</string>
+    <string name="checksums_read_file">Wymaga to odczytania całego pliku: %1$s</string>
+    <string name="expected_checksum">Oczekiwana suma kontrolna</string>
+    <string name="paste">Wklej</string>
+    <string name="checksum_matches">%1$s się zgadza</string>
+    <string name="checksum_mismatch">Nie zgadza się z tym plikiem</string>
+    <string name="not_a_checksum">To nie jest suma kontrolna MD5, SHA-1, SHA-256 ani SHA-512</string>
     <string name="name_conflict">Konflikt nazw</string>
     <string name="already_exists">„%1$s” już istnieje w miejscu docelowym.</string>
     <string name="apply_to_all">Zastosuj do wszystkich</string>

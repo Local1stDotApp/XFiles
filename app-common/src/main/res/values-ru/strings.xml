@@ -191,6 +191,13 @@
     <string name="size_keep_counting">Считать дальше</string>
     <string name="size_unread_folders">Папки, которые не удалось прочитать: %1$s</string>
     <string name="size_unsized_files">Файлы неизвестного размера: %1$s</string>
+    <string name="calculate_checksums">Вычислить контрольные суммы</string>
+    <string name="checksums_read_file">Для этого файл читается целиком: %1$s</string>
+    <string name="expected_checksum">Ожидаемая контрольная сумма</string>
+    <string name="paste">Вставить</string>
+    <string name="checksum_matches">%1$s совпадает</string>
+    <string name="checksum_mismatch">Не совпадает с этим файлом</string>
+    <string name="not_a_checksum">Это не контрольная сумма MD5, SHA-1, SHA-256 или SHA-512</string>
     <string name="name_conflict">Конфликт имён</string>
     <string name="already_exists">«%1$s» уже существует в папке назначения.</string>
     <string name="apply_to_all">Применить ко всем</string>

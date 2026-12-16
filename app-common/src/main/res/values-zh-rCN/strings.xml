@@ -189,6 +189,13 @@
     <string name="size_keep_counting">继续统计</string>
     <string name="size_unread_folders">无法读取的文件夹：%1$s</string>
     <string name="size_unsized_files">大小未知的文件：%1$s</string>
+    <string name="calculate_checksums">计算校验和</string>
+    <string name="checksums_read_file">需要读取整个文件：%1$s</string>
+    <string name="expected_checksum">要核对的校验和</string>
+    <string name="paste">粘贴</string>
+    <string name="checksum_matches">%1$s 一致</string>
+    <string name="checksum_mismatch">与此文件不一致</string>
+    <string name="not_a_checksum">不是 MD5、SHA-1、SHA-256 或 SHA-512 校验和</string>
     <string name="name_conflict">名称冲突</string>
     <string name="already_exists">目标位置已存在“%1$s”。</string>
     <string name="apply_to_all">应用到全部</string>

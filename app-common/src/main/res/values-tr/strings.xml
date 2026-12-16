@@ -191,6 +191,13 @@
     <string name="size_keep_counting">Saymaya devam et</string>
     <string name="size_unread_folders">Okunamayan klasörler: %1$s</string>
     <string name="size_unsized_files">Boyutu bilinmeyen dosyalar: %1$s</string>
+    <string name="calculate_checksums">Sağlama toplamlarını hesapla</string>
+    <string name="checksums_read_file">Bunun için dosyanın tamamı okunur: %1$s</string>
+    <string name="expected_checksum">Beklenen sağlama toplamı</string>
+    <string name="paste">Yapıştır</string>
+    <string name="checksum_matches">%1$s eşleşiyor</string>
+    <string name="checksum_mismatch">Bu dosyayla eşleşmiyor</string>
+    <string name="not_a_checksum">MD5, SHA-1, SHA-256 veya SHA-512 sağlama toplamı değil</string>
     <string name="name_conflict">Ad çakışması</string>
     <string name="already_exists">Hedefte "%1$s" zaten mevcut.</string>
     <string name="apply_to_all">Tümüne uygula</string>
