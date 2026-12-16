@@ -186,6 +186,11 @@
     <string name="size">Ukuran: %1$s</string>
     <string name="modified">Dimodifikasi: %1$s</string>
     <string name="file_type">Jenis: %1$s</string>
+    <string name="folder_contents">File: %1$s · Folder: %2$s</string>
+    <string name="size_at_least">Ukuran: setidaknya %1$s</string>
+    <string name="size_keep_counting">Lanjutkan menghitung</string>
+    <string name="size_unread_folders">Folder yang tidak dapat dibaca: %1$s</string>
+    <string name="size_unsized_files">File yang ukurannya tidak diketahui: %1$s</string>
     <string name="name_conflict">Konflik nama</string>
     <string name="already_exists">“%1$s” sudah ada di tujuan.</string>
     <string name="apply_to_all">Terapkan ke semua</string>

@@ -186,6 +186,11 @@
     <string name="size">Tamaño: %1$s</string>
     <string name="modified">Modificado: %1$s</string>
     <string name="file_type">Tipo: %1$s</string>
+    <string name="folder_contents">Archivos: %1$s · Carpetas: %2$s</string>
+    <string name="size_at_least">Tamaño: al menos %1$s</string>
+    <string name="size_keep_counting">Seguir contando</string>
+    <string name="size_unread_folders">Carpetas que no se pudieron leer: %1$s</string>
+    <string name="size_unsized_files">Archivos de tamaño desconocido: %1$s</string>
     <string name="name_conflict">Conflicto de nombre</string>
     <string name="already_exists">«%1$s» ya existe en el destino.</string>
     <string name="apply_to_all">Aplicar a todos</string>

@@ -25,6 +25,27 @@ interface XFileSystem {
     @Throws(java.io.IOException::class)
     fun listForSearch(dir: XEntry, fromOwnListing: Boolean = false): List<XEntry> = list(dir)
 
+    /**
+     * Gives [into] what is inside [dir], for the size of a folder (see [FolderCount]). A folder
+     * in it is handed over to be tallied by a call of its own, unless this file system can add up
+     * everything below [dir] faster than folder by folder. A link to a folder is not followed,
+     * or the same files would count twice, or for ever.
+     *
+     * [fromOwnListing] says this file system's own [tally] of the parent handed [dir] over.
+     */
+    @Throws(java.io.IOException::class)
+    fun tally(dir: XEntry, into: FolderTally, fromOwnListing: Boolean = false) {
+        for (child in listForSearch(dir, fromOwnListing)) {
+            if (child.isDir) into.folder(child) else into.file(child.size)
+        }
+    }
+
+    /**
+     * How many folders [tally] takes at the same time. More than one where a listing spends its
+     * time waiting and the file system can wait for several, which is its own to say.
+     */
+    val tallyThreads: Int get() = 1
+
     /** Resolve an id back to an entry, or null if it doesn't exist. */
     fun stat(id: String): XEntry?
 

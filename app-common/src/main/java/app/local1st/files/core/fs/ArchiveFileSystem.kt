@@ -56,6 +56,24 @@ class ArchiveFileSystem(
             .map { toEntry(archivePath, at.prefix, it) }
     }
 
+    /** The parsed tree already has every size, so one call adds up everything below [dir]. */
+    override fun tally(dir: XEntry, into: FolderTally, fromOwnListing: Boolean) {
+        val (archivePath, innerPath) = resolveTarget(dir)
+        val at = locate(archivePath, innerPath, enter = true)
+            ?: throw IOException("Folder not found in ${File(archivePath).name}: /$innerPath")
+        val waiting = ArrayDeque<Node>().apply { add(at.node) }
+        while (waiting.isNotEmpty()) {
+            for (child in waiting.removeLast().children.values) {
+                if (child.isDir) {
+                    into.folders(1L)
+                    waiting += child
+                } else {
+                    into.file(child.size)
+                }
+            }
+        }
+    }
+
     override fun stat(id: String): XEntry? {
         if (XId.schemeOf(id) != XId.SCHEME_ZIP) return null
         val archivePath = XId.zipArchivePath(id)

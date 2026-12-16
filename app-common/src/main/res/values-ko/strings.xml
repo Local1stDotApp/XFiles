@@ -186,6 +186,11 @@
     <string name="size">크기: %1$s</string>
     <string name="modified">수정됨: %1$s</string>
     <string name="file_type">유형: %1$s</string>
+    <string name="folder_contents">파일: %1$s · 폴더: %2$s</string>
+    <string name="size_at_least">크기: %1$s 이상</string>
+    <string name="size_keep_counting">계속 계산</string>
+    <string name="size_unread_folders">읽을 수 없는 폴더: %1$s</string>
+    <string name="size_unsized_files">크기를 알 수 없는 파일: %1$s</string>
     <string name="name_conflict">이름 충돌</string>
     <string name="already_exists">대상 위치에 “%1$s”이(가) 이미 있습니다.</string>
     <string name="apply_to_all">모두에 적용</string>

@@ -179,10 +179,11 @@ object SuTransport : PrivilegedTransport {
 
     /** Streams the bytes of [path] out of `cat`. Caller must close the stream. */
     @Throws(IOException::class)
-    override fun openRead(path: String): InputStream {
-        val process = ProcessBuilder(suArgv("cat ${shQuote(path)}")).start()
-        return RootInputStream(process)
-    }
+    override fun openRead(path: String): InputStream = execStream("cat ${shQuote(path)}")
+
+    @Throws(IOException::class)
+    override fun execStream(script: String): InputStream =
+        RootInputStream(ProcessBuilder(suArgv(script)).start())
 
     /** Streams bytes into `cat > path` (creates/truncates). Caller must close to commit. */
     @Throws(IOException::class)

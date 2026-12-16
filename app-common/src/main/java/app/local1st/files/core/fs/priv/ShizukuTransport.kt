@@ -275,11 +275,13 @@ object ShizukuTransport : PrivilegedTransport {
         }
 
         // `cat` is a compatibility fallback only when the user service cannot bind.
-        return openReadWithRemoteProcess(path)
+        return execStream("exec cat ${shQuote(path)}")
     }
 
-    private fun openReadWithRemoteProcess(path: String): InputStream {
-        val process = spawn(arrayOf("sh", "-c", "exec cat ${shQuote(path)}"))
+    /** Through a remote process, not the user service: that one answers with a single string. */
+    @Throws(IOException::class)
+    override fun execStream(script: String): InputStream {
+        val process = spawn(arrayOf("sh", "-c", script))
         return try {
             closeQuietly(remoteOutput(process))
             ShizukuInputStream(

@@ -20,6 +20,11 @@ interface PrivilegedTransport {
     fun isAvailable(): Boolean
     fun exec(script: String): String
     fun execOneShot(script: String): String
+    /**
+     * Runs [script] in a process of its own and streams what it prints, for output too long to
+     * hold, or wanted as it comes. Closing the stream ends the script.
+     */
+    fun execStream(script: String): InputStream
     fun openRead(path: String): InputStream
     fun openWrite(path: String): OutputStream
     /** Optional seekable channel for consumers that can use a kernel fd directly. */

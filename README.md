@@ -78,6 +78,14 @@ and extract operations keep running in a **foreground service** when the app is
 backgrounded, shown in an ongoing notification with a Cancel action and a wake lock; the
 service self-stops when idle.
 
+### Folder sizes
+
+**Details** in the long-press menu counts what is in a folder as you watch: its size, and
+how many files and folders it holds, subfolders included. It reads several folders at a
+time. On the device's own storage the count runs to the end; on a network location it
+pauses after ten seconds and leaves it to you whether to go on, so a look at the details
+never turns into a walk through the whole server.
+
 ### Storage & network locations
 
 Mounted USB OTG drives appear as pane roots next to internal storage and SD cards, and

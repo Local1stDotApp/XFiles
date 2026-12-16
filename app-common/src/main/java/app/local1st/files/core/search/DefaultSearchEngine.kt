@@ -2,6 +2,7 @@ package app.local1st.files.core.search
 
 import app.local1st.files.core.fs.EntryKind
 import app.local1st.files.core.fs.FsRegistry
+import app.local1st.files.core.fs.MAX_SAF_DEPTH
 import app.local1st.files.core.fs.TrashPaths
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.fs.XFileSystem
@@ -212,7 +213,7 @@ class DefaultSearchEngine(
         // the provider's app, often a network request, so a round just covers fewer of them.
         // Its ids grow by one document per level; the cap bounds a provider that never ends.
         entry.scheme == XId.SCHEME_SAF ->
-            entry.isDir && XId.safDocumentIds(entry.id).size < MAX_DOCUMENT_DEPTH
+            entry.isDir && XId.safDocumentIds(entry.id).size < MAX_SAF_DEPTH
         entry.isDir -> entry.scheme != XId.SCHEME_FILE ||
             rules.skipped.isEmpty() || entry.path.lowercase(Locale.ROOT) !in rules.skipped
         // An archive inside an archive is found by its name, and not searched: one that is
@@ -274,7 +275,6 @@ class DefaultSearchEngine(
         private const val PROGRESS_NANOS = 250_000_000L
         private const val INDEX_BATCH = 64
         private const val MAX_ARCHIVE_BYTES = 100L * 1024 * 1024
-        private const val MAX_DOCUMENT_DEPTH = 64
         private val DENIED_PREFIXES = listOf("/proc", "/sys", "/dev")
         private const val REGEX_METACHARS = "\\^$.|+()[]{}"
 

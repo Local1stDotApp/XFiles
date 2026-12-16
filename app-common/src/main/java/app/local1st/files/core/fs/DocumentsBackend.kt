@@ -27,6 +27,13 @@ data class SafDocumentMeta(
 }
 
 /**
+ * The children of a folder as a size count needs them: [SafDocumentMeta.documentId], mimeType
+ * and size; the rest may be blank. [complete] is false when the provider had not finished
+ * loading them.
+ */
+class SafSizes(val children: List<SafDocumentMeta>, val complete: Boolean)
+
+/**
  * Storage Access Framework operations for one granted tree. [treeUri] is the persisted
  * tree URI string. A null [documentId] means the tree root document.
  */
@@ -34,6 +41,13 @@ interface DocumentsBackend {
     fun query(treeUri: String, documentId: String?): SafDocumentMeta?
 
     fun listChildren(treeUri: String, parentDocumentId: String?): List<SafDocumentMeta>
+
+    /** The document id of the tree's root, which the ids below it do not name. Null if unknown. */
+    fun rootDocumentId(treeUri: String): String? = null
+
+    /** [listChildren] for a size count, which waits for a provider that is still loading them. */
+    fun listSizes(treeUri: String, parentDocumentId: String?): SafSizes =
+        SafSizes(listChildren(treeUri, parentDocumentId), complete = true)
 
     fun openIn(treeUri: String, documentId: String): InputStream
 

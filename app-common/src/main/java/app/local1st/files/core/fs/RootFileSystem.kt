@@ -90,6 +90,33 @@ class RootFileSystem(
         return entries
     }
 
+    /**
+     * One command for everything below [dir]. Folder by folder, each would start several
+     * processes, and /data alone has thousands of folders.
+     *
+     * The app adds up the lines as they come: the shell's own arithmetic stops at 32 bits, and
+     * Android 8 has no awk. `find` does not follow links. What it cannot read it names on stderr,
+     * whose line count comes last.
+     */
+    override fun tally(dir: XEntry, into: FolderTally, fromOwnListing: Boolean) {
+        requireEnabled()
+        val path = dir.path
+        if (crossesResolvedVolumeBin(path)) return
+        // /data/user/0 is /data/data mounted a second time.
+        val skip = if (path.trimEnd('/') == "/data") "-path /data/user/0 -prune -o " else ""
+        val script = buildString {
+            append("d=").append(shQuote(path)).append('\n')
+            append("[ -d \"\$d\" ] && [ -r \"\$d\" ] || exit 0\n")
+            append("exec 4>&1\n")
+            append("{ find \"\${d%/}/\" -mindepth 1 ").append(skip).append("-print0 2>&3 |")
+            append(" xargs -0 stat -c '%f %s' 2>/dev/null; } 3>&1 >&4 | wc -l\n")
+        }
+        val unread = transportFor(path).execStream(script).bufferedReader().use { lines ->
+            readTally(lines.lineSequence(), into)
+        } ?: throw IOException("Cannot read ${dir.name}")
+        if (unread > 0L) into.unread(unread)
+    }
+
     override fun stat(id: String): XEntry? {
         // Soft-fail when root browsing is off: a pinned/saved root:// id then reads as
         // "gone" (favorites show Not available, session restore falls back) without
@@ -326,6 +353,25 @@ class RootFileSystem(
             )
         }
     }
+}
+
+/**
+ * Adds up the output of [RootFileSystem.tally]'s command: `<mode in hex> <size>` for everything in
+ * the folder, then a line with the number of folders `find` could not read, which is returned.
+ * Null without that line: the command did not get to its end.
+ */
+internal fun readTally(lines: Sequence<String>, into: FolderTally): Long? {
+    var unread: Long? = null
+    for (line in lines) {
+        val mode = line.substringBefore(' ', "")
+        if (mode.isEmpty()) {
+            unread = line.trim().toLongOrNull()
+            continue
+        }
+        val size = line.substring(mode.length + 1).toLongOrNull() ?: continue
+        if (mode.length == 4 && mode[0] == '4') into.folders(1L) else into.file(size)
+    }
+    return unread
 }
 
 internal fun isFilesystemRoot(path: String): Boolean {

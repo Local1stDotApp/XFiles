@@ -186,6 +186,11 @@
     <string name="size">Размер: %1$s</string>
     <string name="modified">Изменено: %1$s</string>
     <string name="file_type">Тип: %1$s</string>
+    <string name="folder_contents">Файлы: %1$s · Папки: %2$s</string>
+    <string name="size_at_least">Размер: не менее %1$s</string>
+    <string name="size_keep_counting">Считать дальше</string>
+    <string name="size_unread_folders">Папки, которые не удалось прочитать: %1$s</string>
+    <string name="size_unsized_files">Файлы неизвестного размера: %1$s</string>
     <string name="name_conflict">Конфликт имён</string>
     <string name="already_exists">«%1$s» уже существует в папке назначения.</string>
     <string name="apply_to_all">Применить ко всем</string>

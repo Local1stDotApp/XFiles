@@ -186,6 +186,11 @@
     <string name="size">Rozmiar: %1$s</string>
     <string name="modified">Zmodyfikowano: %1$s</string>
     <string name="file_type">Typ: %1$s</string>
+    <string name="folder_contents">Pliki: %1$s · Foldery: %2$s</string>
+    <string name="size_at_least">Rozmiar: co najmniej %1$s</string>
+    <string name="size_keep_counting">Licz dalej</string>
+    <string name="size_unread_folders">Foldery, których nie można odczytać: %1$s</string>
+    <string name="size_unsized_files">Pliki o nieznanym rozmiarze: %1$s</string>
     <string name="name_conflict">Konflikt nazw</string>
     <string name="already_exists">„%1$s” już istnieje w miejscu docelowym.</string>
     <string name="apply_to_all">Zastosuj do wszystkich</string>

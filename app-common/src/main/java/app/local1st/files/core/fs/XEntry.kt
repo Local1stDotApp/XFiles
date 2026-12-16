@@ -49,6 +49,12 @@ data class XEntry(
         get() = isDir || kind == EntryKind.ARCHIVE || kind == EntryKind.APP
 }
 
+/** This device's own file systems. */
+private val LOCAL_SCHEMES = setOf(XId.SCHEME_FILE, XId.SCHEME_ZIP, XId.SCHEME_APPS, XId.SCHEME_ROOT, XId.SCHEME_TRASH)
+
+/** Whether reading this can mean requests to a server. Another app's document tree can be anywhere. */
+internal fun XEntry.mayNeedNetwork(): Boolean = scheme !in LOCAL_SCHEMES
+
 enum class EntryKind {
     VOLUME_INTERNAL,
     VOLUME_SD,

@@ -186,6 +186,11 @@
     <string name="size">大小：%1$s</string>
     <string name="modified">修改時間：%1$s</string>
     <string name="file_type">類型：%1$s</string>
+    <string name="folder_contents">檔案：%1$s · 資料夾：%2$s</string>
+    <string name="size_at_least">大小：至少 %1$s</string>
+    <string name="size_keep_counting">繼續統計</string>
+    <string name="size_unread_folders">無法讀取的資料夾：%1$s</string>
+    <string name="size_unsized_files">大小不明的檔案：%1$s</string>
     <string name="name_conflict">名稱衝突</string>
     <string name="already_exists">目的地已存在「%1$s」。</string>
     <string name="apply_to_all">全部套用</string>

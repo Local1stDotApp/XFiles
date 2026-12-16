@@ -30,6 +30,46 @@ class SafFileSystem(
         return children.map { toEntry(loc, parentDocs, it) }
     }
 
+    /**
+     * A listing is a request to the provider's app, and from there often to a server: most of it
+     * is waiting. As many at a time as rclone, which is behind many of these locations, checks
+     * folders by default. The provider answers on at most 16 binder threads, and browsing needs
+     * some of them.
+     */
+    override val tallyThreads: Int get() = 8
+
+    /** Asks for nothing but ids, types and sizes, and goes into a document once however it is reached. */
+    override fun tally(dir: XEntry, into: FolderTally, fromOwnListing: Boolean) {
+        val loc = locationOf(dir.id) ?: throw IOException("Location is no longer available")
+        val parentDocs = XId.safDocumentIds(dir.id)
+        val sizes: SafSizes
+        val rootDoc: String?
+        try {
+            sizes = backend.listSizes(loc.treeUri, parentDocs.lastOrNull())
+            rootDoc = backend.rootDocumentId(loc.treeUri)
+        } catch (e: Exception) {
+            throw wrap("Cannot list ${dir.name}", e)
+        }
+        for (child in sizes.children) {
+            when {
+                !child.isDirectory -> into.file(child.size)
+                // Back up to a folder this one is in.
+                child.documentId == rootDoc || child.documentId in parentDocs -> Unit
+                // A provider that shows a new folder in every folder would never end.
+                parentDocs.size + 1 >= MAX_SAF_DEPTH -> into.unread()
+                else -> into.folder(
+                    XEntry(
+                        id = XId.saf(loc.id, parentDocs + child.documentId),
+                        name = child.name,
+                        isDir = true,
+                    ),
+                    key = child.documentId,
+                )
+            }
+        }
+        if (!sizes.complete) into.unread()
+    }
+
     override fun stat(id: String): XEntry? {
         if (XId.schemeOf(id) != XId.SCHEME_SAF) return null
         val loc = locationOf(id) ?: return null
@@ -260,6 +300,12 @@ class SafFileSystem(
         }
     }
 }
+
+/**
+ * How deep a walk follows a document tree. Its ids grow by one document per level, and nothing
+ * else bounds a provider that never ends.
+ */
+internal const val MAX_SAF_DEPTH = 64
 
 /** Pane-root row for a granted tree. [stat] is null when the provider is gone. */
 internal fun safLocationRoot(location: SafLocation, stat: XEntry?): XEntry {

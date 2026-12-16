@@ -13,6 +13,7 @@ import java.io.RandomAccessFile
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.nio.file.NoSuchFileException
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.BasicFileAttributes
@@ -77,6 +78,58 @@ class LocalFileSystem(
      */
     override fun listForSearch(dir: XEntry, fromOwnListing: Boolean): List<XEntry> =
         listing(dir, countChildren = false, checked = fromOwnListing)
+
+    /** Every lstat is a round trip to the storage daemon, which answers several at a time. */
+    override val tallyThreads: Int get() = TALLY_THREADS
+
+    /**
+     * One lstat for each name, and a row only for a folder. Conceals what [listing] does, and
+     * finds a folder [File] cannot list the same ways, except that the privileged transport adds
+     * up everything below it in one command: Android/data holds a folder for every app.
+     */
+    override fun tally(dir: XEntry, into: FolderTally, fromOwnListing: Boolean) {
+        val file = File(dir.path)
+        val roots = volumeRoots()
+        if (!fromOwnListing &&
+            (isBinSymlink(file) || TrashPaths.crossesVolumeBin(file.absolutePath, roots))
+        ) {
+            return
+        }
+        val names = file.list()
+        val granted = grantedChildren(file)
+        if (names == null && granted == null) {
+            // Not a reason to ask for superuser: the count may only be passing by.
+            val privileged = privilegedFallback?.takeIf { PrivilegedAccess.usableWithoutSuProbe() }
+                ?: throw IOException("Cannot read ${dir.name}")
+            privileged.tally(dir.copy(id = XId.root(file.absolutePath)), into)
+            return
+        }
+        val insideBin = roots.isNotEmpty() && TrashPaths.isInsideVolumeBin(file.absolutePath, roots)
+        for (name in names.orEmpty()) {
+            val child = File(file, name)
+            if (!insideBin && roots.isNotEmpty() && TrashPaths.isConcealedBinPath(child.absolutePath, roots)) {
+                continue
+            }
+            val attrs = try {
+                ownAttrs(child)
+            } catch (_: NoSuchFileException) {
+                continue // gone since the folder was read
+            } catch (_: IOException) {
+                into.file(-1L)
+                continue
+            }
+            if (attrs.isDirectory) {
+                into.folder(XEntry(id = XId.file(child.absolutePath), name = name, isDir = true))
+            } else {
+                into.file(attrs.size())
+            }
+        }
+        if (granted.isNullOrEmpty()) return
+        val seen = names.orEmpty().mapTo(HashSet()) { it.lowercase(Locale.ROOT) }
+        for (row in grantOnlyEntries(file, seen, countChildren = false, granted)) {
+            if (row.isDir) into.folder(row) else into.file(row.size)
+        }
+    }
 
     private fun listing(dir: XEntry, countChildren: Boolean, checked: Boolean = false): List<XEntry> {
         val file = File(dir.path)
@@ -1067,12 +1120,16 @@ class LocalFileSystem(
      */
     private fun readChildAttrs(file: File): Pair<BasicFileAttributes?, Boolean> {
         val own = try {
-            Files.readAttributes(file.toPath(), BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+            ownAttrs(file)
         } catch (_: IOException) {
             return null to false
         }
         return if (own.isSymbolicLink) readAttrs(file) to true else own to false
     }
+
+    /** lstat: what [file] is itself, when it is a link too. */
+    private fun ownAttrs(file: File): BasicFileAttributes =
+        Files.readAttributes(file.toPath(), BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
 
     /**
      * [TrashPaths.crossesVolumeBin] resolves the whole path, one realpath per row. A child of
@@ -1212,6 +1269,12 @@ internal fun nodeSurvivedDelete(file: File): Boolean =
  * milliseconds, and the rename keeps a crash mid-save from leaving a half-written file.
  */
 const val IN_PLACE_MIN_BYTES = 16L * 1024 * 1024
+
+/**
+ * Folders read at a time for a folder's size. Measured on a four-core emulator with 25,000 files
+ * in 1,000 folders: 1.5 s with one, 0.5 s with four, 0.4 s with eight.
+ */
+private const val TALLY_THREADS = 4
 
 /** CREATE_NEW is the invariant behind the UI's promise that creating never overwrites. */
 internal fun createEmptyFileExclusive(file: File) {

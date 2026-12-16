@@ -186,6 +186,11 @@
     <string name="size">サイズ: %1$s</string>
     <string name="modified">更新日時: %1$s</string>
     <string name="file_type">種類: %1$s</string>
+    <string name="folder_contents">ファイル: %1$s · フォルダ: %2$s</string>
+    <string name="size_at_least">サイズ: %1$s 以上</string>
+    <string name="size_keep_counting">集計を続ける</string>
+    <string name="size_unread_folders">読み取れなかったフォルダ: %1$s</string>
+    <string name="size_unsized_files">サイズ不明のファイル: %1$s</string>
     <string name="name_conflict">名前の競合</string>
     <string name="already_exists">保存先に「%1$s」がすでに存在します。</string>
     <string name="apply_to_all">すべてに適用</string>

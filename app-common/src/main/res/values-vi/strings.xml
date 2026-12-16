@@ -186,6 +186,11 @@
     <string name="size">Kích thước: %1$s</string>
     <string name="modified">Đã sửa đổi: %1$s</string>
     <string name="file_type">Loại: %1$s</string>
+    <string name="folder_contents">Tệp: %1$s · Thư mục: %2$s</string>
+    <string name="size_at_least">Kích thước: ít nhất %1$s</string>
+    <string name="size_keep_counting">Tiếp tục đếm</string>
+    <string name="size_unread_folders">Thư mục không đọc được: %1$s</string>
+    <string name="size_unsized_files">Tệp không rõ kích thước: %1$s</string>
     <string name="name_conflict">Xung đột tên</string>
     <string name="already_exists">“%1$s” đã tồn tại ở đích.</string>
     <string name="apply_to_all">Áp dụng cho tất cả</string>

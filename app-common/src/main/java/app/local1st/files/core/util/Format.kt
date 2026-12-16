@@ -58,7 +58,9 @@ object Format {
         if (epochMillis <= 0) "" else formatters().dateTime.format(Date(epochMillis))
 
     /** A count with the locale's digit grouping, e.g. 182,340. */
-    fun count(n: Int): String = formatters().count.format(n)
+    fun count(n: Int): String = count(n.toLong())
+
+    fun count(n: Long): String = formatters().count.format(n)
 
     /** Browser row subtitle: size or item count plus date. */
     fun details(vararg parts: String): String =

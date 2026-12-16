@@ -52,6 +52,22 @@ class LocationLabelsTest {
     }
 
     @Test
+    fun detailsNameTheFoldersOfAGrantedTree() {
+        val folder = XId.saf("loc-1", listOf("acct/17"))
+        val photo = XEntry(
+            id = XId.saf("loc-1", listOf("acct/17", "acct/4711")),
+            name = "photo.jpg",
+            isDir = false,
+        )
+        val names = mapOf(XId.saf("loc-1") to "NAS", folder to "Trips")
+        assertEquals("NAS/Trips/photo.jpg", detailLocationOf(photo, emptyList(), "Recycle Bin", names::get))
+        // Opened from a search, say: the tree has no row for the folder.
+        assertEquals("NAS/17/photo.jpg", detailLocationOf(photo, emptyList(), "Recycle Bin", (names - folder)::get))
+        val root = XEntry(id = XId.saf("loc-1"), name = "NAS", isDir = true)
+        assertEquals("NAS", detailLocationOf(root, emptyList(), "Recycle Bin"))
+    }
+
+    @Test
     fun detailsShowAPathNotAnId() {
         val roots = listOf("/storage/emulated/0")
         val photo = "/storage/emulated/0/DCIM/photo.jpg"

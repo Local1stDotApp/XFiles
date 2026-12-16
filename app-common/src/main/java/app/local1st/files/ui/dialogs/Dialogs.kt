@@ -51,7 +51,6 @@ import androidx.compose.material.icons.outlined.ToggleOff
 import androidx.compose.material.icons.outlined.ToggleOn
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonShapes
@@ -127,7 +126,6 @@ import app.local1st.files.core.ops.canMoveSource
 import app.local1st.files.core.util.AppComponents
 import app.local1st.files.core.util.ComponentType
 import app.local1st.files.core.util.FileTypes
-import app.local1st.files.core.util.Format
 import app.local1st.files.core.util.IntentUtils
 import app.local1st.files.di.Graph
 import app.local1st.files.ui.main.MainViewModel
@@ -276,31 +274,11 @@ fun MainDialogs(vm: MainViewModel) {
             onConfirm = { vm.performNewTextFile(req.parent, it) },
         )
 
-        is DialogRequest.Details -> {
-            val detailRoots = Graph.roots.mountedVolumes.collectAsState().value.map { it.path }
-            val detailBin = stringResource(R.string.recycle_bin)
-            val detailLocation = detailLocationOf(req.entry, detailRoots, detailBin)
-            AlertDialog(
-                onDismissRequest = dismiss,
-                // The name heads the text, styled as the title, so it scrolls with the details.
-                // The title slot never shrinks: a long name there pushed Close off the dialog.
-                text = {
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
-                        Text(
-                            req.entry.name,
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = AlertDialogDefaults.titleContentColor,
-                            modifier = Modifier.padding(bottom = 16.dp),
-                        )
-                        Text(stringResource(R.string.location, detailLocation))
-                        if (!req.entry.isDir) Text(stringResource(R.string.size, Format.bytes(req.entry.size)))
-                        Text(stringResource(R.string.modified, Format.dateTime(req.entry.mtime)))
-                        req.entry.mime?.let { Text(stringResource(R.string.file_type, it)) }
-                    }
-                },
-                confirmButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.close)) } },
-            )
-        }
+        is DialogRequest.Details -> DetailsDialog(
+            req.entry,
+            nameOf = { vm.activeCtrl.findEntry(it)?.name },
+            onDismiss = dismiss,
+        )
 
         is DialogRequest.EntryMenu -> {
             val sheetState = rememberModalBottomSheetState()

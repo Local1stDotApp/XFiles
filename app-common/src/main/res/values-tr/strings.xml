@@ -186,6 +186,11 @@
     <string name="size">Boyut: %1$s</string>
     <string name="modified">Değiştirildi: %1$s</string>
     <string name="file_type">Tür: %1$s</string>
+    <string name="folder_contents">Dosyalar: %1$s · Klasörler: %2$s</string>
+    <string name="size_at_least">Boyut: en az %1$s</string>
+    <string name="size_keep_counting">Saymaya devam et</string>
+    <string name="size_unread_folders">Okunamayan klasörler: %1$s</string>
+    <string name="size_unsized_files">Boyutu bilinmeyen dosyalar: %1$s</string>
     <string name="name_conflict">Ad çakışması</string>
     <string name="already_exists">Hedefte "%1$s" zaten mevcut.</string>
     <string name="apply_to_all">Tümüne uygula</string>

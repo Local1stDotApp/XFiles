@@ -184,6 +184,11 @@
     <string name="size">大小：%1$s</string>
     <string name="modified">修改时间：%1$s</string>
     <string name="file_type">类型：%1$s</string>
+    <string name="folder_contents">文件：%1$s · 文件夹：%2$s</string>
+    <string name="size_at_least">大小：至少 %1$s</string>
+    <string name="size_keep_counting">继续统计</string>
+    <string name="size_unread_folders">无法读取的文件夹：%1$s</string>
+    <string name="size_unsized_files">大小未知的文件：%1$s</string>
     <string name="name_conflict">名称冲突</string>
     <string name="already_exists">目标位置已存在“%1$s”。</string>
     <string name="apply_to_all">应用到全部</string>

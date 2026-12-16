@@ -186,6 +186,11 @@
     <string name="size">الحجم: %1$s</string>
     <string name="modified">تم التعديل: %1$s</string>
     <string name="file_type">النوع: %1$s</string>
+    <string name="folder_contents">الملفات: %1$s · المجلدات: %2$s</string>
+    <string name="size_at_least">الحجم: %1$s على الأقل</string>
+    <string name="size_keep_counting">متابعة العد</string>
+    <string name="size_unread_folders">المجلدات التي تعذّرت قراءتها: %1$s</string>
+    <string name="size_unsized_files">الملفات مجهولة الحجم: %1$s</string>
     <string name="name_conflict">تعارض الأسماء</string>
     <string name="already_exists">"%1$s" موجود بالفعل في الوجهة.</string>
     <string name="apply_to_all">تطبيق على الكل</string>

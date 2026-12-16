@@ -3,6 +3,7 @@ package app.local1st.files.ui.dialogs
 import app.local1st.files.core.fs.TrashPaths
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.fs.XId
+import app.local1st.files.core.fs.safLeafLabel
 
 /**
  * Subtitle for a search hit. A bin parent shows the recycle-bin name and the
@@ -18,8 +19,20 @@ internal fun searchHitLocation(parentId: String, volumeRoots: List<String>, binN
  * Details location: the entry's path, without the scheme its id starts with. A bin row's
  * badge is the original folder; every other badge (free space, root mode, "Not available")
  * is not where the entry is.
+ *
+ * The ids of a granted document tree are the provider's own. Its folders go by the names the
+ * tree shows ([nameOf]), or what their ids end with where it has no row for one.
  */
-internal fun detailLocationOf(entry: XEntry, volumeRoots: List<String>, binName: String): String {
+internal fun detailLocationOf(
+    entry: XEntry,
+    volumeRoots: List<String>,
+    binName: String,
+    nameOf: (id: String) -> String? = { null },
+): String {
+    if (entry.scheme == XId.SCHEME_SAF) {
+        val parents = generateSequence(XId.parent(entry.id)) { XId.parent(it) }.toList().asReversed()
+        return (parents.map { nameOf(it) ?: safLeafLabel(it) } + entry.name).joinToString("/")
+    }
     val path = entry.localPath ?: entry.path
     val binLabel = visibleBinLabel(path, volumeRoots, binName) ?: return path
     return entry.badge?.takeIf { it.isNotBlank() } ?: binLabel
