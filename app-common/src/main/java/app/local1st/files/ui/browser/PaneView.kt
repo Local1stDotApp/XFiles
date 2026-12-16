@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.local1st.files.R
 import app.local1st.files.core.fs.XEntry
@@ -170,6 +171,11 @@ fun PaneView(
             withFrameNanos { }
             itemAnimationsEnabled = true
         }
+    }
+
+    LifecycleResumeEffect(controller) {
+        controller.onShown()
+        onPauseOrDispose { }
     }
 
     // Folders open and close as pictures over the list (see [FolderMotion]). The list is composed

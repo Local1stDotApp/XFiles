@@ -25,6 +25,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +41,8 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
 
 /** A row to bring on screen, and whether a user-requested reveal should show the travel. */
 data class ScrollRequest(
@@ -165,6 +168,46 @@ private fun StartupRenderState.toPaneUiState(focusedId: String?): PaneUiState = 
 private data class ExpansionGroup(val paneRoots: Boolean, val parentId: String?)
 
 private const val RESTORE_PARALLELISM = 4
+
+/** How long a folder that is tapped may wait for its names before it opens with the rows it has. */
+private const val NAMES_WAIT_MS = 50L
+
+/** When a folder that opens has come to rest, and reading it again does not slow it down. */
+private const val OPENING_MS = 1_000L
+
+/**
+ * Whether the folder [dir] holds other names now than its [rows], read before. This takes one
+ * look at the folder, and none at what is in it. The folder's own time would not do: from Android
+ * 11 on, it can stay as it was when another app adds a file through the media store.
+ */
+private fun hasOtherNames(dir: XEntry, rows: List<XEntry>): Boolean {
+    val folder = File(dir.path)
+    // What File cannot list, a grant or a privileged helper may have listed.
+    val names = folder.list() ?: return !folder.exists()
+    val volumes = Graph.mountedVolumePaths()
+    return namesDiffer(names, rows) { TrashPaths.isConcealedBinPath(File(folder, it).path, volumes) }
+}
+
+/** Whether [names] are others than those of [rows], not counting [concealed] names without a row. */
+internal fun namesDiffer(names: Array<String>, rows: List<XEntry>, concealed: (String) -> Boolean): Boolean {
+    // A folder that stayed as it was lists its names in the same order.
+    var same = 0
+    while (same < names.size && same < rows.size && names[same] == rows[same].name) same++
+    if (same == names.size && same == rows.size) return false
+    val shown = rows.subList(same, rows.size).mapTo(HashSet()) { it.name }
+    var found = 0
+    for (index in same until names.size) {
+        if (names[index] in shown) found++ else if (!concealed(names[index])) return true
+    }
+    return found != shown.size
+}
+
+/** Whether other apps can change the rows of [dir] without XFiles being told. */
+internal fun canChangeUnseen(dir: XEntry): Boolean = dir.kind != EntryKind.ARCHIVE && when (dir.scheme) {
+    // Inside an archive, apps that a broadcast reports, and the bin that only XFiles fills.
+    XId.SCHEME_ZIP, XId.SCHEME_APPS, XId.SCHEME_TRASH -> false
+    else -> true
+}
 
 /**
  * One cold-start generation's fresh directory reads. Results are shared only between the two
@@ -1365,6 +1408,7 @@ class PaneController(
 
     fun toggleExpand(entry: XEntry) {
         if (!entry.isContainer) return
+        finishOpening()
         if (entry.id in tree.value.expanded) collapse(entry) else expand(entry)
     }
 
@@ -1378,14 +1422,105 @@ class PaneController(
         return focusForBinPath(id, Graph.mountedVolumePaths())
     }
 
+    /**
+     * Opens [entry]. One that was open before still has its rows from then, and opens with them
+     * at once, unless names were added or removed since: then it is read first, as when it opened
+     * for the first time.
+     */
     fun expand(entry: XEntry) {
         if (!entry.isContainer) return
         finishStartupRestoreForInteraction()
+        finishOpening()
+        val current = tree.value
+        val rows = current.children[entry.id]
+        if (rows == null || entry.id in current.errors || entry.id in current.expanded ||
+            entry.scheme != XId.SCHEME_FILE || !canChangeUnseen(entry)
+        ) {
+            open(entry)
+            return
+        }
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            val check = scope.async(Dispatchers.IO) { hasOtherNames(entry, rows) }
+            // A disk that has to wake up takes seconds. The rows are read again later anyway.
+            val changed = withTimeoutOrNull(NAMES_WAIT_MS) { check.await() } ?: false
+            opening = null
+            if (findEntry(entry.id) == null) return@launch
+            if (changed) {
+                tree.update { it.copy(children = it.children - entry.id) }
+                refreshFolderRow(entry)
+            }
+            open(entry)
+        }
+        opening = Opening(entry, job)
+        job.start()
+    }
+
+    private class Opening(val entry: XEntry, val job: Job)
+
+    /** The folder whose names [expand] looks at. */
+    private var opening: Opening? = null
+
+    /** Opens the folder that [expand] is about to open, before something else happens in the pane. */
+    private fun finishOpening() {
+        val pending = opening ?: return
+        opening = null
+        pending.job.cancel()
+        if (findEntry(pending.entry.id) != null) open(pending.entry)
+    }
+
+    private fun open(entry: XEntry) {
+        val wasOpen = entry.id in tree.value.expanded
         markExpanded(entry.id)
         focusedDirId.value = paneFocus(entry.id)
         // Reload when uncached or when the last attempt failed (e.g. before permission grant).
         val current = tree.value
         if (current.children[entry.id] == null || entry.id in current.errors) load(entry)
+        else if (!wasOpen && canChangeUnseen(entry)) readAgain(entry, afterMs = OPENING_MS)
+    }
+
+    private val readingAgain = HashMap<String, Job>()
+
+    /**
+     * Reads the open folder [dir] again and shows what changed in it. The rows stay as they are
+     * until then, without the spinner of [load], and also when the folder cannot be read.
+     */
+    private fun readAgain(dir: XEntry, afterMs: Long = 0) {
+        readingAgain.remove(dir.id)?.cancel()
+        readingAgain[dir.id] = scope.launch {
+            delay(afterMs)
+            while (true) {
+                val current = tree.value
+                val shown = current.children[dir.id]
+                if (shown == null || dir.id !in current.expanded || dir.id in current.loading) break
+                val generation = paneRootsGeneration
+                val rows = withContext(Dispatchers.IO) {
+                    runCatching { registry.forEntry(dir).list(dir) }.exceptCancellation()
+                }.getOrNull() ?: break
+                val same = withContext(Dispatchers.Default) { rows == shown }
+                // What a refresh reads now is newer than this.
+                if (dir.id in tree.value.loading) break
+                // A row was updated in the meantime, maybe after it was read here.
+                if (tree.value.children[dir.id] !== shown) continue
+                if (!same && applyListingIfCurrent(dir.id, generation, rows, error = null)) {
+                    refreshFolderRow(dir)
+                }
+                break
+            }
+            readingAgain.remove(dir.id)
+        }
+    }
+
+    /** Call when the pane comes to the front: other apps may have changed the folders open in it. */
+    fun onShown() {
+        if (!startupSettled.value) return
+        val current = tree.value
+        val open = current.children.filterKeys { it in current.expanded && it !in current.loading }
+            .mapNotNull { (id, rows) -> findEntry(id)?.let { it to rows } }
+            .filter { (dir) -> dir.scheme == XId.SCHEME_FILE && canChangeUnseen(dir) }
+        scope.launch {
+            withContext(Dispatchers.IO) { open.filter { (dir, rows) -> hasOtherNames(dir, rows) } }
+                .forEach { (dir) -> readAgain(dir) }
+        }
     }
 
     /** Applies the optional accordion policy at the one expansion mutation point. */
@@ -1412,6 +1547,7 @@ class PaneController(
 
     fun collapse(entry: XEntry) {
         finishStartupRestoreForInteraction()
+        finishOpening()
         val current = tree.value
         publishExpanded(
             expanded = current.expanded - entry.id,
@@ -1453,6 +1589,7 @@ class PaneController(
 
     fun focus(entry: XEntry) {
         finishStartupRestoreForInteraction()
+        finishOpening()
         focusedDirId.value = paneFocus(if (entry.isContainer) entry.id else XId.parent(entry.id))
     }
 
@@ -1462,6 +1599,7 @@ class PaneController(
      */
     fun revealPath(id: String, animate: Boolean = true, highlight: Boolean = false) {
         finishStartupRestoreForInteraction()
+        finishOpening()
         if (highlight) highlightedId.value = null
         val reveal = ++revealGeneration
         scope.launch {
@@ -1544,6 +1682,7 @@ class PaneController(
      */
     fun revealAppApk(app: XEntry) {
         finishStartupRestoreForInteraction()
+        finishOpening()
         ++revealGeneration
         scope.launch {
             markExpanded(app.id)

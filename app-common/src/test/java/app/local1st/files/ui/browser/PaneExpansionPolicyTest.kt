@@ -663,4 +663,33 @@ class PaneExpansionPolicyTest {
         assertEquals(1, calls.get())
         session.close()
     }
+
+    @Test
+    fun aFolderHasOtherNamesOnceOneIsAddedRemovedOrRenamed() {
+        val rows = listOf("a", ".b", "c").map { XEntry("file:///dir/$it", it, isDir = false) }
+        fun differ(vararg names: String) = namesDiffer(arrayOf(*names), rows) { it == ".xfiles-trash" }
+        assertFalse(differ("a", ".b", "c"))
+        assertFalse(differ("c", "a", ".b"))
+        // The bin has no row in its volume, and one there by itself is no change.
+        assertFalse(differ("a", ".b", "c", ".xfiles-trash"))
+        assertTrue(differ("a", ".b", "c", "d"))
+        assertTrue(differ("a", "c"))
+        assertTrue(differ("a", ".b", "C"))
+        assertTrue(differ())
+        assertTrue(namesDiffer(arrayOf("a"), emptyList()) { false })
+        assertFalse(namesDiffer(emptyArray(), emptyList()) { false })
+    }
+
+    @Test
+    fun onlyFoldersThatOthersWriteToAreReadAgain() {
+        fun changes(id: String, kind: EntryKind = EntryKind.DIR) =
+            canChangeUnseen(XEntry(id, "name", isDir = kind != EntryKind.ARCHIVE, kind = kind))
+        assertTrue(changes("file:///a"))
+        assertTrue(changes("root:///a"))
+        assertTrue(changes("saf://1/a"))
+        assertFalse(changes("file:///a.zip", EntryKind.ARCHIVE))
+        assertFalse(changes("zip:///a.zip!/b"))
+        assertFalse(changes("apps://@user", EntryKind.APPS_ROOT))
+        assertFalse(changes(XId.TRASH_ROOT, EntryKind.RECYCLE_BIN))
+    }
 }
