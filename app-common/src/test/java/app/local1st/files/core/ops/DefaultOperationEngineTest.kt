@@ -19,6 +19,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.file.FileAlreadyExistsException
+import java.text.Normalizer
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.zip.CRC32
@@ -364,6 +365,102 @@ class DefaultOperationEngineTest {
             assertEquals(listOf("x"), replaced.list()!!.toList())
             assertEquals(archives.openIn(order.last()).use { String(it.readBytes()) }, replaced.resolve("x").readText())
         }
+    }
+
+    /** Google Drive has any number of files of one name in a folder, and Linux has "a" beside "A". */
+    private class Twins(scheme: String) : XFileSystem by MemoryPathFileSystem() {
+        override val scheme = scheme
+        val root = XEntry("$scheme://top", "top", isDir = true, canWrite = true)
+        private val files = linkedMapOf(
+            "1" to "a", "2" to "a", "3" to "a (1)", "4" to "sub", "5" to "sub", "4/x" to "x", "5/x" to "x",
+            // One name to some disks, "Ü" in the way of a Mac and in that of the others among them.
+            "6" to "b (1)", "7" to "B", "8" to "b", "9" to "U\u0308", "10" to "\u00DC", "11" to "\u00FC",
+        )
+        val contents = files.filterValues { it != "sub" }.keys.sorted()
+        val deleted = HashSet<String>()
+
+        override fun list(dir: XEntry): List<XEntry> {
+            val inside = dir.id.removePrefix(root.id).removePrefix("/")
+            return files.filterKeys { it.substringBeforeLast('/', "") == inside }.map { (id, name) ->
+                XEntry("${root.id}/$id", name, isDir = name == "sub", canWrite = true)
+            }
+        }
+        override fun openIn(entry: XEntry) = entry.id.removePrefix(root.id + "/").byteInputStream()
+        override fun stat(id: String): XEntry? = XEntry(id, "", isDir = true, canWrite = true).takeIf { id !in deleted }
+        override fun delete(entry: XEntry) {
+            deleted += entry.id
+        }
+    }
+
+    private fun moveTwins(
+        sources: Twins.() -> List<XEntry>,
+        destFs: XFileSystem,
+        dest: XEntry,
+        conflict: ConflictChoice,
+        move: Boolean = true,
+    ): Twins {
+        val twins = Twins("drive")
+        val engine = DefaultOperationEngine(scope, FsRegistry().apply { register(destFs); register(twins) }, temporaryFolder.newFolder())
+        val end = runOp(
+            engine, FileOp.Copy(twins.sources(), dest, move = move), ConflictResolution(conflict, applyToAll = true),
+        )
+        assertTrue(end.message, end.success)
+        return twins
+    }
+
+    private fun textsIn(dir: File) = dir.walk().filter { it.isFile }.map { it.readText() }.sorted().toList()
+
+    @Test
+    fun aMovedFolderKeepsEveryFileWhateverTheyAreCalled() {
+        val local = LocalFileSystem()
+        val dest = temporaryFolder.newFolder("dest")
+        val twins = moveTwins({ listOf(root) }, local, checkNotNull(local.stat(XId.file(dest.absolutePath))), ConflictChoice.SKIP)
+        assertEquals(setOf(twins.root.id), twins.deleted)
+        assertEquals(twins.contents, textsIn(File(dest, "top")))
+        assertEquals("1", File(dest, "top/a").readText())
+    }
+
+    @Test
+    fun movedFilesOfOneNameDoNotReplaceEachOtherWhenAllIsToBeOverwritten() {
+        val local = LocalFileSystem()
+        val dest = temporaryFolder.newFolder("dest").apply { resolve("a").writeText("old") }
+        val twins = moveTwins({ list(root) }, local, checkNotNull(local.stat(XId.file(dest.absolutePath))), ConflictChoice.OVERWRITE)
+        assertEquals(twins.list(twins.root).size, twins.deleted.size)
+        // What was there before is replaced, and nothing else.
+        assertEquals(twins.contents, textsIn(dest))
+    }
+
+    /** A server on a Mac, say, for which "b" is "B", and that nobody has told us of. */
+    @Test
+    fun aPlaceThatFoldsNamesWithoutSayingSoKeepsThemAll() {
+        val written = HashMap<String, String>()
+        val mac = object : XFileSystem by MemoryPathFileSystem() {
+            override val scheme = "mac"
+            private fun key(id: String) = Normalizer.normalize(id, Normalizer.Form.NFC).lowercase()
+            override fun stat(id: String) = XEntry(id, id.substringAfterLast('/'), isDir = false).takeIf { key(id) in written }
+            override fun list(dir: XEntry) =
+                written.keys.filter { it.substringBeforeLast('/') == key(dir.id) }.map { XEntry(it, it.substringAfterLast('/'), isDir = false) }
+            override fun mkdir(parentDir: XEntry, name: String) = XEntry(XId.child(parentDir, name), name, isDir = true, canWrite = true)
+            override fun openOut(parentDir: XEntry, name: String) = object : ByteArrayOutputStream() {
+                override fun close() {
+                    written[key(XId.child(parentDir, name))] = toString("UTF-8")
+                }
+            }
+        }
+        val dest = XEntry("mac://home", "home", isDir = true, canWrite = true)
+        val inFolder = moveTwins({ listOf(root) }, mac, dest, ConflictChoice.SKIP)
+        assertEquals(inFolder.contents, written.values.sorted())
+        written.clear()
+        val picked = moveTwins({ list(root) }, mac, dest, ConflictChoice.OVERWRITE)
+        assertEquals(picked.contents, written.values.sorted())
+        written.clear()
+        moveTwins({ list(root) }, mac, dest, ConflictChoice.RENAME, move = false)
+        assertEquals(picked.contents, written.values.sorted())
+        // It knows what is there, too.
+        written.clear()
+        mac.openOut(dest, "B").use { it.write("was there".toByteArray()) }
+        moveTwins({ list(root) }, mac, dest, ConflictChoice.RENAME)
+        assertEquals((picked.contents + "was there").sorted(), written.values.sorted())
     }
 
     @Test

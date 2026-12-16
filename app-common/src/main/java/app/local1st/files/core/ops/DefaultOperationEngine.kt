@@ -23,6 +23,7 @@ import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.StandardCopyOption
+import java.text.Normalizer
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -172,8 +173,7 @@ class DefaultOperationEngine(
         val destFs = registry.forEntry(destDir)
         // Destination names listed once; names we write are added to the set as we go,
         // which is equivalent to re-listing after each write for conflict purposes.
-        // Case-insensitive for local storage (FAT/emulated) so conflicts aren't missed.
-        val destNames = nameSetFor(destDir)
+        val destNames = NameSet(destDir)
         destNames += destFs.list(destDir).map { it.name }
         // Listings hide this name. A fast rename onto it would become the live bin.
         if (isConcealedBinName(destDir, TrashPaths.DIR_NAME)) destNames += TrashPaths.DIR_NAME
@@ -197,12 +197,15 @@ class DefaultOperationEngine(
         // Copy, share, and open read these paths. A cut-off save's ready sibling is the
         // real bytes. One listing per source folder, not one per source.
         markRecovered(trash.recoverTruncatedEdits(validSources.mapNotNull(::localPathOf)), dirty)
+        // Those of this operation. Two of its sources may have one name, as in copyTree.
+        val placed = NameSet(destDir)
         for (src in validSources) {
             t.ensureActive()
             if (op.move && src.name !in destNames &&
                 tryMoveWithin(src, destDir, src.name, destNames, progress = false, t = t)
             ) {
                 movedFast++
+                placed += src.name
                 XId.parent(src.id)?.let(dirty::add)
                 forgetTrash(src, dirty)
             } else {
@@ -249,6 +252,8 @@ class DefaultOperationEngine(
                 var copiedApp = false
                 var movedWithin = false
                 try {
+                    // What was moved here a moment ago is gone from where it was. "Overwrite all" is not meant for it.
+                    if (op.move && name in placed) name = uniqueName(name, src.isDir, destNames)
                     if (name in destNames) {
                         val choice = remembered ?: t.awaitConflict(Conflict(src, name)).let { res ->
                             if (res.applyToAll) remembered = res.choice
@@ -310,6 +315,7 @@ class DefaultOperationEngine(
                     throw failure
                 }
                 destNames += name
+                placed += name
                 // An app isn't a real file on a writable fs — there's nothing to remove after a "move".
                 if (op.move && !copiedApp) {
                     if (!movedWithin) deleteMovedSource(src, destDir, name, siblings)
@@ -377,8 +383,13 @@ class DefaultOperationEngine(
         if (src.isDir) {
             val newDir = registry.forEntry(destParent).mkdir(destParent, name)
             t.itemsDone(1)
+            // A folder on Google Drive may hold two files of one name, and one on a server "a" beside
+            // "A". The second must not land on the first: a move deletes both where they were.
+            val taken = NameSet(newDir)
             for (child in childrenForTransfer(src, carryBin)) {
-                copyTree(child, newDir, child.name, t, carryBin)
+                val childName = if (child.name in taken) uniqueName(child.name, child.isDir, taken) else child.name
+                taken += childName
+                copyTree(child, newDir, childName, t, carryBin)
             }
         } else {
             copyFile(src, destParent, name, t)
@@ -628,7 +639,7 @@ class DefaultOperationEngine(
                 kind = EntryKind.DIR,
                 localPath = planned.absolutePath,
             )
-            val destNames = nameSetFor(parentEntry)
+            val destNames = NameSet(parentEntry)
             // File.list misses children that only the stored grant names. list() unions them.
             val listed = runCatching {
                 registry.forEntry(parentEntry).list(parentEntry).map { it.name }
@@ -679,7 +690,7 @@ class DefaultOperationEngine(
                     }
                 }
                 val parent = trash.restoreParent(record)
-                // nameSetFor already folded case. The listing spelling can still differ.
+                // NameSet already folded case. The listing spelling can still differ.
                 val vacated = displaced != null && name.equals(displaced.name, ignoreCase = true)
                 trash.restore(record, name, vacated = vacated)
                 restoredHere += pathKey(File(parent, name).absolutePath)
@@ -748,7 +759,7 @@ class DefaultOperationEngine(
     ): String {
         val destDir = op.destDir
         val destFs = registry.forEntry(destDir)
-        val destNames = nameSetFor(destDir)
+        val destNames = NameSet(destDir)
         destNames += destFs.list(destDir).map { it.name }
         // Listings hide this name. Cleanup must not treat a failed zip as that directory.
         if (isConcealedBinName(destDir, TrashPaths.DIR_NAME)) destNames += TrashPaths.DIR_NAME
@@ -890,7 +901,7 @@ class DefaultOperationEngine(
         val perSource = children.map { scanTree(it, t, carryBin = false) }
         t.setTotals(perSource.sumOf { it.bytes }, perSource.sumOf { it.items })
         t.setState(OpState.RUNNING)
-        val taken = nameSetFor(destDir)
+        val taken = NameSet(destDir)
         taken += registry.forEntry(destDir).list(destDir).map { it.name }
         if (isConcealedBinName(destDir, TrashPaths.DIR_NAME)) taken += TrashPaths.DIR_NAME
         val targets = HashMap<String, Pair<XEntry, String>>()
@@ -946,7 +957,7 @@ class DefaultOperationEngine(
         private val displaced = ArrayList<Pair<TrashRecord, String>>()
 
         /** The names in [destDir] that sources still waiting take. */
-        val names: MutableSet<String> = nameSetFor(destDir)
+        val names: MutableSet<String> = NameSet(destDir)
 
         fun reads(src: XEntry): Boolean =
             src.scheme == XId.SCHEME_ZIP && registry.forScheme(XId.SCHEME_ZIP) is ArchiveFileSystem
@@ -1107,10 +1118,30 @@ class DefaultOperationEngine(
         return trash.mountedVolumes().any { TrashPaths.samePath(it.rootPath, parentPath) }
     }
 
-    /** Name set for a destination dir; case-insensitive where its volume folds case. */
-    private fun nameSetFor(destDir: XEntry): MutableSet<String> =
-        if (foldsNames(destDir)) java.util.TreeSet(String.CASE_INSENSITIVE_ORDER)
-        else HashSet()
+    /**
+     * Names in [dir], which is asked when one of them may be there in another spelling. Phones, Macs
+     * and Windows take "a" for "A", most of them also the two ways to write "Ü", and few say so.
+     */
+    private inner class NameSet(private val dir: XEntry) : AbstractMutableSet<String>() {
+        private val names: MutableSet<String> =
+            if (foldsNames(dir)) java.util.TreeSet(String.CASE_INSENSITIVE_ORDER) else HashSet()
+        private val folded = HashSet<String>()
+
+        override val size: Int get() = names.size
+        override fun iterator(): MutableIterator<String> = names.iterator()
+
+        override fun add(element: String): Boolean {
+            folded += fold(element)
+            return names.add(element)
+        }
+
+        override fun contains(element: String): Boolean =
+            element in names || (fold(element) in folded && childNamed(dir, element) != null)
+
+        /** One spelling for all that some disk takes for one name, "ß" and "SS" among them. */
+        private fun fold(name: String): String =
+            Normalizer.normalize(name, Normalizer.Form.NFD).uppercase().lowercase()
+    }
 
     private fun foldsNames(scheme: String): Boolean = scheme == XId.SCHEME_FILE
 
