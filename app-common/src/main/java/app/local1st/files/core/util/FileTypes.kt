@@ -28,6 +28,12 @@ object FileTypes {
         "ini", "conf", "properties", "log", "csv", "gradle", "pro", "sql", "srt",
     )
 
+    /**
+     * Playlists are text files that name songs. Their MIME type says audio, but the player can't play
+     * them: Media3 takes an .m3u8 for a stream, which needs a module that this app doesn't have.
+     */
+    private val playlistExtensions = setOf("m3u", "m3u8", "pls")
+
     fun mimeOf(name: String): String? {
         val ext = name.substringAfterLast('.', "").lowercase()
         if (ext.isEmpty()) return null
@@ -59,6 +65,7 @@ object FileTypes {
             ext == "db" || ext == "sqlite" || ext == "sqlite3" -> FileCategory.DATABASE
             ext in archiveExtensions -> FileCategory.ARCHIVE
             ext == "pdf" -> FileCategory.PDF
+            ext in playlistExtensions -> FileCategory.TEXT
             mime == null -> if (ext in textExtensions) FileCategory.TEXT else FileCategory.GENERIC
             mime.startsWith("image/") -> FileCategory.IMAGE
             mime.startsWith("video/") -> FileCategory.VIDEO

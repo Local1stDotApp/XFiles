@@ -78,4 +78,11 @@ class FileTypesTest {
         assertEquals(FileCategory.TEXT, FileTypes.categoryOf("app.ts", null))
         assertEquals(FileCategory.GENERIC, FileTypes.categoryOf("clip.ts", "application/octet-stream"))
     }
+
+    @Test
+    fun playlistsAreTextAlthoughTheirTypeSaysAudio() {
+        for (name in listOf("mix.m3u", "mix.m3u8", "MIX.M3U8", "mix.pls")) {
+            assertEquals(name, FileCategory.TEXT, FileTypes.categoryOf(name, "audio/x-mpegurl"))
+        }
+    }
 }
