@@ -263,4 +263,15 @@ class TreeModelTest {
         assertFalse(keepsAddLocationRow(nodes, null))
         assertFalse(keepsAddLocationRow(nodes, "file:///gone"))
     }
+
+    @Test
+    fun keptRowsAreOutOfSightOnceOtherRowsLieBetween() {
+        assertTrue(areOutOfSight(kept = 18..29, shown = 0..12))
+        assertTrue(areOutOfSight(kept = 18..29, shown = 31..43))
+        // Right next to those in sight, or among them, they are where the list puts them.
+        assertFalse(areOutOfSight(kept = 13..24, shown = 0..12))
+        assertFalse(areOutOfSight(kept = 18..29, shown = 30..42))
+        assertFalse(areOutOfSight(kept = 18..29, shown = 10..22))
+        assertFalse(areOutOfSight(kept = IntRange.EMPTY, shown = 5..9))
+    }
 }

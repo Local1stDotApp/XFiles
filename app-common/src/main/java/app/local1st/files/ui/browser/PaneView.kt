@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListDefaults
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
@@ -223,6 +227,26 @@ fun PaneView(
             val addLocationBack = remember(rows, state.focusedDirId) {
                 keepsAddLocationRow(rows, state.focusedDirId)
             }
+            // The list puts rows that it only keeps right next to those in sight. So when it scrolls
+            // to another row they all move, and each would start an item animation that nobody sees:
+            // 5 to 7 ms a frame on an Android 9 phone. They go without item animations out there.
+            val still = remember(listState, rows, rowsBack, addLocationBack) {
+                val kept = rowsBack.first..if (addLocationBack) rows.size else rowsBack.last
+                var wasStill = false
+                derivedStateOf {
+                    val info = listState.layoutInfo
+                    val shown = info.visibleItemsInfo
+                    // Not before it has laid these rows out: it may slide some of them into sight.
+                    val outOfSight = info.totalItemsCount == rows.size + 1 && shown.isNotEmpty() &&
+                        areOutOfSight(kept, shown.first().index..shown.last().index)
+                    // Scrolled back into sight, they get them again when the list rests: all of them
+                    // at once can take longer than a frame.
+                    wasStill = outOfSight || wasStill && listState.isScrollInProgress
+                    wasStill
+                }
+            }
+            // The same state for every set of rows: a row that has not changed is not composed again.
+            val keptStill by rememberUpdatedState(still)
             // Rows scroll edge-to-edge under the status bar and the floating breadcrumb;
             // the top inset only keeps row 0 initially clear of both.
             val headerHeight = paneHeaderHeight()
@@ -244,6 +268,13 @@ fun PaneView(
                 ) {
                     LazyColumn(
                         state = listState,
+                        // Not yet while the app starts, whose first frames need the time.
+                        cacheWindow = if (itemAnimationsEnabled) {
+                            // A new one for the list to fill after each motion.
+                            remember(motion, motion.finished) { RowsReady(motion) }
+                        } else {
+                            LazyListDefaults.cacheWindow(listState)
+                        },
                         contentPadding = PaddingValues(
                             top = headerHeight,
                             bottom = contentPadding.calculateBottomPadding(),
@@ -255,7 +286,8 @@ fun PaneView(
                             key = { rows[it].key },
                         ) { index ->
                             val node = rows[index]
-                            if (index in rowsBack) KeepComposed()
+                            val kept = index in rowsBack
+                            if (kept) KeepComposed()
                             EntryRow(
                                 node = node,
                                 drawn = remember(node.key, motion) { DrawnRow(node.key, motion) },
@@ -281,7 +313,7 @@ fun PaneView(
                                 richContent = richRowsEnabled,
                                 indentColumns = indentColumns,
                                 branch = branch.getOrElse(index) { BranchLines.None },
-                                modifier = rowModifier(itemAnimationsEnabled),
+                                place = { rowModifier(itemAnimationsEnabled && !(kept && keptStill.value)) },
                             )
                         }
                         item(key = ADD_LOCATION_ROW_KEY) {
@@ -294,7 +326,7 @@ fun PaneView(
                                     controller.clearHighlight()
                                     onAddLocation()
                                 },
-                                modifier = rowModifier(itemAnimationsEnabled),
+                                modifier = rowModifier(itemAnimationsEnabled && !(addLocationBack && keptStill.value)),
                             )
                         }
                     }
@@ -337,6 +369,20 @@ fun PaneView(
 private fun LazyItemScope.rowModifier(animated: Boolean): Modifier {
     val inset = Modifier.padding(horizontal = RowInset)
     return if (animated) inset.animateItem() else inset
+}
+
+/**
+ * How far past the pane's edges its rows are made ready, between frames and while the list rests,
+ * but not while a folder opens or closes, as [motion] needs the time.
+ *
+ * By default a list prepares a row or two, and only once it scrolls, so a finger that starts to
+ * move needs new rows faster than they are ready, and each is made in the frame that shows it: that
+ * took 10 to 15 ms a row on an Android 9 phone, in the first frames of a fling.
+ */
+private class RowsReady(private val motion: FolderMotion) : LazyLayoutCacheWindow {
+    override fun Density.calculateAheadWindow(viewport: Int): Int = if (motion.isRunning) 0 else viewport
+
+    override fun Density.calculateBehindWindow(viewport: Int): Int = viewport / 2
 }
 
 /**

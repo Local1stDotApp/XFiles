@@ -7,8 +7,11 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
@@ -83,6 +86,13 @@ internal class FolderMotion(
     val pictures = List(MAX_PICTURES) { MotionPicture(this) }
 
     internal val progress = mutableFloatStateOf(1f)
+
+    /** Whether a folder opens or closes now. */
+    val isRunning: Boolean get() = bands.isNotEmpty()
+
+    /** How many times one has opened or closed without being cut off. */
+    var finished by mutableIntStateOf(0)
+        private set
 
     /** The rows of the list that are composed, by their keys. */
     internal val drawn = HashMap<String, DrawnRow>()
@@ -217,6 +227,7 @@ internal class FolderMotion(
         job = scope.launch {
             play()
             stop()
+            finished++
         }
         return true
     }

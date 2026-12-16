@@ -119,6 +119,13 @@ internal fun keepsAddLocationRow(
     return end >= 0 && nodes.size - end < max
 }
 
+/**
+ * Whether the rows [kept] composed are out of sight, with other rows between them and those the
+ * list shows, [shown].
+ */
+internal fun areOutOfSight(kept: IntRange, shown: IntRange): Boolean =
+    !kept.isEmpty() && (kept.first > shown.last + 1 || kept.last < shown.first - 1)
+
 /** The index after the focused folder's own rows, or -1 when it has no row. */
 private fun focusedFolderEnd(nodes: List<TreeNode>, focusedId: String?): Int {
     if (focusedId == null) return -1

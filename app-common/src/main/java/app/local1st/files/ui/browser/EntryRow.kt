@@ -10,6 +10,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -176,6 +177,16 @@ private fun Modifier.onSecondaryClick(enabled: Boolean, onSecondaryClick: () -> 
     }
 }
 
+/** The outermost layout of a row, in a function of its own: [place] can change with only this composed again. */
+@Composable
+private fun PlacedRow(place: () -> Modifier, modifier: Modifier, content: @Composable RowScope.() -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = place().then(modifier),
+        content = content,
+    )
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun EntryRow(
@@ -192,7 +203,8 @@ internal fun EntryRow(
     richContent: Boolean = true,
     indentColumns: Int = Int.MAX_VALUE,
     branch: BranchLines = BranchLines.None,
-    modifier: Modifier = Modifier,
+    /** The row's place in the list. A state that this reads does not compose the whole row again. */
+    place: () -> Modifier,
 ) {
     val entry = node.entry
     val isVolume = entry.kind == EntryKind.VOLUME_INTERNAL ||
@@ -220,7 +232,7 @@ internal fun EntryRow(
             selectable = selectable,
             isVolume = isVolume,
             indentColumns = indentColumns,
-            modifier = modifier,
+            modifier = place(),
         )
         return
     }
@@ -247,9 +259,9 @@ internal fun EntryRow(
         if (branch == BranchLines.None) null
         else { { drawBranch(node, column, indentColumns, branch, guideColor) } }
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
+    PlacedRow(
+        place = place,
+        modifier = Modifier
             .fillMaxWidth()
             .height(RowHeight)
             .drawnRow(drawn, RowCorner, lines)
