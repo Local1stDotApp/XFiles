@@ -1,0 +1,26 @@
+libarchive's string conversion (archive_string.c), as XFiles patches it. update.sh applies this
+after copying the sources: patch -p1 -d third_party/libarchive.
+
+- Normalization to Unicode form D is compiled for Apple hosts only, where libarchive uses it. No
+  caller here asks for it elsewhere, but the linker can't tell, and its 11 KB table stayed in.
+  With the flag's value 0 the compiler drops the function and the table. Form C, which readers
+  turn names into, is unchanged.
+
+--- a/archive_string.c
++++ b/archive_string.c
+@@ -99,10 +99,15 @@
+ #define SCONV_NORMALIZATION_C	(1<<6)	/* Need normalization to be Form C.
+ 					 * Before UTF-8 characters are actually
+ 					 * processed. */
++#if defined(__APPLE__)
+ #define SCONV_NORMALIZATION_D	(1<<7)	/* Need normalization to be Form D.
+ 					 * Before UTF-8 characters are actually
+ 					 * processed.
+ 					 * Currently this only for MAC OS X. */
++#else
++#define SCONV_NORMALIZATION_D	0	/* XFiles: leaves out the form D code
++					 * and table, as nothing asks for it. */
++#endif
+ #define SCONV_TO_UTF8		(1<<8)	/* "to charset" side is UTF-8. */
+ #define SCONV_FROM_UTF8		(1<<9)	/* "from charset" side is UTF-8. */
+ #define SCONV_TO_UTF16BE 	(1<<10)	/* "to charset" side is UTF-16BE. */

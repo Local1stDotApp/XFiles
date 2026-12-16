@@ -2,12 +2,17 @@
 
 libxfarchive (`../CMakeLists.txt`) is built from these upstream releases. Each directory keeps
 only the files the build compiles, the headers they include, and the project's licence;
-`update.sh` re-creates them from the release tarballs. One file is modified: libarchive's reader
-for RAR 1.5 to 4.x archives, `libarchive/archive_read_support_format_rar.c`, by
+`update.sh` re-creates them from the release tarballs and applies the patches in `patches/`. Two
+files of libarchive are modified. `libarchive/archive_string.c` leaves out an unused Unicode table
+(`patches/libarchive-nfd.patch`). The larger change is in the reader for RAR 1.5 to 4.x archives,
+`libarchive/archive_read_support_format_rar.c`, by
 `patches/libarchive-rar4.patch`, which `update.sh` applies. It adds solid archives, filters in
 PPMd blocks and RAR 2.0 compression; the patch's header lists the changes. The RAR 2.0 decoder
 is ported from [rardecode](https://github.com/nwaples/rardecode) (BSD 2-clause, Copyright (c)
 2015 Nicholas Waples), whose notice the code carries.
+
+liblzma comes without its CRC32 and CRC64 sources: `../xfarchive/lzma_crc.c` has both functions, as
+upstream's lookup tables would add 16 KB to the library for every ABI.
 
 | Directory | Project | Version | Tarball SHA-256 | Licence |
 |---|---|---|---|---|

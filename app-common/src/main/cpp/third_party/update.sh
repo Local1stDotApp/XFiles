@@ -37,7 +37,7 @@ ZSTD_SOURCES="common/debug.c common/entropy_common.c common/error_private.c comm
 common/xxhash.c common/zstd_common.c decompress/huf_decompress.c decompress/zstd_ddict.c
 decompress/zstd_decompress.c decompress/zstd_decompress_block.c"
 XZ_SOURCES="common/tuklib_physmem.c
-liblzma/check/check.c liblzma/check/crc32_fast.c liblzma/check/crc64_fast.c liblzma/check/sha256.c
+liblzma/check/check.c liblzma/check/sha256.c
 liblzma/common/alone_decoder.c liblzma/common/auto_decoder.c liblzma/common/block_buffer_decoder.c
 liblzma/common/block_decoder.c liblzma/common/block_header_decoder.c liblzma/common/block_util.c
 liblzma/common/common.c liblzma/common/easy_decoder_memusage.c liblzma/common/easy_preset.c

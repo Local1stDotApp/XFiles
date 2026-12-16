@@ -38,10 +38,10 @@ set(ZSTD_SOURCES
     decompress/zstd_decompress.c decompress/zstd_decompress_block.c)
 list(TRANSFORM ZSTD_SOURCES PREPEND ${TP}/zstd/lib/)
 
+# Without check/crc32_fast.c and crc64_fast.c: xfarchive/lzma_crc.c has those functions.
 set(XZ_SOURCES
     common/tuklib_physmem.c
-    liblzma/check/check.c liblzma/check/crc32_fast.c liblzma/check/crc64_fast.c
-    liblzma/check/sha256.c
+    liblzma/check/check.c liblzma/check/sha256.c
     liblzma/common/alone_decoder.c liblzma/common/auto_decoder.c
     liblzma/common/block_buffer_decoder.c liblzma/common/block_decoder.c
     liblzma/common/block_header_decoder.c liblzma/common/block_util.c liblzma/common/common.c
@@ -68,7 +68,7 @@ list(TRANSFORM BZIP2_SOURCES PREPEND ${TP}/bzip2/)
 
 set(XFARCHIVE_SOURCES
     xfarchive/inflate64.c xfarchive/jni_libarchive.c xfarchive/jni_zip.c
-    xfarchive/legacy_zip.c xfarchive/zip_reader.c)
+    xfarchive/legacy_zip.c xfarchive/lzma_crc.c xfarchive/zip_reader.c)
 
 # Size first: -Os, and every function and object in its own section so the linker drops what the
 # JNI entry points never reach. The RAR5 reader is the exception: at -O2 it decodes about a third

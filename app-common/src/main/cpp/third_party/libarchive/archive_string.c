@@ -99,10 +99,15 @@ struct archive_string_conv {
 #define SCONV_NORMALIZATION_C	(1<<6)	/* Need normalization to be Form C.
 					 * Before UTF-8 characters are actually
 					 * processed. */
+#if defined(__APPLE__)
 #define SCONV_NORMALIZATION_D	(1<<7)	/* Need normalization to be Form D.
 					 * Before UTF-8 characters are actually
 					 * processed.
 					 * Currently this only for MAC OS X. */
+#else
+#define SCONV_NORMALIZATION_D	0	/* XFiles: leaves out the form D code
+					 * and table, as nothing asks for it. */
+#endif
 #define SCONV_TO_UTF8		(1<<8)	/* "to charset" side is UTF-8. */
 #define SCONV_FROM_UTF8		(1<<9)	/* "from charset" side is UTF-8. */
 #define SCONV_TO_UTF16BE 	(1<<10)	/* "to charset" side is UTF-16BE. */
