@@ -1,13 +1,17 @@
 package app.local1st.files.ui.viewer
 
+import android.content.ContentResolver
+import android.content.Context
 import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.BaseDataSource
+import androidx.media3.datasource.ContentDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSourceException
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.FileDataSource
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.fs.XId
 import app.local1st.files.di.Graph
@@ -192,11 +196,12 @@ class EntryStreamDataSource : BaseDataSource(/* isNetwork = */ false) {
 }
 
 /**
- * Routes root:// to [PrivilegedDataSource] and every other non-standard scheme to
- * [EntryStreamDataSource]. Used as the base factory under [androidx.media3.datasource.DefaultDataSource].
+ * Routes file:// and content:// to Media3's own sources, root:// to [PrivilegedDataSource] and
+ * every other scheme to [EntryStreamDataSource].
  */
 @UnstableApi
-class SchemeRoutingDataSourceFactory : DataSource.Factory {
+class SchemeRoutingDataSourceFactory(context: Context) : DataSource.Factory {
+    private val context = context.applicationContext
     private val privileged = PrivilegedDataSource.Factory()
     private val stream = EntryStreamDataSource.Factory()
 
@@ -212,6 +217,8 @@ class SchemeRoutingDataSourceFactory : DataSource.Factory {
         override fun open(dataSpec: DataSpec): Long {
             val scheme = dataSpec.uri.scheme
             val next = when (scheme) {
+                ContentResolver.SCHEME_FILE -> FileDataSource()
+                ContentResolver.SCHEME_CONTENT -> ContentDataSource(context)
                 XId.SCHEME_ROOT -> privileged.createDataSource()
                 else -> stream.createDataSource()
             }

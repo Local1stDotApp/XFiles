@@ -70,9 +70,6 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import app.local1st.files.R
 import java.text.NumberFormat
 import kotlinx.coroutines.Dispatchers
@@ -95,7 +92,7 @@ import kotlinx.coroutines.isActive
 /**
  * media3 playback: [VideoView] for video, an Expressive card UI for audio.
  *
- * - Local `file://` / `content://` → Media3 default sources
+ * - Local `file://` / `content://` → Media3's own sources
  * - `root://` → [PrivilegedDataSource] (seekable fd)
  * - Documents in picked folders, files inside archives → [EntryStreamDataSource]
  *   via [Graph.fsRegistry] `openIn`
@@ -159,11 +156,7 @@ fun MediaViewer(
     // Recreate when the queue changes. Shizuku/root arriving later adds rows the
     // first player never received, and next/previous would disagree with the UI.
     val player = remember(playable) {
-        val dataSourceFactory = DefaultDataSource.Factory(context, SchemeRoutingDataSourceFactory())
-        ExoPlayer.Builder(context)
-            .setMediaSourceFactory(
-                DefaultMediaSourceFactory(context).setDataSourceFactory(dataSourceFactory),
-            )
+        filePlayer(context)
             .setAudioAttributes(AudioAttributes.DEFAULT, true)
             // Headphones unplugged mid-track: pause rather than carry on out loud.
             .setHandleAudioBecomingNoisy(true)

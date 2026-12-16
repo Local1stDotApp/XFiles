@@ -89,7 +89,6 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
 
     implementation(libs.coil.compose)
-    implementation(libs.coil.video)
     implementation(libs.coil.gif)
     // Coil and Media3 bring it along anyway.
     implementation(libs.androidx.exifinterface)

@@ -7,7 +7,6 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.gif.AnimatedImageDecoder
 import coil3.request.addLastModifiedToFileCacheKey
-import coil3.video.VideoFrameDecoder
 import app.local1st.files.core.ops.BackgroundJobs
 import app.local1st.files.core.ops.OpsService
 import app.local1st.files.core.thumb.ApkIconFetcher
@@ -45,7 +44,6 @@ class XFilesApp : Application(), SingletonImageLoader.Factory {
             // entries by path+mtime, so overwriting a file in place drops the stale image.
             .addLastModifiedToFileCacheKey(true)
             .components {
-                add(VideoFrameDecoder.Factory())
                 add(VideoThumbFetcher.Factory(this@XFilesApp))
                 add(VideoThumbFetcher.Key())
                 add(PrivFileFetcher.Factory())
