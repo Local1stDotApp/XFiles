@@ -112,7 +112,6 @@ fun AppHost(vm: MainViewModel) {
             if (result == SnackbarResult.ActionPerformed) request.run()
         }
     }
-    if (sessionReady) NotificationsPrompt()
     if (sessionReady) LegacySafGrantHost(vm)
     if (sessionReady) SafLocationPickerHost(vm)
 

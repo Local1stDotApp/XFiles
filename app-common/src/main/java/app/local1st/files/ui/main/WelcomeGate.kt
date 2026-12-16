@@ -1,6 +1,7 @@
 package app.local1st.files.ui.main
 
 import android.os.Build
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -22,9 +24,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.FolderZip
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.SdCard
 import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material3.Button
@@ -45,22 +49,30 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.sp
 import app.local1st.files.R
 import app.local1st.files.core.feedback.FeedbackLink
 import kotlin.math.min
@@ -71,86 +83,75 @@ private val Lead = 2.dp
 private val Lane = 12.dp
 private val Inset = 6.dp
 private val Corner = 6.dp
-private val FileGap = 2.dp
-private val RowHeight = 48.dp
+
+/** Lower than the browser's rows, so that more of the example fits. */
+private val RowHeight = 44.dp
+
+/** The page is no wider than this, in the middle of a wider window. */
+private val MaxWidth = 560.dp
 
 /** One row of the example tree. Names are sample data and stay as they are on disk. */
 private data class SampleRow(
     val name: String,
     val meta: String?,
     val icon: ImageVector,
+    /** The order rows are kept in when the window is short: 1 stays longest. */
+    val rank: Int,
     val depth: Int = 0,
-    val container: Boolean = true,
-    val expanded: Boolean = false,
-    val last: Boolean = false,
     val volume: Boolean = false,
 )
 
 /**
  * The welcome, seen once. "Everything starts with files" over an example of the tree, the promise
- * that nothing is collected with the feedback address, and at the bottom either the All files
- * access request, saying what the access is for and what Grant access does next (a new install),
- * or Continue (an update from a version without the welcome, which already has access).
+ * that nothing is collected with the feedback address, and at the bottom a card that says what
+ * each permission is for, over the button that leads to Android's own questions: file access where
+ * it was missing ([askAccess]), and notifications where Android would ask about them
+ * ([explainNotifications]). With nothing to ask, the button is just Continue.
+ *
+ * All of it is on the first screen: the example gives up rows where space is short.
  */
 @Composable
-internal fun WelcomeGate(needsAccess: Boolean, onPrimary: () -> Unit) {
+internal fun WelcomeGate(
+    askAccess: Boolean,
+    accessGranted: Boolean,
+    explainNotifications: Boolean,
+    onPrimary: () -> Unit,
+) {
     val context = LocalContext.current
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         BoxWithConstraints(
-            Modifier
+            contentAlignment = Alignment.TopCenter,
+            modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding(),
         ) {
-        // A short window, such as a phone held sideways, has no room for the access card under
-        // the example: there the card scrolls with the rest instead of covering it.
-        val pinCard = maxHeight >= PinnedCardMinHeight
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("xfiles_welcome"),
-        ) {
             val scroll = rememberScrollState()
-            Box(
-                Modifier
-                    .weight(1f)
-                    .widthIn(max = 560.dp)
-                    .fillMaxWidth(),
-            ) {
-            Column(
-                Modifier
-                    .fillMaxSize()
+            WelcomePage(
+                modifier = Modifier
+                    .testTag("xfiles_welcome")
                     .verticalScroll(scroll)
-                    .padding(horizontal = 24.dp),
-            ) {
-                Spacer(Modifier.height(40.dp))
-                Text(
-                    stringResource(R.string.welcome_title),
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    stringResource(R.string.welcome_subtitle),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(20.dp))
-                SampleTree(sampleRows())
-                Spacer(Modifier.height(16.dp))
-                PrivacyLine(onOpenFeedback = { FeedbackLink.open(context) })
-                Spacer(Modifier.height(16.dp))
-                if (needsAccess && !pinCard) {
-                    AccessCard(
-                        onGrantAccess = onPrimary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 16.dp),
-                    )
-                }
-            }
-            // More below: the list fades out under the access card instead of a hard cut.
+                    .widthIn(max = MaxWidth)
+                    .fillMaxWidth()
+                    .heightIn(min = maxHeight),
+                heading = { Heading() },
+                example = { SampleTree(sampleRows()) },
+                privacy = { PrivacyLine(onOpenFeedback = { FeedbackLink.open(context) }) },
+                action = {
+                    if (askAccess || explainNotifications) {
+                        PermissionCard(askAccess, accessGranted, explainNotifications, onPrimary)
+                    } else {
+                        PrimaryButton(
+                            R.string.welcome_continue,
+                            onPrimary,
+                            Modifier
+                                .padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
+                                .testTag("xfiles_welcome_continue"),
+                        )
+                    }
+                },
+            )
+            // Only a window too short for the words themselves, such as a phone held sideways,
+            // scrolls; there the page fades out at the bottom instead of a hard cut.
             if (scroll.canScrollForward) {
                 val surface = MaterialTheme.colorScheme.surface
                 Box(
@@ -161,116 +162,156 @@ internal fun WelcomeGate(needsAccess: Boolean, onPrimary: () -> Unit) {
                         .background(Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface))),
                 )
             }
-            }
-            if (needsAccess) {
-                if (pinCard) {
-                    AccessCard(
-                        onGrantAccess = onPrimary,
-                        modifier = Modifier
-                            .widthIn(max = 560.dp)
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-                    )
-                }
-            } else {
-                Button(
-                    onClick = onPrimary,
-                    modifier = Modifier
-                        .widthIn(max = 560.dp)
-                        .fillMaxWidth()
-                        .padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 16.dp)
-                        .height(52.dp)
-                        .testTag("xfiles_welcome_continue"),
-                ) {
-                    Text(stringResource(R.string.welcome_continue))
-                }
-            }
-        }
         }
     }
 }
 
-/** Below this height the access card would cover most of the welcome, so it scrolls instead. */
-private val PinnedCardMinHeight = 560.dp
+/**
+ * The page's parts from top to bottom, at least as tall as the window. The words get the room
+ * they need and the example what is left of it. Where there is room to spare, a phone keeps the
+ * action at the bottom, within a thumb's reach, and a wider window has the page in the middle.
+ */
+@Composable
+private fun WelcomePage(
+    heading: @Composable () -> Unit,
+    example: @Composable () -> Unit,
+    privacy: @Composable () -> Unit,
+    action: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(contents = listOf(heading, example, privacy, action), modifier = modifier) { parts, constraints ->
+        val (head, tree, line, card) = parts.map { it.single() }
+        val width = Constraints.fixedWidth(constraints.maxWidth)
+        val gap = 16.dp.roundToPx()
+        val top = head.measure(width)
+        val promise = line.measure(width)
+        val bottom = card.measure(width)
+        val words = top.height + promise.height + gap + bottom.height
+        val room = (constraints.minHeight - words).coerceAtLeast(0)
+        val rows = tree.measure(width.copy(maxHeight = room))
+
+        val spare = room - rows.height
+        val wide = constraints.maxWidth >= MaxWidth.roundToPx()
+        val above = if (wide) (spare - 32.dp.roundToPx()) / 2 else min(spare * 2 / 5, 72.dp.roundToPx())
+        val height = words + room
+        layout(constraints.maxWidth, height) {
+            var y = above.coerceAtLeast(0)
+            top.placeRelative(0, y)
+            y += top.height
+            rows.placeRelative(0, y)
+            y += rows.height
+            promise.placeRelative(0, y)
+            y += promise.height + gap
+            bottom.placeRelative(0, if (wide) y + min(spare, 32.dp.roundToPx()) else height - bottom.height)
+        }
+    }
+}
 
 @Composable
-private fun sampleRows(): List<SampleRow> {
-    val rows = mutableListOf(
-        SampleRow(
-            stringResource(R.string.welcome_internal_storage),
-            stringResource(R.string.welcome_this_phone),
-            Icons.Outlined.Smartphone,
-            expanded = true,
-            volume = true,
-        ),
-        SampleRow("Download", null, Icons.Outlined.Folder, depth = 1),
-        SampleRow(
-            "Trip.zip",
-            stringResource(R.string.welcome_meta_archive),
-            Icons.Outlined.FolderZip,
-            depth = 1,
-            last = true,
-        ),
-    )
-    rows += SampleRow(
+private fun Heading() {
+    Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp)) {
+        Text(
+            stringResource(R.string.welcome_title),
+            // Two lines of about the same length, not a last word on its own.
+            style = MaterialTheme.typography.headlineMedium.copy(lineBreak = LineBreak.Heading),
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.welcome_subtitle),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun sampleRows(): List<SampleRow> = listOf(
+    SampleRow(
+        stringResource(R.string.welcome_internal_storage),
+        stringResource(R.string.welcome_this_phone),
+        Icons.Outlined.Smartphone,
+        rank = 1,
+        volume = true,
+    ),
+    SampleRow("Download", null, Icons.Outlined.Folder, rank = 5, depth = 1),
+    SampleRow(
+        "Trip.zip",
+        stringResource(R.string.welcome_meta_archive),
+        Icons.Outlined.FolderZip,
+        rank = 2,
+        depth = 1,
+    ),
+    SampleRow(
         stringResource(R.string.welcome_sd_card),
         stringResource(R.string.welcome_removable),
         Icons.Outlined.SdCard,
+        rank = 4,
         volume = true,
-    )
-    rows += SampleRow(
+    ),
+    SampleRow(
         stringResource(R.string.apps),
         stringResource(R.string.welcome_apps_meta),
         Icons.Outlined.Apps,
-    )
-    return rows
-}
+        rank = 3,
+    ),
+)
 
+/** As many of [rows] as the height allows, and none when that is not at least a parent and its child. */
 @Composable
 private fun SampleTree(rows: List<SampleRow>) {
-    // A picture of the tree, not a control: read as one description.
-    val description = rows.joinToString(", ") { it.name }
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clearAndSetSemantics { contentDescription = description },
-    ) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            rows.forEach { SampleTreeRow(it) }
+    BoxWithConstraints {
+        // Two lines of small text each, which grow with the person's font size.
+        val fontScale = with(LocalDensity.current) { 12.sp.toDp() / 12.dp }
+        val rowHeight = max(RowHeight, 36.dp * fontScale + 8.dp)
+        val fit = ((maxHeight - 32.dp) / rowHeight).toInt()
+        if (fit < 2) return@BoxWithConstraints
+        val shown = rows.filter { it.rank <= fit }
+        // A picture of the tree, not a control: read as one description.
+        val description = shown.joinToString(", ") { it.name }
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier
+                .padding(start = 24.dp, end = 24.dp, top = 16.dp)
+                .fillMaxWidth()
+                .clearAndSetSemantics { contentDescription = description },
+        ) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                shown.forEachIndexed { i, row ->
+                    val next = shown.getOrNull(i + 1)
+                    SampleTreeRow(
+                        row,
+                        expanded = next != null && next.depth > row.depth,
+                        last = next == null || next.depth < row.depth,
+                        modifier = Modifier.height(rowHeight),
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun SampleTreeRow(row: SampleRow) {
+private fun SampleTreeRow(row: SampleRow, expanded: Boolean, last: Boolean, modifier: Modifier) {
     val guide = MaterialTheme.colorScheme.outlineVariant
     val chevron = MaterialTheme.colorScheme.onSurfaceVariant
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(RowHeight),
-    ) {
+    Box(modifier.fillMaxWidth()) {
         Canvas(Modifier.matchParentSize()) {
-            mirrored(rtl) { drawGuides(row, guide, 1.dp.toPx()) }
+            mirrored(rtl) { drawGuides(row, expanded, last, guide, 1.dp.toPx()) }
         }
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.width(Lead + Lane * row.depth))
-            if (row.container) {
-                Canvas(Modifier.size(Lane)) {
-                    mirrored(rtl) { drawChevron(row.expanded, chevron) }
-                }
-            } else {
-                Spacer(Modifier.width(Lane))
+            Canvas(Modifier.size(Lane)) {
+                mirrored(rtl) { drawChevron(expanded, chevron) }
             }
             Box(Modifier.padding(end = 10.dp).size(28.dp), contentAlignment = Alignment.Center) {
                 Icon(
                     row.icon,
                     contentDescription = null,
-                    tint = if (row.container) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(if (row.volume) 26.dp else 24.dp),
                 )
             }
@@ -279,7 +320,7 @@ private fun SampleTreeRow(row: SampleRow) {
                     row.name,
                     style = if (row.volume) MaterialTheme.typography.titleSmall
                     else MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (row.container) FontWeight.Medium else FontWeight.Normal,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -303,21 +344,21 @@ private inline fun DrawScope.mirrored(rtl: Boolean, block: DrawScope.() -> Unit)
 }
 
 /** The same lines the browser draws: a parent's line under its chevron, elbows into children. */
-private fun DrawScope.drawGuides(row: SampleRow, color: Color, stroke: Float) {
+private fun DrawScope.drawGuides(row: SampleRow, expanded: Boolean, last: Boolean, color: Color, stroke: Float) {
     val lead = Lead.toPx()
     val unit = Lane.toPx()
     val inset = Inset.toPx()
     val midY = size.height / 2f
-    if (row.expanded) {
+    if (expanded) {
         // Starts just under the chevron and runs on to the first child.
         val x = lead + unit * row.depth + inset
         drawLine(color, Offset(x, midY + unit / 2f), Offset(x, size.height), stroke)
     }
     if (row.depth == 0) return
     val x = lead + unit * (row.depth - 1) + inset
-    // Into a folder the arm stops at its chevron; into a file or app it crosses the empty lane.
-    val endX = lead + unit * row.depth + if (row.container) 0f else unit - FileGap.toPx()
-    if (!row.last) {
+    // The arm stops at the row's chevron.
+    val endX = lead + unit * row.depth
+    if (!last) {
         drawLine(color, Offset(x, 0f), Offset(x, size.height), stroke)
         drawLine(color, Offset(x, midY), Offset(endX, midY), stroke, cap = StrokeCap.Round)
     } else {
@@ -354,7 +395,7 @@ private fun DrawScope.drawChevron(expanded: Boolean, color: Color) {
 
 @Composable
 private fun PrivacyLine(onOpenFeedback: () -> Unit) {
-    val link = FeedbackLink.DISPLAY
+    val link = FeedbackLink.NAME
     val full = stringResource(R.string.welcome_privacy_free, link)
     val linkStyle = TextLinkStyles(
         SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline),
@@ -373,61 +414,112 @@ private fun PrivacyLine(onOpenFeedback: () -> Unit) {
         text,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.testTag("xfiles_welcome_privacy"),
+        modifier = Modifier
+            .padding(start = 24.dp, end = 24.dp, top = 12.dp)
+            .testTag("xfiles_welcome_privacy"),
     )
 }
 
+/** What each permission is for, then the button that leads to Android's questions about them. */
 @Composable
-private fun AccessCard(onGrantAccess: () -> Unit, modifier: Modifier = Modifier) {
+private fun PermissionCard(
+    askAccess: Boolean,
+    accessGranted: Boolean,
+    explainNotifications: Boolean,
+    onPrimary: () -> Unit,
+) {
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Outlined.FolderOpen,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp),
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    stringResource(R.string.all_files_access),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+        Column(
+            Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (askAccess) {
+                PermissionEntry(
+                    if (accessGranted) Icons.Outlined.Check else Icons.Outlined.FolderOpen,
+                    R.string.all_files_access,
+                    R.string.storage_access_why,
+                    Modifier.testTag("xfiles_storage_access"),
                 )
             }
-            Text(
-                stringResource(R.string.storage_access_why),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag("xfiles_storage_access_why"),
-            )
-            // What the button does next: Android 11 and later grant it on a settings page, older
-            // versions in a dialog.
-            Text(
-                stringResource(
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        R.string.storage_access_next
-                    } else {
-                        R.string.storage_access_next_legacy
-                    },
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(8.dp))
-            Button(
-                onClick = onGrantAccess,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .testTag("xfiles_grant_access"),
-            ) {
-                Text(stringResource(R.string.grant_access))
+            if (explainNotifications) {
+                PermissionEntry(
+                    Icons.Outlined.Notifications,
+                    R.string.notifications_optional,
+                    R.string.notifications_why,
+                    Modifier.testTag("xfiles_notifications"),
+                )
+            }
+            if (askAccess) {
+                // What the button does next: Android 11 and later grant file access on a
+                // settings page, older versions in a dialog.
+                Text(
+                    stringResource(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            R.string.storage_access_next
+                        } else {
+                            R.string.storage_access_next_legacy
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall.copy(lineBreak = LineBreak.Heading),
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PrimaryButton(R.string.grant_access, onPrimary, Modifier.testTag("xfiles_grant_access"))
+            } else {
+                PrimaryButton(R.string.welcome_continue, onPrimary, Modifier.testTag("xfiles_welcome_continue"))
             }
         }
+    }
+}
+
+@Composable
+private fun PermissionEntry(
+    icon: ImageVector,
+    @StringRes title: Int,
+    @StringRes why: Int,
+    modifier: Modifier = Modifier,
+) {
+    // Read in one go: the reason says "this", which is the title's permission.
+    Row(
+        modifier.semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp),
+        )
+        Column {
+            Text(
+                stringResource(title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                stringResource(why),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PrimaryButton(@StringRes label: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp),
+    ) {
+        Text(stringResource(label), textAlign = TextAlign.Center)
     }
 }

@@ -56,8 +56,11 @@ object FeedbackTipPolicy {
 object FeedbackLink {
     const val PAGE = "https://github.com/Local1stDotApp/XFiles/issues/new"
 
-    /** The address as the welcome screen and Settings print it. */
+    /** The address as Settings prints it. */
     const val DISPLAY = "github.com/Local1stDotApp/XFiles/issues"
+
+    /** The same place as the welcome names it. */
+    const val NAME = "GitHub"
 
     /** "XFiles 1.8.0 (95) · Android 16 · Pixel 8". */
     fun details(edition: String, versionName: String, versionCode: Long, androidRelease: String, model: String): String =
