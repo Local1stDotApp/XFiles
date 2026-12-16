@@ -192,9 +192,12 @@ fun PaneTool(kind: PaneToolKind, content: @Composable () -> Unit) {
 private fun Modifier.paneArea(coveredOnLeft: Boolean, splitPx: Float): Modifier = layout { measurable, constraints ->
     val width = constraints.maxWidth
     val height = constraints.maxHeight
-    val split = splitPx.roundToInt().coerceIn(0, width)
-    val left = if (coveredOnLeft) 0 else split
-    val right = if (coveredOnLeft) split else width
+    val split = splitPx.roundToInt()
+    // A window that has just become narrower than the split, as when a phone is folded, reports
+    // its new layout a frame later. Without any width for that frame a pager loses its page.
+    val splits = split in 1..<width
+    val left = if (splits && !coveredOnLeft) split else 0
+    val right = if (splits && coveredOnLeft) split else width
     val placeable = measurable.measure(Constraints.fixed(right - left, height))
     layout(width, height) { placeable.place(left, 0) }
 }
