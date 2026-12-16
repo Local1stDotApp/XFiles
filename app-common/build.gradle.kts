@@ -101,7 +101,11 @@ dependencies {
     implementation(project(path = ":vendor:bundletool-shaded", configuration = "shadedRuntimeElements"))
 
     implementation(libs.media3.exoplayer)
-    implementation(libs.media3.ui)
+    // For the subtitles. Only Media3's own controls, which this app does not show, have lists in
+    // them, and RecyclerView would keep itself in the APK by its ProGuard rules.
+    implementation(libs.media3.ui) {
+        exclude(group = "androidx.recyclerview")
+    }
 
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)

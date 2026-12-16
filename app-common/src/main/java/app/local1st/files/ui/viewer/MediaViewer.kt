@@ -93,7 +93,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
 /**
- * media3 playback: PlayerView for video, an Expressive card UI for audio.
+ * media3 playback: [VideoView] for video, an Expressive card UI for audio.
  *
  * - Local `file://` / `content://` → Media3 default sources
  * - `root://` → [PrivilegedDataSource] (seekable fd)

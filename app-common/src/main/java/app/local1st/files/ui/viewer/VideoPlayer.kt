@@ -105,7 +105,6 @@ import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
-import androidx.media3.ui.PlayerView
 import app.local1st.files.R
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.ui.components.SnackbarRoom
@@ -123,7 +122,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /**
- * Video chrome replacing PlayerView's stock controller: instead of a full-screen scrim,
+ * Video chrome of our own rather than Media3's stock controller: instead of a full-screen scrim,
  * a compact bottom card that can be dragged vertically off whatever region is being
  * watched. Tapping the time display switches it to a frame counter, and in frame mode
  * every seek control steps by exactly one frame. Horizontal swipes on the video itself
@@ -375,12 +374,11 @@ fun VideoPlayerScreen(
         MediaSmokeProbe(playing, positionMs, durationMs, playError)
         AndroidView(
             factory = { ctx ->
-                PlayerView(ctx).apply {
+                VideoView(ctx).apply {
                     layoutParams = ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT,
                     )
-                    setUseController(false)
                 }
             },
             update = { it.player = player },
