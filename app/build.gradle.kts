@@ -95,7 +95,15 @@ android {
         )
     }
 
+    // Google Play reads the list of dependencies from the bundle. In an APK it is a block beside the
+    // signature, encrypted for Google, which nobody else can read.
+    dependenciesInfo {
+        includeInApk = false
+    }
+
     packaging {
+        // Only DataStore's multi-process mode loads it, which the app doesn't use.
+        jniLibs.excludes += "**/libdatastore_shared_counter.so"
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1,LICENSE.md}"
             // Payloads no code can read — resource shrinking only covers res/, so these ride
@@ -110,6 +118,19 @@ android {
                 "/shadow/bundletool/com/android/support/migrateToAndroidx/**",
                 "**/*.proto",
                 "/*.proto",
+                // Kotlin's declarations for kotlin-reflect, which the app doesn't ship.
+                "**/*.kotlin_builtins",
+                // The coroutine debugger's agent, for desktop JVMs.
+                "/DebugProbesKt.bin",
+                // Versions of vendored libraries, for tools.
+                "/arsclib.properties",
+                "/shadow/bundletool/com/android/version.properties",
+                // Pictures for archived apps, which AabConverter never builds.
+                "/com/android/tools/build/bundletool/archive/**",
+                // Seven copies of the Apache licence. The one under androidx/annotation stays, and so
+                // does protobuf's own licence.
+                "/META-INF/androidx/{collection,lifecycle}/**/LICENSE.txt",
+                "/META-INF/androidx/datastore/datastore-{core-okio,preferences-proto}/LICENSE.txt",
             )
         }
     }
@@ -120,6 +141,11 @@ androidComponents {
     // half as much to download. Installing extracts just the device's own ABI.
     onVariants { variant ->
         variant.packaging.jniLibs.useLegacyPackaging.set(true)
+    }
+    // Names and versions of the AndroidX libraries. Android Studio's Layout Inspector needs them in a
+    // debug build.
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.packaging.resources.excludes.add("/META-INF/*.version")
     }
 }
 
