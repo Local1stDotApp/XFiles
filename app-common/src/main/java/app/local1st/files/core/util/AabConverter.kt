@@ -22,6 +22,7 @@ import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Date
 import java.util.UUID
 import java.util.concurrent.CancellationException
+import java.util.zip.ZipFile
 
 object AabConverter {
 
@@ -33,6 +34,9 @@ object AabConverter {
         onResult: ((success: Boolean) -> Unit)? = null,
         onSigningKeyRegenerated: (() -> Unit)? = null,
     ): Int {
+        if (needsSdkRuntime(bundle)) {
+            throw IllegalStateException("The app needs SDKs that come separately, from Google Play")
+        }
         val app = context.applicationContext
         val workDir = File(app.cacheDir, "aab-install-${UUID.randomUUID()}")
         if (!workDir.mkdirs()) throw IllegalStateException("Cannot create bundle work directory")
@@ -79,6 +83,15 @@ object AabConverter {
         } finally {
             workDir.deleteRecursively()
         }
+    }
+
+    /**
+     * True for a bundle that uses SDKs of Android's SDK runtime. Their code is in bundles of their own,
+     * so the app would install without them and fail later. bundletool's own check for this is cut from
+     * the app (proguard-rules.pro).
+     */
+    internal fun needsSdkRuntime(bundle: File): Boolean = ZipFile(bundle).use { zip ->
+        zip.entries().asSequence().any { it.size > 0 && it.name.endsWith("/runtime_enabled_sdk_config.pb") }
     }
 
     private fun buildAndExtract(

@@ -305,8 +305,9 @@ object InProcessAapt2Command : Aapt2Command {
         // distinct configs onto one ResConfig and overwrite entries. Reject rather than corrupt.
         if (config.unknownFields.serializedSize > 0 || config.product.isNotBlank()) {
             throw UnsupportedOperationException(
+                // Not config.toString(), which needs protobuf reflection that R8 breaks.
                 "Unsupported resource configuration qualifier (unknown or unhandled): " +
-                    config.toString().trim(),
+                    config.unknownFields.toString().trim().ifEmpty { "product ${config.product}" },
             )
         }
         val qualifiers = buildList {
