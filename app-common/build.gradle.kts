@@ -1,5 +1,6 @@
 import java.util.Properties
 import javax.inject.Inject
+import org.gradle.api.attributes.java.TargetJvmEnvironment
 import org.gradle.api.tasks.testing.Test
 import org.gradle.process.ExecOperations
 
@@ -96,8 +97,6 @@ dependencies {
     // RAR 1.x archives only (see productFlavors above): junrar is pure Java but under the UnRAR
     // licence.
     "fullImplementation"(libs.junrar)
-    // Carries bundletool and ARSCLib, both relocated under app.local1st.files.vendor.
-    implementation(project(path = ":vendor:bundletool-shaded", configuration = "shadedRuntimeElements"))
 
     implementation(libs.media3.exoplayer)
     // For the subtitles. Only Media3's own controls, which this app does not show, have lists in
@@ -119,6 +118,26 @@ dependencies {
     // Writes the archives the tests read back.
     testImplementation(libs.commons.compress)
     testImplementation(libs.xz)
+    // Makes the app bundles the tests convert, and the APKs to compare the results with.
+    testImplementation(libs.bundletool)
+    testImplementation(libs.aapt2.proto)
+    testImplementation(libs.protobuf.java)
+}
+
+// Media3 brings Guava for Android, which lacks what bundletool needs. The unit tests run on a desktop JVM.
+configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
+    resolutionStrategy.dependencySubstitution {
+        substitute(module("com.google.guava:guava")).using(
+            variant(module(libs.guava.get().toString())) {
+                attributes {
+                    attribute(
+                        TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE,
+                        objects.named(TargetJvmEnvironment.STANDARD_JVM),
+                    )
+                }
+            },
+        )
+    }
 }
 
 /**
@@ -208,9 +227,12 @@ tasks.withType<Test>().configureEach {
     }?.takeIf { it.isNotBlank() }
         ?: System.getenv("ANDROID_HOME")?.takeIf { it.isNotBlank() }
         ?: System.getenv("ANDROID_SDK_ROOT")?.takeIf { it.isNotBlank() }
-    sdkDir?.let { File(it, "build-tools/37.0.0") }
-        ?.let { buildTools -> listOf("aapt2", "aapt2.exe").map { File(buildTools, it) } }
+    sdkDir?.let { File(it, "build-tools").listFiles() }
+        ?.sortedDescending()
+        ?.flatMap { buildTools -> listOf("aapt2", "aapt2.exe").map { File(buildTools, it) } }
         ?.firstOrNull { it.isFile }
         ?.let { systemProperty("xfiles.aapt2", it.absolutePath) }
+    // Real app bundles for RealBundlesTest, which is skipped without.
+    inputs.property("xfiles.bundles", providers.environmentVariable("XFILES_BUNDLES").orElse(""))
     testLogging.showStandardStreams = true
 }

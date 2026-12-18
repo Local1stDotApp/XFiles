@@ -61,13 +61,15 @@ JNIEXPORT jlong XF_JNI(zipOpenAt)(JNIEnv *env, jclass clazz, jbyteArray path, jl
     return (jlong)(intptr_t)z;
 }
 
-/* File offset of a stored entry's bytes, or -1 for an entry that is compressed or encrypted. */
-JNIEXPORT jlong XF_JNI(zipStoredOffset)(JNIEnv *env, jclass clazz, jlong handle, jint index) {
+/* File offset of an entry's bytes, or -1 if it is encrypted or, with storedOnly, compressed. */
+JNIEXPORT jlong XF_JNI(zipDataOffset)(JNIEnv *env, jclass clazz, jlong handle, jint index,
+                                      jboolean storedOnly) {
     char err[XF_ZIP_ERRLEN] = "";
     (void)env;
     (void)clazz;
     if (index < 0) return -1;
-    return (jlong)xf_zip_stored_offset((const xf_zip *)(intptr_t)handle, (uint32_t)index, err);
+    return (jlong)xf_zip_data_offset((const xf_zip *)(intptr_t)handle, (uint32_t)index,
+                                     storedOnly != JNI_FALSE, err);
 }
 
 /*

@@ -13,8 +13,8 @@ import android.util.TypedValue
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.scale
 import app.local1st.files.core.archive.NativeZip
+import app.local1st.files.core.util.ApkManifest
 import app.local1st.files.core.util.FileTypes
-import app.local1st.files.vendor.arsclib.arsc.chunk.xml.AndroidManifestBlock
 import coil3.ImageLoader
 import coil3.asImage
 import coil3.decode.DataSource
@@ -31,7 +31,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
-import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlin.math.roundToInt
 import kotlinx.coroutines.sync.Semaphore
@@ -335,7 +334,7 @@ class ApkIconFetcher(
             return apks.singleOrNull()
                 ?: apks.firstOrNull { it.name.substringAfterLast('/').lowercase() in BASE_NAMES }
                 ?: apks.firstOrNull { apk ->
-                    runCatching { manifestOf(zip, apk)?.isSplit == false }.getOrDefault(false)
+                    runCatching { zip.getInputStream(apk).use(ApkManifest::of)?.let { it.split == null } == true }.getOrDefault(false)
                 }
         }
 
@@ -490,14 +489,5 @@ class ApkIconFetcher(
 
         /** TypedValue's own constant is hidden. */
         private const val TYPE_DYNAMIC_REFERENCE = 0x07
-
-        private fun manifestOf(zip: ZipFile, apk: ZipEntry): AndroidManifestBlock? =
-            zip.getInputStream(apk).use { input ->
-                ZipInputStream(input).use { inner ->
-                    generateSequence { inner.nextEntry }
-                        .firstOrNull { it.name == "AndroidManifest.xml" }
-                        ?.let { AndroidManifestBlock.load(inner) }
-                }
-            }
     }
 }

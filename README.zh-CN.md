@@ -128,8 +128,8 @@ XFiles 仍然没有 `INTERNET` 权限，联网的是对方应用。如果选中�
 
 APK 点一下就能装 —— 长得像 APK 的也一样：拆分包（`.apks` / `.apkm` / `.xapk`，
 XAPK 附带的 **OBB** 扩展文件会放到游戏期望的位置），甚至原始的 **`.aab`**。
-内置的 [bundletool](https://github.com/google/bundletool) 直接在手机上把 bundle
-转换成匹配本机的拆分 APK，并用内置证书签名 —— 不需要电脑，也不需要 Play 商店。
+App 自己转换 bundle，直接写进安装会话：只取适合本机的模块、原生库和纹理，保留全部语言，
+并用自己生成的密钥签名。150 MB 的 bundle 大约两秒 —— 不需要电脑，也不需要 Play 商店。
 安装跑在前台服务里，装到一半退出 App 也不会断。
 
 ### Root 与 Shizuku
@@ -219,18 +219,19 @@ XFiles 注册进系统的**压缩包**、**图片**、**视频**、**PDF** 和**
 |---|---|
 | 语言 / UI | Kotlin、Jetpack Compose（BOM 2026.12.00）、material3 1.5.0（Expressive API）、Navigation 3（预测性返回） |
 | 构建 | AGP 9.5.2（内置 Kotlin，不用 KGP）、Gradle 9.9.2、compileSdk 37.2 / target 37 / min 26、Baseline Profile（`:baselineprofile` + `ProfileInstaller`） |
-| 架构 | MVVM + StateFlow，手写 DI 组合根（`di/Graph`）；核心库（`:app-common`）+ 应用模块（`:app`）+ 一个 shaded bundletool vendor 模块 |
+| 架构 | MVVM + StateFlow，手写 DI 组合根（`di/Graph`）；核心库（`:app-common`）+ 应用模块（`:app`） |
 | 持久化 | DataStore Preferences |
 | 媒体 / 图片 | Coil 3（GIF，自定义 fetcher：应用图标、APK/拆分包图标、落盘缓存的视频缩略图）、Media3 ExoPlayer |
 | 压缩包 | libxfarchive（`app-common/src/main/cpp`，NDK）：libarchive 3.8 的只读子集，配 zstd、liblzma、bzip2、lz4 解码器，加上我们自己的随机访问 zip 读取器；写 zip 用系统 zlib。RAR 1.x 的压缩包用 junrar（`full` 变体） |
 | 特权访问 | Shizuku 13.1.5（用户服务、真实文件描述符）· `su` shell |
-| 软件包安装 | PackageInstaller 会话 · 内置 bundletool 1.18.3 · ARSCLib（进程内 aapt2）· 极简自签名器 |
+| 软件包安装 | PackageInstaller 会话 · 自写的 app bundle 转换器（protobuf 资源转二进制、APK 签名方案 v2），以 aapt2 和 bundletool 1.18.3 为对照做测试 |
 
 ## 项目结构
 
 ```
 app-common/src/main/java/app/local1st/files/
 ├── core/
+│   ├── aab/       app bundle → APK：模块与设备匹配、resources.arsc 与二进制 XML、APK 签名
 │   ├── fs/        XEntry 模型、XId id 方案、XFileSystem + FsRegistry、
 │   │   │          Local/Archive/Apps/Root/Saf/Trash 文件系统、存储根、旧版 SAF 写入
 │   │   └── priv/  特权通道 —— su shell 与 Shizuku 用户服务（真实文件描述符）
@@ -239,8 +240,7 @@ app-common/src/main/java/app/local1st/files/
 │   ├── prefs/     DataStore 设置
 │   ├── thumb/     Coil fetcher：应用与 APK/拆分包图标、落盘缓存的视频缩略图
 │   └── util/      格式化、mime/类别映射、intent；软件包安装 ——
-│                  PackageInstaller 会话、AAB→APK（bundletool）、XAPK/OBB、
-│                  进程内 aapt2（ARSCLib）、自签名
+│                  PackageInstaller 会话、AAB、XAPK/OBB、自签名证书
 ├── di/            Graph（组合根）+ GraphInit 装配
 └── ui/
     ├── browser/   PaneController（树状态机）、PaneView、EntryRow、FolderMotion
@@ -259,7 +259,6 @@ app-common/src/full/        RarArchives：RAR 1.x 的压缩包交给 junrar：fu
 app-common/src/fdroid/      RarArchives：没有兜底：fdroid 变体（docs/fdroid.md）
 app/                        应用模块：变体、签名配置，以及去掉 INTERNET 和 ACCESS_NETWORK_STATE 的 manifest
 baselineprofile/            Baseline Profile 生成模块（:baselineprofile），用于 AOT 预编译
-vendor/bundletool-shaded/   把 bundletool 1.18.3 及其锁定依赖 shade 成一个 jar 的 Gradle 模块
 ```
 
 条目 id 是类 URI 的字符串：`file:///abs/path`、

@@ -1,6 +1,7 @@
 package app.local1st.files.core.thumb
 
-import app.local1st.files.vendor.arsclib.arsc.chunk.xml.AndroidManifestBlock
+import app.local1st.files.core.aab.BinaryXml
+import app.local1st.files.core.aab.XmlElement
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
@@ -183,13 +184,15 @@ class ApkIconFetcherTest {
     }
 
     /** An APK as far as the base lookup reads one: a zip that opens on its binary manifest. */
-    private fun apk(split: String?): ByteArray {
-        val manifest = AndroidManifestBlock().apply {
-            setPackageName("com.example.app")
-            if (split != null) setSplit(split, true)
-            refresh()
+    private fun apk(split: String?): ByteArray =
+        zip("AndroidManifest.xml" to manifest(split), "classes.dex" to ByteArray(64))
+
+    private fun manifest(split: String?): ByteArray {
+        val manifest = XmlElement("", "manifest").apply {
+            attributeOrNew("package").set("com.example.app")
+            if (split != null) attributeOrNew("split").set(split)
         }
-        return zip("AndroidManifest.xml" to manifest.bytes, "classes.dex" to ByteArray(64))
+        return BinaryXml.encode(manifest, utf16 = true)
     }
 
     /** A zip whose members are there as they are, the way bundles keep their APKs. */

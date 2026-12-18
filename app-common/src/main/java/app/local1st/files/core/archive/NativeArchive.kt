@@ -59,8 +59,8 @@ internal object NativeArchive {
     /** The zip in [length] bytes of the file from [offset]; a negative length runs to its end. */
     @JvmStatic external fun zipOpenAt(path: ByteArray, offset: Long, length: Long): Long
 
-    /** File offset of entry [index]'s bytes, or -1 unless it is stored as it is. */
-    @JvmStatic external fun zipStoredOffset(handle: Long, index: Int): Long
+    /** File offset of entry [index]'s bytes, or -1 if it is encrypted or, with [storedOnly], compressed. */
+    @JvmStatic external fun zipDataOffset(handle: Long, index: Int, storedOnly: Boolean): Long
 
     @JvmStatic external fun zipListing(handle: Long): ByteArray
 

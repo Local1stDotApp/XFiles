@@ -26,4 +26,3 @@ include(":app-common")
 // The Free app: app.local1st.files, no INTERNET.
 include(":app")
 include(":baselineprofile")
-include(":vendor:bundletool-shaded")

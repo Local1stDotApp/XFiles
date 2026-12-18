@@ -885,14 +885,15 @@ static int data_offset(const xf_zip *z, const xf_zip_entry *e, uint64_t *data, c
     return 0;
 }
 
-int64_t xf_zip_stored_offset(const xf_zip *z, uint32_t index, char *err) {
+int64_t xf_zip_data_offset(const xf_zip *z, uint32_t index, int stored_only, char *err) {
     const xf_zip_entry *e = xf_zip_entry_at(z, index);
     uint64_t data;
     if (e == NULL) {
         set_error(err, "No such zip entry");
         return -1;
     }
-    if (e->method != METHOD_STORED || (e->flags & FLAG_ENCRYPTED) || e->csize != e->usize) {
+    if ((e->flags & FLAG_ENCRYPTED) || e->method == METHOD_AES ||
+        (stored_only && (e->method != METHOD_STORED || e->csize != e->usize))) {
         set_error(err, "%s is not stored as it is", xf_zip_name(z, e));
         return -1;
     }

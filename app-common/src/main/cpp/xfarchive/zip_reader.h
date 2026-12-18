@@ -53,10 +53,10 @@ const xf_zip_entry *xf_zip_entry_at(const xf_zip *z, uint32_t index);
 const char *xf_zip_name(const xf_zip *z, const xf_zip_entry *e);
 
 /*
- * Where entry index's bytes start in the file, for xf_zip_open_at. Only for an entry stored as it
- * is, neither compressed nor encrypted; returns -1 and fills err for any other, or on failure.
+ * Where entry index's bytes start in the file. Returns -1 and fills err on failure, for an entry that
+ * is encrypted and, with stored_only, for one that is compressed. xf_zip_open_at needs a stored one.
  */
-int64_t xf_zip_stored_offset(const xf_zip *z, uint32_t index, char *err);
+int64_t xf_zip_data_offset(const xf_zip *z, uint32_t index, int stored_only, char *err);
 
 /* Opens entry index for reading. Returns NULL and fills err on failure. */
 xf_zip_stream *xf_zip_stream_open(xf_zip *z, uint32_t index, char *err);

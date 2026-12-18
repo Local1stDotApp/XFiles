@@ -794,8 +794,8 @@ class MainViewModel : ViewModel() {
      * Installs an APK, split bundle, XAPK with expansion files, or converts an AAB first.
      *
      * The pipeline runs on the app scope as a [BackgroundJob] so [OpsService] keeps the process
-     * alive and shows progress: converting a bundle takes about a minute of solid CPU, and
-     * writing a multi-gigabyte XAPK takes longer still — leaving the app used to kill both.
+     * alive and shows progress: writing a multi-gigabyte XAPK takes minutes, and leaving the
+     * app used to kill it.
      * The system shows its own confirm UI and reports the result.
      */
     fun installPackage(entry: XEntry) {

@@ -5,7 +5,6 @@ import android.os.Build
 import android.os.Environment
 import app.local1st.files.core.fs.priv.PrivilegedAccess
 import app.local1st.files.core.fs.priv.shQuote
-import app.local1st.files.vendor.arsclib.arsc.chunk.xml.AndroidManifestBlock
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -16,7 +15,6 @@ import java.util.UUID
 import java.util.concurrent.CancellationException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
-import java.util.zip.ZipInputStream
 import org.json.JSONObject
 
 object XapkObbInstaller {
@@ -289,17 +287,9 @@ object XapkObbInstaller {
         val basePackages = entries.asSequence()
             .filter { it.name.substringAfterLast('/').endsWith(".apk", ignoreCase = true) }
             .mapNotNull { apk ->
-                runCatching {
-                    zip.getInputStream(apk).use { apkInput ->
-                        ZipInputStream(apkInput).use { inner ->
-                            generateSequence { inner.nextEntry }
-                                .firstOrNull { normalizeZipPath(it.name) == "AndroidManifest.xml" }
-                                ?.let { AndroidManifestBlock.load(inner) }
-                        }
-                    }
-                }.getOrNull()
+                runCatching { zip.getInputStream(apk).use(ApkManifest::of) }.getOrNull()
             }
-            .filter { !it.isSplit }
+            .filter { it.split == null }
             .mapNotNull { it.packageName?.takeIf(String::isNotBlank) }
             .distinct()
             .toList()

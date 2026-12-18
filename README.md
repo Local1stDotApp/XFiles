@@ -148,10 +148,10 @@ shortcuts, and enable/disable components where the system permits.
 
 APKs install with a tap — and so does everything APK-shaped: split bundles
 (`.apks` / `.apkm` / `.xapk`, with XAPK **OBB** expansion files placed where the game
-expects them) and even raw **`.aab`** files. A vendored
-[bundletool](https://github.com/google/bundletool) converts the bundle on the phone
-into split APKs matched to the device and signs them with a built-in certificate — no
-PC, no Play Store. Installs run in the foreground service, so backgrounding the app
+expects them) and even raw **`.aab`** files. The app converts the bundle itself, straight
+into the install session: the modules, native code and textures for this device, with
+every language, signed with a key of its own. A 150 MB bundle takes about two seconds —
+no PC, no Play Store. Installs run in the foreground service, so backgrounding the app
 mid-install doesn't kill the session.
 
 ### Root & Shizuku
@@ -256,18 +256,19 @@ which declares the permissions above, and in
 |---|---|
 | Language / UI | Kotlin, Jetpack Compose (BOM 2026.12.00), material3 1.5.0 (Expressive APIs), Navigation 3 (predictive back) |
 | Build | AGP 9.5.2 (built-in Kotlin, no KGP), Gradle 9.9.2, compileSdk 37.2 / target 37 / min 26, Baseline Profile (`:baselineprofile` + `ProfileInstaller`) |
-| Architecture | MVVM + StateFlow, manual DI composition root (`di/Graph`); the core library (`:app-common`), the app module (`:app`) and a shaded bundletool vendor module |
+| Architecture | MVVM + StateFlow, manual DI composition root (`di/Graph`); the core library (`:app-common`) and the app module (`:app`) |
 | Persistence | DataStore Preferences |
 | Media/Images | Coil 3 (GIF, custom fetchers: app icons, APK/bundle icons, disk-cached video thumbnails), Media3 ExoPlayer |
 | Archives | libxfarchive (`app-common/src/main/cpp`, NDK): a read-only libarchive 3.8 subset with zstd, liblzma, bzip2 and lz4 decoders, plus our own random-access zip reader; zip writing on the platform's zlib. junrar for RAR 1.x archives (`full` flavor) |
 | Privileged access | Shizuku 13.1.5 (user service, real fds) · `su` shell |
-| Package install | PackageInstaller sessions · vendored bundletool 1.18.3 · ARSCLib (in-process aapt2) · minimal self-signed signer |
+| Package install | PackageInstaller sessions · own app bundle converter (protobuf resources to binary ones, APK signature scheme v2), tested against aapt2 and bundletool 1.18.3 |
 
 ## Project layout
 
 ```
 app-common/src/main/java/app/local1st/files/
 ├── core/
+│   ├── aab/       app bundle → APKs: modules and targeting, resources.arsc and binary XML, APK signing
 │   ├── fs/        XEntry model, XId id scheme, XFileSystem + FsRegistry,
 │   │   │          Local/Archive/Apps/Root/Saf/Trash filesystems, storage roots, legacy SAF writes
 │   │   └── priv/  privileged transports — su shell & Shizuku user service (real fds)
@@ -276,8 +277,7 @@ app-common/src/main/java/app/local1st/files/
 │   ├── prefs/     DataStore settings
 │   ├── thumb/     Coil fetchers: app & APK/bundle icons, disk-cached video thumbnails
 │   └── util/      formatters, mime/category mapping, intents; package install —
-│                  PackageInstaller sessions, AAB→APKs (bundletool), XAPK/OBB,
-│                  in-process aapt2 (ARSCLib), self-signed signing
+│                  PackageInstaller sessions, AAB, XAPK/OBB, self-signed certificate
 ├── di/            Graph (composition root) + GraphInit wiring
 └── ui/
     ├── browser/   PaneController (tree state machine), PaneView, EntryRow, FolderMotion
@@ -297,7 +297,6 @@ app-common/src/fdroid/      RarArchives: no fallback: fdroid flavor (docs/fdroid
 app/                        the app module: flavors, signing, and a manifest that strips
                             INTERNET and ACCESS_NETWORK_STATE
 baselineprofile/            Baseline Profile generator (:baselineprofile) for AOT compilation
-vendor/bundletool-shaded/   Gradle module shading bundletool 1.18.3 + its pinned deps
 ```
 
 Entry ids are URI-like strings: `file:///abs/path`,

@@ -106,27 +106,12 @@ android {
         jniLibs.excludes += "**/libdatastore_shared_counter.so"
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1,LICENSE.md}"
-            // Payloads no code can read — resource shrinking only covers res/, so these ride
-            // along dead: ARSCLib's bundled framework tables (we drive its chunk classes
-            // directly, never its decoder), the API-level database belonging to the R8
-            // internals the vendored bundletool drops, bundletool's AndroidX migration map,
-            // and the .proto sources that protobuf and bundletool ship for reference — the
-            // runtime reads descriptors compiled into the generated classes instead.
+            // Files that no code reads. Resource shrinking only covers res/, so these would stay.
             excludes += listOf(
-                "/frameworks/**",
-                "/api_database/**",
-                "/shadow/bundletool/com/android/support/migrateToAndroidx/**",
-                "**/*.proto",
-                "/*.proto",
                 // Kotlin's declarations for kotlin-reflect, which the app doesn't ship.
                 "**/*.kotlin_builtins",
                 // The coroutine debugger's agent, for desktop JVMs.
                 "/DebugProbesKt.bin",
-                // Versions of vendored libraries, for tools.
-                "/arsclib.properties",
-                "/shadow/bundletool/com/android/version.properties",
-                // Pictures for archived apps, which AabConverter never builds.
-                "/com/android/tools/build/bundletool/archive/**",
                 // Seven copies of the Apache licence. The one under androidx/annotation stays, and so
                 // does protobuf's own licence.
                 "/META-INF/androidx/{collection,lifecycle}/**/LICENSE.txt",

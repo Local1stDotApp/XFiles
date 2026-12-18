@@ -15,6 +15,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import java.io.InputStream
+import java.io.OutputStream
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentHashMap
 
@@ -41,7 +42,15 @@ object ApkInstaller {
     private val receivers = ConcurrentHashMap<Int, BroadcastReceiver>()
 
     /** One APK to feed into a session: its entry [name], byte [size] (or ≤0 if unknown), bytes. */
-    class ApkSource(val name: String, val size: Long, val open: () -> InputStream)
+    open class ApkSource(val name: String, val size: Long, private val open: () -> InputStream) {
+
+        /** How many bytes to expect, for the progress bar. May be an estimate where [size] isn't known. */
+        open val expectedSize: Long get() = size
+
+        /** Writes the APK and returns [done] plus what that was; see [copyWithProgress]. */
+        open fun writeTo(out: OutputStream, progress: InstallProgress, done: Long, total: Long): Long =
+            open().use { copyWithProgress(it, out, progress, done, total) }
+    }
 
     /**
      * Writes every APK in [apks] into a fresh session and commits it as a single package named
@@ -67,14 +76,12 @@ object ApkInstaller {
         try {
             progress.onPhase(InstallPhase.WRITING_APKS)
             // A split app's members are only sized together; report one bar across all of them.
-            val totalBytes = if (apks.all { it.size > 0 }) apks.sumOf { it.size } else 0L
+            val totalBytes = if (apks.all { it.expectedSize > 0 }) apks.sumOf { it.expectedSize } else 0L
             var doneBytes = 0L
             installer.openSession(sessionId).use { session ->
                 apks.forEachIndexed { i, apk ->
                     session.openWrite("apk_$i", 0, if (apk.size > 0) apk.size else -1).use { out ->
-                        apk.open().use { input ->
-                            doneBytes = copyWithProgress(input, out, progress, doneBytes, totalBytes)
-                        }
+                        doneBytes = apk.writeTo(out, progress, doneBytes, totalBytes)
                         session.fsync(out)
                     }
                 }
@@ -91,7 +98,7 @@ object ApkInstaller {
                 )
                 session.commit(callback.intentSender)
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             receiver?.let { unregister(app, sessionId, it) }
             runCatching { installer.abandonSession(sessionId) }
             throw e

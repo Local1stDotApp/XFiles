@@ -78,9 +78,19 @@ internal class NativeZip private constructor(private var handle: Long) : Closeab
      * Where entry [index]'s bytes start in the file, or -1 unless they are there as they are:
      * neither compressed nor encrypted. A zip stored that way can be opened in place, see [open].
      */
-    fun storedOffset(index: Int): Long = lock.read {
+    fun storedOffset(index: Int): Long = offset(index, storedOnly = true)
+
+    /**
+     * Where entry [index]'s bytes start in the file, compressed or not. Throws if they are encrypted,
+     * or not all there.
+     */
+    fun dataOffset(index: Int): Long = offset(index, storedOnly = false).also {
+        if (it < 0) throw IOException("${entries[index].name} can't be read from the archive")
+    }
+
+    private fun offset(index: Int, storedOnly: Boolean): Long = lock.read {
         if (handle == 0L) throw IOException("Zip archive is closed")
-        NativeArchive.zipStoredOffset(handle, index)
+        NativeArchive.zipDataOffset(handle, index, storedOnly)
     }
 
     override fun close() {
