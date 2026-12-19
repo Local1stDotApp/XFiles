@@ -127,7 +127,9 @@ fun FloatingTopAppBar(
  * the top of the screen to the bar's foot (or the status bar's, once the bar is gone), the content
  * shows through a progressive blur ([LocalBackdrop], Android 13 and later) and a light tint of the
  * page colour ([TopAppBarColors.containerColor]), both strongest at the top of the screen and gone
- * at the bar's foot. The rows inside should be transparent.
+ * at the bar's foot. The rows inside should be transparent. Once the bar is gone there are no words
+ * to keep clear of the content, so as it goes the blur gives way to a [rememberSoftTopEdge] within
+ * the status bar.
  *
  * Unless pinned, dragging the bar itself moves it too, settling as Material's TopAppBar does.
  */
@@ -153,12 +155,15 @@ fun CollapsingTopBar(
             },
         )
     }
+    val backdrop = LocalBackdrop.current
     val behind = rememberBarBackdrop(page, atTop = true)
+    val behindStatusBar = if (backdrop != null) rememberSoftTopEdge(page, backdrop) else Modifier
     Layout(
         modifier = modifier,
         content = {
             Spacer(behind)
             Column(Modifier.then(drag).windowInsetsPadding(windowInsets), content = content)
+            Spacer(behindStatusBar)
         },
     ) { measurables, constraints ->
         val bar = measurables[1].measure(constraints.copy(minHeight = 0))
@@ -169,8 +174,12 @@ fun CollapsingTopBar(
         // Its own size, also once the bar has gone and reports no height at all: a gradient drawn
         // in no size paints solid black.
         val behind = measurables[0].measure(Constraints.fixed(bar.width, maxOf(strip, shown, 1)))
+        val behindStatusBar = measurables[2].measure(Constraints.fixed(bar.width, strip))
+        // How much of the bar is there. Before Android 13 the tint stays as it is.
+        val there = if (backdrop == null || bar.height == 0) 1f else shown / bar.height.toFloat()
         layout(bar.width, shown) {
-            behind.place(0, 0)
+            if (there < 1f && strip > 0) behindStatusBar.place(0, 0)
+            if (there == 1f) behind.place(0, 0) else if (there > 0f) behind.placeWithLayer(0, 0) { alpha = there }
             bar.place(0, offset)
         }
     }
@@ -223,12 +232,28 @@ fun rememberBarBackdrop(page: Color, atTop: Boolean, backdrop: Backdrop? = Local
     return remember(page, atTop, backdrop) {
         val blurred = backdrop != null
         Modifier
-            .backdropBlur(backdrop, strongAtTop = atTop)
+            .backdropBlur(backdrop, if (atTop) BackdropLook.StrongAtTop else BackdropLook.StrongAtBottom)
             .drawWithCache {
                 val brush = tint(page, atTop, blurred)
                 onDrawBehind { drawRect(brush) }
             }
     }
+}
+
+/**
+ * What a bar at the top draws behind itself, over its own size, to look like iOS's soft scroll
+ * edge: [backdrop]'s content fades into [page] from the bar's foot to the top of the screen, and
+ * stays in sight through it. Too much in sight for a bar with a bare title, which then sits over
+ * readable text: for bars whose words have a ground of their own.
+ */
+@Composable
+fun rememberSoftTopEdge(page: Color, backdrop: Backdrop): Modifier = remember(page, backdrop) {
+    Modifier
+        .backdropBlur(backdrop, BackdropLook.SoftAtTop)
+        .drawWithCache {
+            val brush = softPageFade(page)
+            onDrawBehind { drawRect(brush) }
+        }
 }
 
 private fun tint(page: Color, atTop: Boolean, blurred: Boolean): Brush {

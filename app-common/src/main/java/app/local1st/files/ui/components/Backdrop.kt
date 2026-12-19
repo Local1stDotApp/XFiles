@@ -7,11 +7,16 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.blur.BlurRadiusSpec
 import androidx.compose.ui.graphics.blur.BlurStop
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -23,7 +28,9 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.node.requireLayoutCoordinates
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
 import kotlin.math.exp
 
 /**
@@ -89,10 +96,10 @@ private const val TOP_FULL_AT = 0.5f
  * point where text stops reading by the subtitle, and levels off with no corner. Its steepest step
  * is still gentler than [ramp]'s was under the status bar, so nowhere does the blur visibly jump.
  */
-private fun topRamp(s: Float): Float {
-    val x = (s / TOP_FULL_AT).coerceIn(0f, 1f)
-    return x * x * (3f - 2f * x)
-}
+private fun topRamp(s: Float): Float = sCurve(s / TOP_FULL_AT)
+
+/** From 0 at [x] = 0 to 1 at [x] = 1 and beyond, starting and ending gently. */
+private fun sCurve(x: Float): Float = x.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
 
 /**
  * The points a blur's curve is drawn through. Compose takes at most 16 and runs straight between
@@ -119,12 +126,70 @@ private val BlurStrongAtBottom = BlurRadiusSpec.verticalGradient(
 )
 
 /**
- * Draws [backdrop]'s content under this element through a progressive blur: none at the inner
- * edge, strongest at the top edge ([strongAtTop]) or the bottom one. The element's own drawing
- * stays sharp on top. Draws nothing without one.
+ * How far up a soft top edge, from its foot, it reaches its full strength. This and the numbers
+ * below are measured from iOS 27.2's soft scroll edge, which fades what passes under a bar more
+ * than it smears it. Everything in it grows along one [sCurve]: a light blur, a wide glow of the
+ * content's colours over that, and the page's colour over both.
  */
-fun Modifier.backdropBlur(backdrop: Backdrop?, strongAtTop: Boolean): Modifier =
-    if (backdrop == null) this else this then BackdropBlurElement(backdrop, strongAtTop)
+private const val SOFT_FULL_AT = 0.72f
+
+/** The light blur at full strength: a deviation of 2.2 dp, which Compose gives at twice the radius. */
+private val SoftBlur = 4.4.dp
+
+/** The glow's blur: a deviation of 28 dp, which the platform's own blur gives at 1.73 times the radius. */
+private val SoftGlow = 48.dp
+
+/**
+ * How much of the content below a soft edge its glow also takes in, two deviations of its blur.
+ * Without it every line of text that came in over the foot changed the whole glow at once, and the
+ * edge flickered as the page scrolled.
+ */
+private val SoftGlowReach = 56.dp
+
+/** How much of the content the glow replaces at full strength. */
+private const val SOFT_GLOW_SHARE = 0.65f
+
+/** How much of the page's colour lies over the content at full strength. */
+private const val SOFT_PAGE_SHARE = 0.5f
+
+/** Where a soft edge changes, from its top down, each with how much of its full strength it has there. */
+private val SoftStops = listOf(0f to 1f) + List(STOPS - 1) { i ->
+    val x = 1f - i / (STOPS - 2f)
+    1f - SOFT_FULL_AT * x to sCurve(x)
+}
+
+private val BlurSoftAtTop = BlurRadiusSpec.verticalGradient(
+    SoftStops.map { (at, strength) -> BlurStop(at, SoftBlur * strength) },
+)
+
+/** [color] along a soft edge, at [most] where the edge is at full strength. */
+private fun softFade(color: Color, most: Float): Brush = Brush.verticalGradient(
+    *SoftStops.map { (at, strength) -> at to color.copy(alpha = most * strength) }.toTypedArray(),
+)
+
+private val SoftGlowFade = softFade(Color.Black, SOFT_GLOW_SHARE)
+
+/** The page's colour over a soft edge's content. */
+internal fun softPageFade(page: Color): Brush = softFade(page, SOFT_PAGE_SHARE)
+
+/** How a bar shows the content under itself. */
+enum class BackdropLook(internal val blur: BlurRadiusSpec) {
+    /** Blurred, most at the top edge and not at all at the bottom one. */
+    StrongAtTop(BlurStrongAtTop),
+
+    /** Blurred, most at the bottom edge and not at all at the top one. */
+    StrongAtBottom(BlurStrongAtBottom),
+
+    /** Faded towards the top edge as iOS's soft scroll edge, without the page's colour. */
+    SoftAtTop(BlurSoftAtTop),
+}
+
+/**
+ * Draws [backdrop]'s content under this element with [look]. The element's own drawing stays
+ * sharp on top. Draws nothing without one.
+ */
+fun Modifier.backdropBlur(backdrop: Backdrop?, look: BackdropLook): Modifier =
+    if (backdrop == null) this else this then BackdropBlurElement(backdrop, look)
 
 private data class BackdropSourceElement(val backdrop: Backdrop) : ModifierNodeElement<BackdropSourceNode>() {
     override fun create() = BackdropSourceNode(backdrop)
@@ -173,18 +238,22 @@ private class BackdropSourceNode(backdrop: Backdrop) :
     }
 }
 
-private data class BackdropBlurElement(val backdrop: Backdrop, val strongAtTop: Boolean) :
+private data class BackdropBlurElement(val backdrop: Backdrop, val look: BackdropLook) :
     ModifierNodeElement<BackdropBlurNode>() {
-    override fun create() = BackdropBlurNode(backdrop, strongAtTop)
+    override fun create() = BackdropBlurNode(backdrop, look)
 
-    override fun update(node: BackdropBlurNode) = node.update(backdrop, strongAtTop)
+    override fun update(node: BackdropBlurNode) = node.update(backdrop, look)
 }
 
-internal class BackdropBlurNode(private var backdrop: Backdrop, private var strongAtTop: Boolean) :
+internal class BackdropBlurNode(private var backdrop: Backdrop, private var look: BackdropLook) :
     Modifier.Node(), DrawModifierNode, LayoutAwareModifierNode, GlobalPositionAwareModifierNode {
 
     /** Holds the content as seen through the blur, which applies to the layer as a whole. */
     private var layer: GraphicsLayer? = null
+
+    /** For [BackdropLook.SoftAtTop]: the content's glow, and the same glow fading out downwards. */
+    private var glow: GraphicsLayer? = null
+    private var fadedGlow: GraphicsLayer? = null
     private var effectSize = Size.Unspecified
     private var effectDensity = 0f
     private var placed: LayoutCoordinates? = null
@@ -192,7 +261,7 @@ internal class BackdropBlurNode(private var backdrop: Backdrop, private var stro
     /** Where the content's corner was in this element when it last drew, or null if it drew none. */
     private var drawnShift: Offset? = null
 
-    fun update(backdrop: Backdrop, strongAtTop: Boolean) {
+    fun update(backdrop: Backdrop, look: BackdropLook) {
         if (backdrop !== this.backdrop) {
             if (isAttached) {
                 this.backdrop.bars -= this
@@ -200,9 +269,10 @@ internal class BackdropBlurNode(private var backdrop: Backdrop, private var stro
             }
             this.backdrop = backdrop
         }
-        if (strongAtTop != this.strongAtTop) {
-            this.strongAtTop = strongAtTop
+        if (look != this.look) {
+            this.look = look
             effectSize = Size.Unspecified
+            if (isAttached) releaseGlow()
         }
     }
 
@@ -214,9 +284,17 @@ internal class BackdropBlurNode(private var backdrop: Backdrop, private var stro
         backdrop.bars -= this
         layer?.let { requireGraphicsContext().releaseGraphicsLayer(it) }
         layer = null
+        releaseGlow()
         effectSize = Size.Unspecified
         placed = null
         drawnShift = null
+    }
+
+    private fun releaseGlow() {
+        glow?.let { requireGraphicsContext().releaseGraphicsLayer(it) }
+        glow = null
+        fadedGlow?.let { requireGraphicsContext().releaseGraphicsLayer(it) }
+        fadedGlow = null
     }
 
     override fun onPlaced(coordinates: LayoutCoordinates) {
@@ -253,15 +331,43 @@ internal class BackdropBlurNode(private var backdrop: Backdrop, private var stro
                 it.clip = true
                 layer = it
             }
-            if (size != effectSize || density != effectDensity) {
+            val resized = size != effectSize || density != effectDensity
+            if (resized) {
                 effectSize = size
                 effectDensity = density
-                val spec = if (strongAtTop) BlurStrongAtTop else BlurStrongAtBottom
-                layer.renderEffect = spec.createRenderEffect(size, this, TileMode.Clamp)
+                layer.renderEffect = look.blur.createRenderEffect(size, this, TileMode.Clamp)
             }
             layer.record { translate(shift.x, shift.y) { drawLayer(backdrop.content) } }
             drawLayer(layer)
+            if (look == BackdropLook.SoftAtTop) drawGlow(shift, resized)
         }
         drawContent()
+    }
+
+    /** The content's glow over its light blur, most at the top and none at the foot. */
+    private fun ContentDrawScope.drawGlow(shift: Offset, resized: Boolean) {
+        val context = requireGraphicsContext()
+        val glow = glow ?: context.createGraphicsLayer().also {
+            it.clip = true
+            glow = it
+        }
+        val faded = fadedGlow ?: context.createGraphicsLayer().also {
+            // On its own, so the fade cuts into the glow and not into what is under it.
+            it.compositingStrategy = CompositingStrategy.Offscreen
+            it.clip = true
+            fadedGlow = it
+        }
+        if (resized || glow.renderEffect == null) {
+            // Mirrored at the top of the screen, where there is no more content to take in: a
+            // stretched last row of pixels would flicker as the foot did.
+            glow.renderEffect = SoftGlow.toPx().let { BlurEffect(it, it, TileMode.Mirror) }
+        }
+        val reach = IntSize(ceil(size.width).toInt(), ceil(size.height + SoftGlowReach.toPx()).toInt())
+        glow.record(size = reach) { translate(shift.x, shift.y) { drawLayer(backdrop.content) } }
+        faded.record {
+            drawLayer(glow)
+            drawRect(SoftGlowFade, blendMode = BlendMode.DstIn)
+        }
+        drawLayer(faded)
     }
 }

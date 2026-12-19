@@ -70,6 +70,7 @@ import app.local1st.files.core.fs.safLeafLabel
 import app.local1st.files.ui.components.backdropSource
 import app.local1st.files.ui.components.rememberBackdrop
 import app.local1st.files.ui.components.rememberBarBackdrop
+import app.local1st.files.ui.components.rememberSoftTopEdge
 import app.local1st.files.ui.topBarsStable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -80,6 +81,9 @@ import kotlinx.coroutines.flow.first
  */
 val CrumbBarHeight = 40.dp
 
+/** Space above a pane's header pills, and again between them and row 0. */
+private val HeaderGap = 4.dp
+
 /**
  * Where a pane's floating header ends: the status bar, the gap above the pills and the
  * pill row. Row 0 rests here, and floating cards below the header start from here.
@@ -88,7 +92,7 @@ val CrumbBarHeight = 40.dp
  */
 @Composable
 fun paneHeaderHeight(): Dp =
-    WindowInsets.topBarsStable.asPaddingValues().calculateTopPadding() + 8.dp + CrumbBarHeight
+    WindowInsets.topBarsStable.asPaddingValues().calculateTopPadding() + CrumbBarHeight + HeaderGap * 2
 
 /**
  * One browser pane: breadcrumb bar + flattened tree list.
@@ -340,12 +344,15 @@ fun PaneView(
                 }
             }
 
-            // Down to where row 0 rests, so nothing at rest is blurred.
+            // Starts at the foot of the header's pills, so nothing at rest is blurred.
             Spacer(
                 Modifier
                     .fillMaxWidth()
-                    .height(headerHeight)
-                    .then(rememberBarBackdrop(paneColor, atTop = true, backdrop = backdrop)),
+                    .height(headerHeight - HeaderGap)
+                    .then(
+                        if (backdrop != null) rememberSoftTopEdge(paneColor, backdrop)
+                        else rememberBarBackdrop(paneColor, atTop = true, backdrop = null),
+                    ),
             )
 
             // Only the focused path's names: expanding or collapsing a folder then leaves the
@@ -456,7 +463,7 @@ private fun BoxScope.PaneHeader(
             .windowInsetsPadding(WindowInsets.topBarsStable)
             .padding(
                 start = headerStartPadding,
-                top = 4.dp,
+                top = HeaderGap,
                 end = headerEndPadding,
             ),
     ) {
