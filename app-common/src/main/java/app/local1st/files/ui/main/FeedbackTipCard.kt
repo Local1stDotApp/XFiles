@@ -36,7 +36,7 @@ fun FeedbackTipCard(
             .fillMaxWidth()
             .testTag("xfiles_feedback_tip"),
         shape = RoundedCornerShape(28.dp),
-        // No shadow: the browser blurs what passes under it, as under the toolbar.
+        // No shadow, as the toolbar.
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(Modifier.padding(start = 24.dp, end = 12.dp, top = 20.dp, bottom = 8.dp)) {

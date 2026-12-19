@@ -156,8 +156,8 @@ fun CollapsingTopBar(
         )
     }
     val backdrop = LocalBackdrop.current
-    val behind = rememberBarBackdrop(page, atTop = true)
-    val behindStatusBar = if (backdrop != null) rememberSoftTopEdge(page, backdrop) else Modifier
+    val behind = rememberBarBackdrop(page)
+    val behindStatusBar = rememberSoftTopEdge(page)
     Layout(
         modifier = modifier,
         content = {
@@ -200,7 +200,7 @@ fun BlurredTopBar(
     bar: @Composable () -> Unit,
 ) {
     val strip = windowInsets.getTop(LocalDensity.current)
-    val behind = rememberBarBackdrop(page, atTop = true)
+    val behind = rememberBarBackdrop(page)
     Layout(
         modifier = modifier,
         content = {
@@ -218,25 +218,26 @@ fun BlurredTopBar(
 }
 
 /**
- * What a floating bar draws behind itself, over its own size: the page's content ([backdrop], the
- * page's [LocalBackdrop] unless given) through a progressive blur and a light tint of [page], both
- * strongest at the screen's edge (the top for a bar at the top, [atTop], else the bottom) and gone
- * at the bar's inner edge, so the content stays in sight and nothing reads as a block of colour.
- * Without a blur (before Android 13) the tint is stronger. Draw it with its own size: a gradient
- * drawn in no size paints solid black.
+ * What a bar with a bare title at the top draws behind itself, over its own size: the page's content
+ * ([LocalBackdrop]) through a progressive blur and a light tint of [page], both strongest at the top
+ * of the screen and gone at the bar's foot, so nothing reads as a block of colour. Without a blur
+ * (before Android 13) the tint is stronger. Draw it with its own size: a gradient drawn in no size
+ * paints solid black.
  */
 @Composable
-fun rememberBarBackdrop(page: Color, atTop: Boolean, backdrop: Backdrop? = LocalBackdrop.current): Modifier {
+fun rememberBarBackdrop(page: Color): Modifier {
+    val backdrop = LocalBackdrop.current
     // The same instance across recompositions, so the gradient is built again only when the bar's
     // size changes, not each time the content under the bar redraws.
-    return remember(page, atTop, backdrop) {
-        val blurred = backdrop != null
-        Modifier
-            .backdropBlur(backdrop, if (atTop) BackdropLook.StrongAtTop else BackdropLook.StrongAtBottom)
-            .drawWithCache {
-                val brush = tint(page, atTop, blurred)
-                onDrawBehind { drawRect(brush) }
-            }
+    return remember(page, backdrop) {
+        if (backdrop == null) {
+            Modifier.tint { plainTint(page) }
+        } else {
+            Modifier
+                .backdropBlur(backdrop, BackdropLook.Strong)
+                // Light, so what passes under the status bar stays in sight through the blur.
+                .tint { fade(page, 0f to 0.45f, 0.5f to 0.25f, 0.85f to 0.12f, 1f to 0f) }
+        }
     }
 }
 
@@ -244,28 +245,30 @@ fun rememberBarBackdrop(page: Color, atTop: Boolean, backdrop: Backdrop? = Local
  * What a bar at the top draws behind itself, over its own size, to look like iOS's soft scroll
  * edge: [backdrop]'s content fades into [page] from the bar's foot to the top of the screen, and
  * stays in sight through it. Too much in sight for a bar with a bare title, which then sits over
- * readable text: for bars whose words have a ground of their own.
+ * readable text: for bars whose words have a ground of their own. Before Android 13 only a tint.
  */
 @Composable
-fun rememberSoftTopEdge(page: Color, backdrop: Backdrop): Modifier = remember(page, backdrop) {
-    Modifier
-        .backdropBlur(backdrop, BackdropLook.SoftAtTop)
-        .drawWithCache {
-            val brush = softPageFade(page)
-            onDrawBehind { drawRect(brush) }
+fun rememberSoftTopEdge(page: Color, backdrop: Backdrop? = LocalBackdrop.current): Modifier =
+    remember(page, backdrop) {
+        if (backdrop == null) {
+            Modifier.tint { plainTint(page) }
+        } else {
+            Modifier
+                .backdropBlur(backdrop, BackdropLook.Soft)
+                .tint { softPageFade(page) }
         }
+    }
+
+private fun Modifier.tint(brush: () -> Brush): Modifier = drawWithCache {
+    val built = brush()
+    onDrawBehind { drawRect(built) }
 }
 
-private fun tint(page: Color, atTop: Boolean, blurred: Boolean): Brush {
-    val stops = when {
-        // Light, so what passes under the status bar stays in sight through the blur.
-        blurred && atTop -> listOf(0f to 0.45f, 0.5f to 0.25f, 0.85f to 0.12f, 1f to 0f)
-        blurred -> listOf(0f to 0f, 0.5f to 0.12f, 1f to 0.4f)
-        atTop -> listOf(0f to 1f, 0.6f to 0.85f, 0.85f to 0.55f, 1f to 0f)
-        else -> listOf(0f to 0f, 0.45f to 0.55f, 1f to 0.85f)
-    }
-    return Brush.verticalGradient(*stops.map { (at, alpha) -> at to page.copy(alpha = alpha) }.toTypedArray())
-}
+/** [page] over content that cannot be blurred. */
+private fun plainTint(page: Color): Brush = fade(page, 0f to 1f, 0.6f to 0.85f, 0.85f to 0.55f, 1f to 0f)
+
+private fun fade(page: Color, vararg stops: Pair<Float, Float>): Brush =
+    Brush.verticalGradient(*stops.map { (at, alpha) -> at to page.copy(alpha = alpha) }.toTypedArray())
 
 /** Material's own settling of a TopAppBar let go half way (`settleAppBar`, which it keeps private). */
 @OptIn(ExperimentalMaterial3Api::class)

@@ -1,14 +1,7 @@
 package app.local1st.files.ui.main
 
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.FloatingToolbarDefaults
-import app.local1st.files.ui.components.rememberBarBackdrop
-import app.local1st.files.ui.components.rememberBackdrop
-import app.local1st.files.ui.components.backdropSource
-import app.local1st.files.ui.components.LocalBackdrop
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -28,8 +21,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -200,30 +191,21 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
     // On phones the freed top-end slot exposes the otherwise hidden destination pane.
     // The explicit background paints the pane gutters and rounded-corner gaps that
     // Scaffold used to cover.
-    // The panes pass under the status bar and the floating toolbar, blurred and lightly tinted
-    // there, never behind a block of colour (see rememberBarBackdrop).
-    val backdrop = rememberBackdrop()
-    var feedbackTipHeight by remember { mutableIntStateOf(0) }
-    CompositionLocalProvider(LocalBackdrop provides backdrop) {
+    // The panes fade out under the status bar (see PaneView) and pass under the floating toolbar as
+    // they are, never behind a block of colour.
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // The toolbar sits one safe area above the screen's foot, or a gap of its own where
-        // there is none; the panes' last rows rest clear of it and of the blur above it.
+        // there is none; the panes' last rows rest clear of it.
         val navPad = WindowInsets.navigationBarsStable
             .asPaddingValues().calculateBottomPadding()
         val toolbarGap = maxOf(navPad, 12.dp)
-        val underToolbar = toolbarGap + FloatingToolbarDefaults.ContainerSize + 16.dp
-        val listPadding = PaddingValues(bottom = underToolbar + 8.dp)
+        val toolbarTop = toolbarGap + FloatingToolbarDefaults.ContainerSize
+        val listPadding = PaddingValues(bottom = toolbarTop + 24.dp)
         val horizontalSafe = WindowInsets.displayCutout
             .only(WindowInsetsSides.Horizontal)
             .union(WindowInsets.navigationBarsStable.only(WindowInsetsSides.Horizontal))
 
-        BoxWithConstraints(
-            Modifier
-                .fillMaxSize()
-                .backdropSource(backdrop)
-                // For the blur; without one (before Android 13) the Box above already paints it.
-                .then(if (backdrop != null) Modifier.background(MaterialTheme.colorScheme.background) else Modifier),
-        ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth >= 700.dp
             // A tool beside a tree needs room under its own bars; phones in landscape keep the
             // full screen, like iPhones.
@@ -239,7 +221,7 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
             // The tree beside a tool keeps its last rows above the keyboard, which spans both panes.
             val treePadding = if (coveredPane != null) {
                 val ime = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
-                PaddingValues(bottom = maxOf(underToolbar + 8.dp, ime + 8.dp))
+                PaddingValues(bottom = maxOf(toolbarTop + 24.dp, ime + 8.dp))
             } else {
                 listPadding
             }
@@ -345,17 +327,6 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
             }
         }
 
-        // Each pane blurs its own rows under the status bar and its header (see PaneView).
-        // Behind the toolbar, and behind the feedback tip above it while that shows.
-        val tipHeight = with(LocalDensity.current) { feedbackTipHeight.toDp() }
-        Spacer(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(underToolbar + if (feedbackTipVisible && tipHeight > 0.dp) tipHeight + 12.dp else 0.dp)
-                .then(rememberBarBackdrop(MaterialTheme.colorScheme.surface, atTop = false)),
-        )
-
         // With a tool over one pane, the toolbar keeps to the tree in view.
         val windowWidth = LocalWindowInfo.current.containerSize.width.toFloat()
         val toolbarShift = if (coveredPane != null && windowWidth > 0f) {
@@ -373,7 +344,7 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                 .align(Alignment.BottomCenter)
                 .absoluteOffset(x = toolbarShift)
                 .padding(bottom = toolbarGap),
-            // No shadow: the blur behind it sets it apart.
+            // No shadow: its own colour sets it apart.
             expandedShadowElevation = 0.dp,
             collapsedShadowElevation = 0.dp,
             content = {
@@ -480,7 +451,6 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                     vm.closeFeedbackTip(openedForm = true)
                 },
                 onClose = { vm.closeFeedbackTip(openedForm = false) },
-                modifier = Modifier.onSizeChanged { feedbackTipHeight = it.height },
             )
         }
 
@@ -509,7 +479,6 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                 }
             }
         }
-    }
     }
 }
 

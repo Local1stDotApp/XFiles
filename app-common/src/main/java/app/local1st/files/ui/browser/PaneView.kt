@@ -69,7 +69,6 @@ import app.local1st.files.core.fs.XId
 import app.local1st.files.core.fs.safLeafLabel
 import app.local1st.files.ui.components.backdropSource
 import app.local1st.files.ui.components.rememberBackdrop
-import app.local1st.files.ui.components.rememberBarBackdrop
 import app.local1st.files.ui.components.rememberSoftTopEdge
 import app.local1st.files.ui.topBarsStable
 import kotlinx.coroutines.delay
@@ -85,8 +84,8 @@ val CrumbBarHeight = 40.dp
 private val HeaderGap = 4.dp
 
 /**
- * Where a pane's floating header ends: the status bar, the gap above the pills and the
- * pill row. Row 0 rests here, and floating cards below the header start from here.
+ * Where a pane's floating header ends: the status bar, the pill row and the gaps above and
+ * below it. Row 0 rests here, and floating cards below the header start from here.
  * IgnoringVisibility so a hidden bar in the viewer does not reflow the list; union with
  * live insets because pre-R IgnoringVisibility can stick at 0 after return.
  */
@@ -217,8 +216,8 @@ fun PaneView(
 
     val paneColor = if (active) MaterialTheme.colorScheme.surface
     else MaterialTheme.colorScheme.surfaceContainerLow
-    // The rows pass under the status bar and the header's pills through a progressive blur,
-    // which the pills sit on, so their edges stay sharp.
+    // The rows fade out under the status bar and the header's pills (see rememberSoftTopEdge);
+    // the pills sit on top of that, so their edges stay sharp.
     val backdrop = rememberBackdrop()
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -349,10 +348,7 @@ fun PaneView(
                 Modifier
                     .fillMaxWidth()
                     .height(headerHeight - HeaderGap)
-                    .then(
-                        if (backdrop != null) rememberSoftTopEdge(paneColor, backdrop)
-                        else rememberBarBackdrop(paneColor, atTop = true, backdrop = null),
-                    ),
+                    .then(rememberSoftTopEdge(paneColor, backdrop)),
             )
 
             // Only the focused path's names: expanding or collapsing a folder then leaves the

@@ -28,10 +28,10 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.node.requireLayoutCoordinates
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
-import kotlin.math.exp
 
 /**
  * A page's content as the floating bars over it see it, so they can show it under them through a
@@ -71,30 +71,17 @@ fun rememberBackdrop(): Backdrop? {
 fun Modifier.backdropSource(backdrop: Backdrop?): Modifier =
     if (backdrop == null) this else this then BackdropSourceElement(backdrop)
 
-/** The blur at the screen's edge; it eases to none at the bar's inner edge (see [ramp]). */
+/** The strongest blur under a bar with a bare title, at the top of the screen (see [topRamp]). */
 private val EdgeBlur = 16.dp
-
-/** How steeply [ramp] grows: higher keeps more of the bar near sharp. */
-private const val RAMP_CURVE = 3f
-
-/**
- * How much of [EdgeBlur] applies at [s], from 0 at the bar's inner edge to 1 at the screen's edge.
- * The blur's radius grows in proportion, and the eye reads blur by ratio: on a straight ramp text
- * is sharp for the first few pixels and an even smear from there, so the bar looks cut in two.
- * Growing it exponentially makes each step towards the edge look about as much more blurred as
- * the step before.
- */
-private fun ramp(s: Float): Float = (exp(RAMP_CURVE * s) - 1f) / (exp(RAMP_CURVE) - 1f)
 
 /** How far up a top bar, from its inner edge, its blur reaches [EdgeBlur]. */
 private const val TOP_FULL_AT = 0.5f
 
 /**
  * How much of [EdgeBlur] applies at [s] in a top bar, from 0 at its inner edge to 1 at the screen's
- * edge. [ramp] stays near sharp too far up for a bar with a title: the title sat over readable text.
- * This S-curve starts gently in the space under the bar's words ([TopBarFootPadding]), is past the
- * point where text stops reading by the subtitle, and levels off with no corner. Its steepest step
- * is still gentler than [ramp]'s was under the status bar, so nowhere does the blur visibly jump.
+ * edge. The S-curve starts gently in the space under the bar's words ([TopBarFootPadding]), is past
+ * the point where text stops reading by the subtitle, so the title never sits over readable text,
+ * and levels off with no corner.
  */
 private fun topRamp(s: Float): Float = sCurve(s / TOP_FULL_AT)
 
@@ -109,19 +96,11 @@ private fun sCurve(x: Float): Float = x.coerceIn(0f, 1f).let { it * it * (3f - 2
 private const val STOPS = 16
 
 /** Full from the top of the screen down to [TOP_FULL_AT], then along [topRamp] to none at the foot. */
-private val BlurStrongAtTop = BlurRadiusSpec.verticalGradient(
+private val BlurStrong = BlurRadiusSpec.verticalGradient(
     listOf(BlurStop(0f, EdgeBlur)) + List(STOPS - 1) { i ->
         // From the bar's inner edge (s = 0, at the foot) up to TOP_FULL_AT.
         val s = TOP_FULL_AT * i / (STOPS - 2)
         BlurStop(1f - s, EdgeBlur * topRamp(s))
-    },
-)
-
-/** None at the top, the bar's inner edge, growing along [ramp] to [EdgeBlur] at the foot. */
-private val BlurStrongAtBottom = BlurRadiusSpec.verticalGradient(
-    List(STOPS) { i ->
-        val s = i / (STOPS - 1f)
-        BlurStop(s, EdgeBlur * ramp(s))
     },
 )
 
@@ -158,7 +137,7 @@ private val SoftStops = listOf(0f to 1f) + List(STOPS - 1) { i ->
     1f - SOFT_FULL_AT * x to sCurve(x)
 }
 
-private val BlurSoftAtTop = BlurRadiusSpec.verticalGradient(
+private val BlurSoft = BlurRadiusSpec.verticalGradient(
     SoftStops.map { (at, strength) -> BlurStop(at, SoftBlur * strength) },
 )
 
@@ -172,24 +151,21 @@ private val SoftGlowFade = softFade(Color.Black, SOFT_GLOW_SHARE)
 /** The page's colour over a soft edge's content. */
 internal fun softPageFade(page: Color): Brush = softFade(page, SOFT_PAGE_SHARE)
 
-/** How a bar shows the content under itself. */
+/** How a bar at the top shows the content under itself: more and more blurred towards its top edge. */
 enum class BackdropLook(internal val blur: BlurRadiusSpec) {
-    /** Blurred, most at the top edge and not at all at the bottom one. */
-    StrongAtTop(BlurStrongAtTop),
+    /** Until nothing can be read. */
+    Strong(BlurStrong),
 
-    /** Blurred, most at the bottom edge and not at all at the top one. */
-    StrongAtBottom(BlurStrongAtBottom),
-
-    /** Faded towards the top edge as iOS's soft scroll edge, without the page's colour. */
-    SoftAtTop(BlurSoftAtTop),
+    /** Lightly, as iOS's soft scroll edge, without the page's colour. */
+    Soft(BlurSoft),
 }
 
 /**
  * Draws [backdrop]'s content under this element with [look]. The element's own drawing stays
- * sharp on top. Draws nothing without one.
+ * sharp on top.
  */
-fun Modifier.backdropBlur(backdrop: Backdrop?, look: BackdropLook): Modifier =
-    if (backdrop == null) this else this then BackdropBlurElement(backdrop, look)
+fun Modifier.backdropBlur(backdrop: Backdrop, look: BackdropLook): Modifier =
+    this then BackdropBlurElement(backdrop, look)
 
 private data class BackdropSourceElement(val backdrop: Backdrop) : ModifierNodeElement<BackdropSourceNode>() {
     override fun create() = BackdropSourceNode(backdrop)
@@ -251,7 +227,7 @@ internal class BackdropBlurNode(private var backdrop: Backdrop, private var look
     /** Holds the content as seen through the blur, which applies to the layer as a whole. */
     private var layer: GraphicsLayer? = null
 
-    /** For [BackdropLook.SoftAtTop]: the content's glow, and the same glow fading out downwards. */
+    /** For [BackdropLook.Soft]: the content's glow, and the same glow fading out downwards. */
     private var glow: GraphicsLayer? = null
     private var fadedGlow: GraphicsLayer? = null
     private var effectSize = Size.Unspecified
@@ -335,11 +311,13 @@ internal class BackdropBlurNode(private var backdrop: Backdrop, private var look
             if (resized) {
                 effectSize = size
                 effectDensity = density
-                layer.renderEffect = look.blur.createRenderEffect(size, this, TileMode.Clamp)
+                // A copy of the density: effects compare it, and this scope is always equal to itself,
+                // so after a change of display size the old blur would stay.
+                layer.renderEffect = look.blur.createRenderEffect(size, Density(density, fontScale), TileMode.Clamp)
             }
             layer.record { translate(shift.x, shift.y) { drawLayer(backdrop.content) } }
             drawLayer(layer)
-            if (look == BackdropLook.SoftAtTop) drawGlow(shift, resized)
+            if (look == BackdropLook.Soft) drawGlow(shift, resized)
         }
         drawContent()
     }
