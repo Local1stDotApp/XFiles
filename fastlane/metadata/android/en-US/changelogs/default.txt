@@ -1,10 +1,12 @@
-What's new in 1.7.0
+What's new in 1.8.0
 
-• New long-press menu with icon tiles
-• Much faster copying, above all out of archives
-• Open archives inside archives, like the APKs in an .apks
-• Delete moves to the Recycle Bin without asking; Zip names the archive itself
-• A one-time guide shows where Copy, Move, Zip and Extract put files
-• App manager refreshes when apps are installed, updated or removed
-• A closed folder reopens with its subfolders closed
-• Mouse: right click opens the menu, the wheel moves it
+• Undo after deleting
+• Details show a folder's size, a file's checksums, and photo, video and song info
+• Every viewer has a menu with Details and Delete
+• Folders show what other apps added or removed
+• Smoother folders and scrolling
+• App bundles (.aab) install much faster, large ones too
+• An .m3u8 playlist no longer crashes the music player
+• Tablets: files open beside the folder tree
+• A welcome page explains the permissions
+• Indonesian is back
