@@ -78,6 +78,24 @@ and extract operations keep running in a **foreground service** when the app is
 backgrounded, shown in an ongoing notification with a Cancel action and a wake lock; the
 service self-stops when idle.
 
+### Tablets, mouse & keyboard
+
+With both panes side by side, a long press opens the menu right beside the row, and moving
+the finger on from there drags the row into the other pane. A mouse has the menu at the
+pointer with a right click, in a window of any size, and drags as soon as it moves.
+
+A drop on a folder's row goes into that folder, anywhere else into the folder the pane has
+open; the label at the pointer says which. Dragging copies, or moves while **Shift** is
+held, and takes the whole selection along when the row is part of it.
+
+| Keys | |
+|---|---|
+| Ctrl + click | Add a row to the selection, or take it out |
+| Shift + click | Select up to a row (Ctrl + Shift + click adds to the selection) |
+| Ctrl + A | Select the whole folder |
+| Delete, F2 | Delete the selection, rename the selected file |
+| Esc | Back: clears the selection, closes a menu, a file or a page |
+
 ### Details: sizes, metadata & checksums
 
 **Details** in the long-press menu counts what is in a folder as you watch: its size, and

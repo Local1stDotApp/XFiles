@@ -40,10 +40,14 @@ sealed interface DialogRequest {
      */
     data class DestinationGuide(val op: OtherPaneOp, val destDir: XEntry) : DialogRequest
 
-    /** Long-press or toolbar overflow menu. [showSettings] is for the overflow only. */
+    /**
+     * Long-press or toolbar overflow menu. [showSettings] is for the overflow only. It pops up at
+     * [anchor], or without one opens as a bottom sheet.
+     */
     data class EntryMenu(
         val entry: XEntry? = null,
         val showSettings: Boolean = false,
+        val anchor: MenuAnchor? = null,
     ) : DialogRequest
 }
 

@@ -1865,7 +1865,50 @@ class PaneController(
         }
     }
 
-    fun clearSelection() = selection.update { emptySet() }
+    /**
+     * The row last picked by itself, by its key: a range goes from it to the row picked next.
+     * Main thread only.
+     */
+    private var pickedRow: String? = null
+
+    /** Changes the selection as a click on [node] asks. */
+    fun pick(node: TreeNode, pick: RowPick) {
+        if (!selectable(node.entry)) return
+        val nodes = state.value.nodes
+        val from = if (pick == RowPick.TOGGLE) -1 else nodes.indexOfFirst { it.key == pickedRow }
+        val to = nodes.indexOfFirst { it.key == node.key }
+        if (from < 0 || to < 0) {
+            pickedRow = node.key
+            toggleSelect(node.entry)
+            return
+        }
+        val range = rowRange(nodes, from, to, ::selectable)
+        selection.update { if (pick == RowPick.RANGE) range else it.withRange(range) }
+    }
+
+    /** Selects the whole folder that the last picked row is in, or else the focused one. */
+    fun selectAll() {
+        val nodes = state.value.nodes
+        val rows = rowsToSelectAll(
+            nodes,
+            picked = nodes.firstOrNull { it.key == pickedRow && it.entry.id in selection.value },
+            focused = nodes.firstOrNull { it.entry.id == focusedDirId.value },
+        )
+        val ids = rows.mapNotNullTo(HashSet()) { node -> node.entry.id.takeIf { selectable(node.entry) } }
+        if (ids.isNotEmpty()) selection.value = ids
+    }
+
+    /** What dragging [entry] takes along, itself first: the selection, when it is part of that. */
+    fun entriesToDrag(entry: XEntry): List<XEntry> = when {
+        !selectable(entry) -> emptyList()
+        entry.id in selection.value -> selectionEntries().sortedBy { it.id != entry.id }
+        else -> listOf(entry)
+    }
+
+    fun clearSelection() {
+        pickedRow = null
+        selection.value = emptySet()
+    }
 
     /** Drops [ids] and anything selected inside them. Other panes can hold the same rows. */
     fun dropSelection(ids: Set<String>) {

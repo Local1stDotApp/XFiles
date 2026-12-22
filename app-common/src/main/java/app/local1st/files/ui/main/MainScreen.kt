@@ -60,10 +60,12 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -72,6 +74,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -79,6 +84,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -98,14 +104,18 @@ import app.local1st.files.di.Graph
 import app.local1st.files.ui.navigationBarsStable
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.ui.browser.CrumbBarHeight
+import app.local1st.files.ui.browser.DragBadge
 import app.local1st.files.ui.browser.PaneController
+import app.local1st.files.ui.browser.PaneDrag
 import app.local1st.files.ui.browser.PaneUiState
 import app.local1st.files.ui.browser.PaneView
+import app.local1st.files.ui.browser.paneDragArea
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import app.local1st.files.ui.dialogs.paneLocationPath
 import app.local1st.files.ui.components.TooltipIconButton
 import app.local1st.files.ui.dialogs.DialogRequest
+import app.local1st.files.ui.dialogs.MenuAnchor
 
 private val CompactTargetChipMaxWidth = 96.dp
 private val CompactIosChevronSize = 12.dp
@@ -178,6 +188,17 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
         vm.activeCtrl.clearSelection()
     }
 
+    val currentVolumeRoots by rememberUpdatedState(volumeRoots)
+    val drag = remember(vm) {
+        PaneDrag(
+            isWritable = { isFileOperationDestination(it, currentVolumeRoots) },
+            // A finger drags out of a long press, which has opened the menu.
+            onStart = { if (vm.dialog.value is DialogRequest.EntryMenu) vm.dialog.value = null },
+            onDrop = vm::dropInto,
+        )
+    }
+    BackHandler(enabled = drag.active) { drag.cancel() }
+
     // Counts days of use for the one-time feedback tip, and shows it when due.
     LifecycleResumeEffect(vm) {
         vm.onBrowserResumed()
@@ -193,7 +214,12 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
     // Scaffold used to cover.
     // The panes fade out under the status bar (see PaneView) and pass under the floating toolbar as
     // they are, never behind a block of colour.
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .then(if (wideLayout) Modifier.paneDragArea(drag) else Modifier)
+            .background(MaterialTheme.colorScheme.background),
+    ) {
         // The toolbar sits one safe area above the screen's foot, or a gap of its own where
         // there is none; the panes' last rows rest clear of it.
         val navPad = WindowInsets.navigationBarsStable
@@ -226,6 +252,7 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                 listPadding
             }
             if (wide) {
+                DisposableEffect(drag, coveredPane) { onDispose { drag.cancel() } }
                 Row(
                     Modifier
                         .fillMaxSize()
@@ -237,8 +264,10 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                             controller = pane,
                             active = activePane == index,
                             onActivate = { vm.setActivePane(index) },
-                            onOpenEntry = { vm.openEntry(pane, it) },
-                            onEntryMenu = { vm.dialog.value = DialogRequest.EntryMenu(it) },
+                            onOpenEntry = { entry, anchor -> vm.openEntry(pane, entry, anchor) },
+                            onEntryMenu = { entry, anchor ->
+                                vm.dialog.value = DialogRequest.EntryMenu(entry, anchor = anchor)
+                            },
                             onAddLocation = { vm.requestAddLocation() },
                             onInitialLayoutReady = { version ->
                                 initiallyLaidOutPanes = initiallyLaidOutPanes + index
@@ -250,6 +279,8 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                                 .padding(horizontal = 4.dp)
                                 // Under a tool: out of reach, and out of TalkBack's.
                                 .then(if (index == coveredPane) Modifier.clearAndSetSemantics { } else Modifier),
+                            // Under a tool there is no other pane to drop on.
+                            drag = drag.takeIf { coveredPane == null },
                         )
                     }
                 }
@@ -282,8 +313,13 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                         controller = pane,
                         active = activePane == page,
                         onActivate = { vm.setActivePane(page) },
-                        onOpenEntry = { vm.openEntry(pane, it) },
-                        onEntryMenu = { vm.dialog.value = DialogRequest.EntryMenu(it) },
+                        // On a phone the menu is a sheet; only a mouse has it at the pointer.
+                        onOpenEntry = { entry, anchor ->
+                            vm.openEntry(pane, entry, anchor?.takeIf { it.mouse })
+                        },
+                        onEntryMenu = { entry, anchor ->
+                            vm.dialog.value = DialogRequest.EntryMenu(entry, anchor = anchor?.takeIf { it.mouse })
+                        },
                         onAddLocation = { vm.requestAddLocation() },
                         onInitialLayoutReady = { version ->
                             initiallyLaidOutPanes = initiallyLaidOutPanes + page
@@ -420,14 +456,17 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                             TooltipIconButton(stringResource(R.string.refresh), Icons.Outlined.Refresh) {
                                 vm.activeCtrl.refreshAllExpanded()
                             }
+                            val more = remember { arrayOfNulls<LayoutCoordinates>(1) }
                             TooltipIconButton(
                                 stringResource(R.string.more),
                                 Icons.Outlined.MoreVert,
-                                modifier = Modifier.testTag("xfiles_more"),
+                                modifier = Modifier.testTag("xfiles_more").onPlaced { more[0] = it },
                             ) {
+                                val button = more[0]?.takeIf { wideLayout && it.isAttached }?.boundsInWindow()
                                 vm.dialog.value = DialogRequest.EntryMenu(
                                     entry = vm.activeCtrl.focusedDirEntry(),
                                     showSettings = true,
+                                    anchor = button?.roundToIntRect()?.let { MenuAnchor(it.left, it.top, it.bottom) },
                                 )
                             }
                         }
@@ -453,6 +492,8 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                 onClose = { vm.closeFeedbackTip(openedForm = false) },
             )
         }
+
+        if (wideLayout) DragBadge(drag)
 
         val requiredPanes = if (wideLayout) vm.panes.indices else listOf(activePane)
         val currentLayoutReady = requiredPanes.all { index ->

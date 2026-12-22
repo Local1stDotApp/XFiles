@@ -7,10 +7,15 @@ import android.content.res.Resources
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.KeyboardShortcutInfo
+import android.view.Menu
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
@@ -42,6 +47,9 @@ class MainActivity : ComponentActivity(), PictureInPictureHost {
 
     private val incomingIntents = Channel<Intent>(Channel.BUFFERED)
     private val incomingIntentFlow = incomingIntents.receiveAsFlow()
+
+    /** The one that [Root] shows. */
+    private val vm: MainViewModel by viewModels()
 
     override var pipOnLeave: PictureInPictureParams? = null
 
@@ -79,6 +87,32 @@ class MainActivity : ComponentActivity(), PictureInPictureHost {
         setIntent(intent)
         FeedbackTipDebug.noteIntent(intent)
         incomingIntents.trySend(intent)
+    }
+
+    /** Keys that no view had a use for: text fields and viewers come first. */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (event.repeatCount == 0) {
+            // Esc goes back as far as Back does inside the app, but does not leave it.
+            if (keyCode == KeyEvent.KEYCODE_ESCAPE && onBackPressedDispatcher.hasEnabledCallbacks()) {
+                onBackPressedDispatcher.onBackPressed()
+                return true
+            }
+            if (vm.onBrowserKey(event)) return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    /** For the system's list of shortcuts (Meta+/). */
+    override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        data += KeyboardShortcutGroup(
+            getString(R.string.app_name),
+            listOf(
+                KeyboardShortcutInfo(getString(android.R.string.selectAll), KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON),
+                KeyboardShortcutInfo(getString(R.string.delete), KeyEvent.KEYCODE_FORWARD_DEL, 0),
+                KeyboardShortcutInfo(getString(R.string.rename), KeyEvent.KEYCODE_F2, 0),
+            ),
+        )
     }
 
     private fun applyEdgeToEdge() {

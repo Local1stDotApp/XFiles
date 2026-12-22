@@ -37,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
@@ -56,12 +55,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.isSecondaryPressed
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -73,8 +69,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastAny
-import androidx.compose.ui.util.fastForEach
 import app.local1st.files.R
 import app.local1st.files.core.fs.EntryKind
 import app.local1st.files.core.fs.XEntry
@@ -86,6 +80,7 @@ import app.local1st.files.core.util.FileCategory
 import app.local1st.files.core.util.FileTypes
 import app.local1st.files.core.util.Format
 import app.local1st.files.di.Graph
+import app.local1st.files.ui.dialogs.MenuAnchor
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import java.io.File
@@ -150,33 +145,6 @@ internal fun AddLocationRow(
     }
 }
 
-/**
- * A right click opens what a long press does. On Android, Compose's clickables take a press of
- * any mouse button for a click, so a right click on a row would otherwise open it like a left
- * click; nothing maps it to the long click.
- *
- * Read on the way down the tree, before the row's own buttons and its click: a right click
- * anywhere on the row is for the row.
- */
-@Composable
-private fun Modifier.onSecondaryClick(enabled: Boolean, onSecondaryClick: () -> Unit): Modifier {
-    if (!enabled) return this
-    val current by rememberUpdatedState(onSecondaryClick)
-    return pointerInput(Unit) {
-        awaitPointerEventScope {
-            while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
-                val right = event.type == PointerEventType.Press && event.buttons.isSecondaryPressed
-                // Consumed on the way here: the row shows elsewhere for now (see [FolderMotion]).
-                if (right && event.changes.fastAny { !it.isConsumed }) {
-                    event.changes.fastForEach { it.consume() }
-                    current()
-                }
-            }
-        }
-    }
-}
-
 /** The outermost layout of a row, in a function of its own: [place] can change with only this composed again. */
 @Composable
 private fun PlacedRow(place: () -> Modifier, modifier: Modifier, content: @Composable RowScope.() -> Unit) {
@@ -194,9 +162,12 @@ internal fun EntryRow(
     drawn: DrawnRow,
     selected: Boolean,
     focused: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    onToggleSelect: () -> Unit,
+    /** A click, a long press or a right click; the menu they may open goes at the anchor. */
+    onClick: (MenuAnchor?) -> Unit,
+    onMenu: (MenuAnchor?) -> Unit,
+    onPick: (RowPick) -> Unit,
+    /** Null where rows cannot be dragged (see [PaneDrag]). Returns whether a drag began. */
+    onDrag: ((RowGrab) -> Boolean)? = null,
     /** A revealed search hit: tinted until the user next touches the pane. */
     highlighted: Boolean = false,
     enabled: Boolean = true,
@@ -227,7 +198,7 @@ internal fun EntryRow(
             node = node,
             selected = selected,
             focused = focused,
-            onClick = onClick,
+            onClick = { onClick(null) },
             enabled = enabled,
             selectable = selectable,
             isVolume = isVolume,
@@ -236,6 +207,10 @@ internal fun EntryRow(
         )
         return
     }
+    val pointer = remember { RowPointer() }
+    val windowInfo = LocalWindowInfo.current
+    // A key's click has no pointer, and so its keys are the window's.
+    fun picks() = (pointer.keys ?: windowInfo.keyboardModifiers).rowPick()
     val guideColor = MaterialTheme.colorScheme.outlineVariant
     // Rows deeper than [indentColumns] stop indenting: they share the last column, and so do
     // their lines.
@@ -282,11 +257,20 @@ internal fun EntryRow(
                     )
                 },
             )
-            .onSecondaryClick(enabled, onLongClick)
+            .then(
+                if (!enabled) Modifier
+                else Modifier.rowPointer(pointer, onSecondaryClick = { onMenu(pointer.menuAnchor()) }, onDrag),
+            )
             .combinedClickable(
                 enabled = enabled,
-                onClick = onClick,
-                onLongClick = onLongClick,
+                onClick = {
+                    val pick = if (selectable) picks() else null
+                    if (pick != null) onPick(pick) else onClick(pointer.menuAnchor())
+                },
+                onLongClick = {
+                    pointer.onLongPress()
+                    onMenu(pointer.menuAnchor())
+                },
             ),
     ) {
         if (column > 0) Spacer(Modifier.width(IndentWidth * column))
@@ -385,7 +369,7 @@ internal fun EntryRow(
                         indication = ripple(bounded = false, radius = 20.dp),
                         enabled = enabled,
                         role = Role.Button,
-                        onClick = onToggleSelect,
+                        onClick = { onPick(picks() ?: RowPick.TOGGLE) },
                     ),
                 contentAlignment = Alignment.Center,
             ) {

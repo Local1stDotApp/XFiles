@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -55,6 +57,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -63,6 +68,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ProvideTextStyle
@@ -96,7 +102,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -104,6 +113,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.Hyphens
@@ -111,6 +121,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastAny
@@ -120,6 +131,7 @@ import app.local1st.files.R
 import app.local1st.files.core.fs.DeleteDisposition
 import app.local1st.files.core.fs.EntryKind
 import app.local1st.files.core.fs.TrashPaths
+import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.fs.XId
 import app.local1st.files.core.fs.addLocationGuideUrl
 import app.local1st.files.core.ops.canMoveSource
@@ -280,7 +292,9 @@ fun MainDialogs(vm: MainViewModel) {
             onDismiss = dismiss,
         )
 
-        is DialogRequest.EntryMenu -> {
+        is DialogRequest.EntryMenu -> if (req.anchor != null) {
+            EntryMenuPopup(vm, req, req.anchor, dismiss)
+        } else {
             val sheetState = rememberModalBottomSheetState()
             ModalBottomSheet(
                 onDismissRequest = dismiss,
@@ -328,6 +342,47 @@ fun MainDialogs(vm: MainViewModel) {
         }
     }
 }
+
+/** The menu at the pointer, or beside the row that was pressed. */
+@Composable
+private fun EntryMenuPopup(
+    vm: MainViewModel,
+    req: DialogRequest.EntryMenu,
+    anchor: MenuAnchor,
+    dismiss: () -> Unit,
+) {
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val window = LocalWindowInfo.current.containerSize
+    val safe = WindowInsets.safeDrawing
+    val area = with(density) {
+        val margin = 8.dp.roundToPx()
+        IntRect(
+            left = safe.getLeft(this, direction) + margin,
+            top = safe.getTop(this) + margin,
+            right = window.width - safe.getRight(this, direction) - margin,
+            bottom = window.height - safe.getBottom(this) - margin,
+        )
+    }
+    val gap = with(density) { 32.dp.roundToPx() }
+    DropdownMenuPopup(
+        expanded = true,
+        onDismissRequest = dismiss,
+        popupPositionProvider = remember(anchor, area, gap) { MenuPosition(anchor, area, gap) },
+        modifier = Modifier
+            .width(PopupMenuWidth)
+            .heightIn(max = with(density) { area.height.coerceAtLeast(0).toDp() })
+            .verticalScroll(rememberScrollState())
+            // The popup is a window of its own: the activity's setting does not reach it.
+            .semantics { testTagsAsResourceId = true }
+            .testTag("xfiles_menu_popup"),
+    ) {
+        EntryMenuContent(vm, req, dismiss)
+    }
+}
+
+/** Room for the five tiles at about the size they have in the sheet on a phone. */
+private val PopupMenuWidth = 336.dp
 
 /**
  * Lets the mouse wheel move the sheet as a touch drag does.
@@ -578,7 +633,10 @@ private class MenuAction(
     val note: MenuNote? = null,
     val testTag: String? = null,
     val onClick: () -> Unit,
-)
+) {
+    /** What goes under it now: the note, or why it is off. */
+    val line: MenuNote? get() = if (enabled) note else disabledReason?.let { MenuNote(it) }
+}
 
 /**
  * A line under an action. One that names a folder keeps the words around it in [before] and
@@ -930,6 +988,11 @@ private fun EntryMenuContent(
         tiles.clear()
     }
 
+    if (req.anchor != null) {
+        PopupMenuGroups(entry, tiles, groups.filter { it.isNotEmpty() })
+        return
+    }
+
     // A long name can push the last rows below the sheet's full height.
     Column(
         Modifier
@@ -940,22 +1003,66 @@ private fun EntryMenuContent(
             .semantics { testTagsAsResourceId = true },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (entry != null) {
-            Column(Modifier.padding(horizontal = 8.dp)) {
-                Text(entry.name, style = MaterialTheme.typography.titleMedium)
-                if (entry.kind == EntryKind.APP_COMPONENT) {
-                    AppComponents.parseId(entry.id)?.let {
-                        Text(
-                            it.className,
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
+        if (entry != null) MenuTitle(entry, MaterialTheme.typography.titleMedium)
         if (tiles.isNotEmpty()) MenuTiles(tiles)
         groups.filter { it.isNotEmpty() }.forEach { MenuGroup(it) }
+    }
+}
+
+/** What the menu is for, by its full name: the row may show only part of it. */
+@Composable
+private fun MenuTitle(entry: XEntry, style: TextStyle) {
+    Column(Modifier.padding(horizontal = 8.dp)) {
+        Text(entry.name, style = style)
+        if (entry.kind == EntryKind.APP_COMPONENT) {
+            AppComponents.parseId(entry.id)?.let {
+                Text(
+                    it.className,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** The popup's form of the menu: the name and the tiles in a first group, then the rows, denser than in the sheet. */
+@Composable
+private fun PopupMenuGroups(entry: XEntry?, tiles: List<MenuAction>, groups: List<List<MenuAction>>) {
+    val hasHead = entry != null || tiles.isNotEmpty()
+    val count = groups.size + if (hasHead) 1 else 0
+    // Lighter than Material's own in the dark, where a shadow does not show: unlike the sheet, the
+    // popup dims nothing around it.
+    val container = MaterialTheme.colorScheme.surfaceContainerHigh
+    if (hasHead) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, count), containerColor = container) {
+            Column(
+                Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (entry != null) MenuTitle(entry, MaterialTheme.typography.titleSmall)
+                if (tiles.isNotEmpty()) MenuTiles(tiles)
+            }
+        }
+    }
+    groups.forEachIndexed { index, actions ->
+        val place = index + if (hasHead) 1 else 0
+        if (place > 0) Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(place, count), containerColor = container) {
+            actions.forEachIndexed { row, action ->
+                DropdownMenuItem(
+                    onClick = action.onClick,
+                    text = { Text(action.label) },
+                    shape = MenuDefaults.itemShape(row, actions.size).shape,
+                    modifier = action.testTag?.let { Modifier.testTag(it) } ?: Modifier,
+                    leadingIcon = {
+                        Icon(action.icon, contentDescription = null, Modifier.size(MenuDefaults.LeadingIconSize))
+                    },
+                    supportingText = action.line?.let { line -> { MenuNoteLine(line) } },
+                    enabled = action.enabled,
+                )
+            }
+        }
     }
 }
 
@@ -974,9 +1081,7 @@ private fun MenuTiles(actions: List<MenuAction>) {
                 MenuTile(action, Modifier.weight(1f).fillMaxHeight())
             }
         }
-        val lines = actions.mapNotNull { action ->
-            if (action.enabled) action.note else action.disabledReason?.let { MenuNote(it) }
-        }.distinct()
+        val lines = actions.mapNotNull { it.line }.distinct()
         if (lines.isNotEmpty()) {
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
                 ProvideTextStyle(MaterialTheme.typography.bodySmall) {
@@ -1039,8 +1144,7 @@ private fun MenuGroup(actions: List<MenuAction>) {
                 modifier = action.testTag?.let { Modifier.testTag(it) } ?: Modifier,
                 leadingContent = { Icon(action.icon, contentDescription = null) },
                 // A lone Copy tile becomes a row and keeps its note here.
-                supportingContent = (if (action.enabled) action.note else action.disabledReason?.let { MenuNote(it) })
-                    ?.let { line -> { MenuNoteLine(line) } },
+                supportingContent = action.line?.let { line -> { MenuNoteLine(line) } },
             ) {
                 Text(action.label)
             }

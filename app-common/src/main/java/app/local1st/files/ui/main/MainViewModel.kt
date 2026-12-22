@@ -3,6 +3,7 @@ package app.local1st.files.ui.main
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.view.KeyEvent
 import app.local1st.files.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -55,6 +56,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import app.local1st.files.ui.browser.PaneController
 import app.local1st.files.ui.browser.RestoreListingSession
 import app.local1st.files.ui.dialogs.DialogRequest
+import app.local1st.files.ui.dialogs.MenuAnchor
 import app.local1st.files.ui.dialogs.OtherPaneOp
 import app.local1st.files.ui.dialogs.deleteAsksFirst
 import app.local1st.files.ui.viewer.ViewerRequest
@@ -586,7 +588,8 @@ class MainViewModel : ViewModel() {
 
     // ---- opening entries ----
 
-    fun openEntry(pane: PaneController, entry: XEntry) {
+    /** [menuAnchor]: where a menu goes, for an entry that has nothing to open but its menu. */
+    fun openEntry(pane: PaneController, entry: XEntry, menuAnchor: MenuAnchor? = null) {
         if (refuseVolumeBinSymlink(entry)) return
         if (entry.isContainer) {
             // Apps and archives (incl. APKs) expand in place; long-press opens their menu.
@@ -595,7 +598,7 @@ class MainViewModel : ViewModel() {
         }
         if (entry.kind == EntryKind.APP_COMPONENT) {
             // A component leaf isn't a byte stream: its menu carries Launch / shortcut / copy.
-            dialog.value = DialogRequest.EntryMenu(entry)
+            dialog.value = DialogRequest.EntryMenu(entry, anchor = menuAnchor)
             return
         }
         when (FileTypes.categoryOf(entry.name, entry.mime)) {
@@ -627,7 +630,7 @@ class MainViewModel : ViewModel() {
             FileCategory.APK, FileCategory.ARCHIVE ->
                 // SAF archives are not expandable yet; the chooser is the working path.
                 if (entry.scheme == XId.SCHEME_SAF) openWith(entry)
-                else dialog.value = DialogRequest.EntryMenu(entry)
+                else dialog.value = DialogRequest.EntryMenu(entry, anchor = menuAnchor)
             FileCategory.PDF -> openAfterRecover(listOf(entry), entry.name) {
                 showViewer(ViewerRequest.Pdf(entry))
             }
@@ -982,14 +985,25 @@ class MainViewModel : ViewModel() {
 
     /** Copies or moves the active pane's selection directly into the other pane's folder. */
     fun copySelection(move: Boolean, sources: List<XEntry> = activeCtrl.selectionEntries()) {
-        if (sources.isEmpty()) return
-        if (move && !sources.all(::canMoveSource)) {
-            val blocked = sources.first { !canMoveSource(it) }
-            snackbar.tryEmit(text(R.string.cannot_write, blocked.name))
-            return
-        }
+        if (sources.isEmpty() || move && !movableOrNotify(sources)) return
         val destDir = validDestinationOrNotify(otherPaneDestination()) ?: return
         intoOtherPane(OtherPaneOp.Transfer(sources, move), destDir)
+    }
+
+    /**
+     * Copies or moves [sources], dragged out of the active pane, into the [folder] they were
+     * dropped on. Without the guide about the other pane: the person has just pointed at it.
+     */
+    fun dropInto(folder: XEntry, sources: List<XEntry>, move: Boolean) {
+        if (move && !movableOrNotify(sources)) return
+        val destDir = validDestinationOrNotify(folder) ?: return
+        runIntoOtherPane(OtherPaneOp.Transfer(sources, move), destDir)
+    }
+
+    private fun movableOrNotify(sources: List<XEntry>): Boolean {
+        val blocked = sources.firstOrNull { !canMoveSource(it) } ?: return true
+        snackbar.tryEmit(text(R.string.cannot_write, blocked.name))
+        return false
     }
 
     /**
@@ -1382,6 +1396,30 @@ class MainViewModel : ViewModel() {
         val fs = Graph.fsRegistry.forScheme(XId.SCHEME_SAF) as? SafFileSystem ?: return null
         return runCatching { fs.documentUri(entry)?.let(Uri::parse) }.getOrNull()
     }
+
+    /**
+     * A key that nothing on screen had a use for; true when the browser has one: Ctrl+A selects
+     * the folder, Delete and F2 delete and rename what is selected. Not while a viewer is open
+     * beside the tree: the key may be meant for the file in it.
+     */
+    fun onBrowserKey(event: KeyEvent): Boolean {
+        if (screenBackStack.last().screen !is AppScreen.Browser || paneViewer.value != null) return false
+        if (!sessionReady.value || activeCtrl.state.value.snapshotOnly) return false
+        when {
+            event.keyCode == KeyEvent.KEYCODE_A && event.hasModifiers(KeyEvent.META_CTRL_ON) ->
+                activeCtrl.selectAll()
+            event.keyCode == KeyEvent.KEYCODE_FORWARD_DEL && event.hasNoModifiers() -> requestDelete()
+            event.keyCode == KeyEvent.KEYCODE_F2 && event.hasNoModifiers() ->
+                activeCtrl.selectionEntries().singleOrNull()?.takeIf(::canRename)?.let(::requestRename)
+            else -> return false
+        }
+        return true
+    }
+
+    /** As the menu offers it: not for what is in the bin, whose names the bin keeps track of. */
+    private fun canRename(entry: XEntry): Boolean = canMoveSource(entry) &&
+        !(entry.scheme == XId.SCHEME_FILE &&
+            TrashPaths.isRestorableBinItem(entry.localPath ?: entry.path, currentVolumeRoots()))
 
     fun openSearch() {
         activeCtrl.focusedDirEntry()?.let { navigation.navigate(AppScreen.Search(it)) }

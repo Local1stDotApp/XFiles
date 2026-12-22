@@ -54,12 +54,16 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.LocalPinnableContainer
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.fastFirstOrNull
 import androidx.compose.ui.util.fastForEach
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -70,6 +74,7 @@ import app.local1st.files.core.fs.safLeafLabel
 import app.local1st.files.ui.components.backdropSource
 import app.local1st.files.ui.components.rememberBackdrop
 import app.local1st.files.ui.components.rememberSoftTopEdge
+import app.local1st.files.ui.dialogs.MenuAnchor
 import app.local1st.files.ui.topBarsStable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -79,6 +84,8 @@ import kotlinx.coroutines.flow.first
  * so a single header row can keep them on one mid-line.
  */
 val CrumbBarHeight = 40.dp
+
+private val PaneCorner = 16.dp
 
 /** Space above a pane's header pills, and again between them and row 0. */
 private val HeaderGap = 4.dp
@@ -103,8 +110,9 @@ fun PaneView(
     controller: PaneController,
     active: Boolean,
     onActivate: () -> Unit,
-    onOpenEntry: (XEntry) -> Unit,
-    onEntryMenu: (XEntry) -> Unit,
+    /** The anchor is where a menu goes that it may open. */
+    onOpenEntry: (XEntry, MenuAnchor?) -> Unit,
+    onEntryMenu: (XEntry, MenuAnchor?) -> Unit,
     onAddLocation: () -> Unit,
     onInitialLayoutReady: (treeVersion: Long) -> Unit,
     breadcrumbAlignment: Alignment = Alignment.TopStart,
@@ -113,6 +121,8 @@ fun PaneView(
     headerOverlay: (@Composable () -> Unit)? = null,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    /** With another pane beside this one: rows can be dragged from one into the other. */
+    drag: PaneDrag? = null,
 ) {
     val state by controller.state.collectAsStateWithLifecycle()
     val initialScrollIndex = state.initialScrollIndex
@@ -121,7 +131,7 @@ fun PaneView(
             modifier = modifier.fillMaxSize(),
             color = if (active) MaterialTheme.colorScheme.surface
             else MaterialTheme.colorScheme.surfaceContainerLow,
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(PaneCorner),
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 LoadingIndicator()
@@ -214,6 +224,15 @@ fun PaneView(
         controller.onScrollRequestHandled(request, shown = true)
     }
 
+    val listPlace = remember { ListPlace() }
+    if (drag != null) {
+        val zone = remember(controller, listState) { ListDropZone(controller, listState, listPlace) }
+        DisposableEffect(drag, zone) {
+            drag.zones[controller.paneId] = zone
+            onDispose { drag.zones.remove(controller.paneId, zone) }
+        }
+    }
+
     val paneColor = if (active) MaterialTheme.colorScheme.surface
     else MaterialTheme.colorScheme.surfaceContainerLow
     // The rows fade out under the status bar and the header's pills (see rememberSoftTopEdge);
@@ -222,7 +241,7 @@ fun PaneView(
     Surface(
         modifier = modifier.fillMaxSize(),
         color = paneColor,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(PaneCorner),
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // Rows are padded 4.dp on each side.
@@ -268,6 +287,7 @@ fun PaneView(
                 Box(
                     Modifier
                         .fillMaxSize()
+                        .then(if (drag == null) Modifier else Modifier.onPlaced { listPlace.coordinates = it })
                         .onSizeChanged { motion.stop() }
                         // With the pane's colour inside, so the blur is of the pane as it looks.
                         // Without a blur (before Android 13) the Surface's colour already shows, and
@@ -302,21 +322,31 @@ fun PaneView(
                                 drawn = remember(node.key, motion) { DrawnRow(node.key, motion) },
                                 selected = node.entry.id in state.selection,
                                 focused = node.entry.id == state.focusedDirId,
-                                highlighted = node.entry.id == state.highlightedId,
-                                onClick = {
+                                highlighted = node.entry.id == state.highlightedId ||
+                                    drag?.spot?.let { it.takes && it.pane == controller.paneId && it.row == node.key } == true,
+                                onClick = { anchor ->
                                     onActivate()
                                     controller.clearHighlight()
-                                    onOpenEntry(node.entry)
+                                    onOpenEntry(node.entry, anchor)
                                 },
-                                onLongClick = {
+                                onMenu = { anchor ->
                                     onActivate()
                                     controller.clearHighlight()
-                                    onEntryMenu(node.entry)
+                                    onEntryMenu(node.entry, anchor)
                                 },
-                                onToggleSelect = {
+                                onPick = { pick ->
                                     onActivate()
                                     controller.clearHighlight()
-                                    controller.toggleSelect(node.entry)
+                                    controller.pick(node, pick)
+                                },
+                                onDrag = if (drag == null) null else { grab ->
+                                    val dragged = controller.entriesToDrag(node.entry)
+                                    if (dragged.isNotEmpty()) {
+                                        onActivate()
+                                        controller.clearHighlight()
+                                        drag.start(controller.paneId, dragged, grab)
+                                    }
+                                    dragged.isNotEmpty()
                                 },
                                 enabled = !state.snapshotOnly,
                                 richContent = richRowsEnabled,
@@ -351,6 +381,18 @@ fun PaneView(
                     .then(rememberSoftTopEdge(paneColor, backdrop)),
             )
 
+            if (drag != null) {
+                DropOutline(drag, controller.paneId, PaneCorner, MaterialTheme.colorScheme.primary)
+                DragScroll(
+                    drag = drag,
+                    pane = controller.paneId,
+                    list = listState,
+                    top = headerHeight,
+                    bottom = contentPadding.calculateBottomPadding(),
+                    yInPane = { listPlace.localOf(it)?.y },
+                )
+            }
+
             // Only the focused path's names: expanding or collapsing a folder then leaves the
             // header's input equal, so the breadcrumb skips instead of recomposing.
             val focusedDirId = state.focusedDirId
@@ -372,6 +414,39 @@ fun PaneView(
             )
         }
     }
+}
+
+/** Drops onto the pane whose rows [list] shows. */
+private class ListDropZone(
+    private val controller: PaneController,
+    private val list: LazyListState,
+    private val place: ListPlace,
+) : DropZone {
+    override fun contains(inWindow: Offset): Boolean {
+        val at = place.localOf(inWindow) ?: return false
+        val size = place.coordinates?.size ?: return false
+        return at.x >= 0f && at.x < size.width && at.y >= 0f && at.y < size.height
+    }
+
+    override fun rowAt(inWindow: Offset): TreeNode? {
+        val y = place.localOf(inWindow)?.y ?: return null
+        val info = list.layoutInfo
+        // Rows scroll under the floating header, which stands for the folder the pane has open.
+        if (y < info.beforeContentPadding) return null
+        val offset = y + info.viewportStartOffset
+        val key = info.visibleItemsInfo.fastFirstOrNull { offset >= it.offset && offset < it.offset + it.size }?.key
+        return controller.state.value.nodes.firstOrNull { it.key == key }
+    }
+
+    override val folder: XEntry? get() = controller.focusedDirEntry()
+}
+
+/** Where a pane's list is on screen. Not a state: nobody draws by it. */
+private class ListPlace {
+    var coordinates: LayoutCoordinates? = null
+
+    fun localOf(inWindow: Offset): Offset? =
+        coordinates?.takeIf { it.isAttached }?.windowToLocal(inWindow)
 }
 
 /** A row's place in the list, where the list's own item animations move it once [animated]. */
