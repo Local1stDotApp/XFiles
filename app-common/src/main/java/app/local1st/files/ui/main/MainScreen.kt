@@ -153,10 +153,12 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
         mutableStateOf(sessionReady && activeState.snapshotOnly)
     }
     val wideLayout = LocalConfiguration.current.screenWidthDp >= 700
-    // Tablets: the viewer opens over one pane (see PaneTools).
+    // Tablets: the viewer opens over one pane, or in a wide window beside both (see PaneTools).
     val toolsLayout by PaneTools.layout.collectAsStateWithLifecycle()
     val toolsSide by PaneTools.side.collectAsStateWithLifecycle()
+    val tools by PaneTools.stack.collectAsStateWithLifecycle()
     val coveredPane = toolsSide.takeIf { toolsLayout.besideTree }
+    val columnPx = toolsLayout.columnPx.takeIf { !tools.isEmpty }
 
     val selectionCount = activeState.selection.size
     val selected = activeState.selectedEntries
@@ -217,7 +219,7 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
     Box(
         Modifier
             .fillMaxSize()
-            .then(if (wideLayout) Modifier.paneDragArea(drag) else Modifier)
+            .then(if (wideLayout) Modifier.onPress(PaneTools::onTreeUsed).paneDragArea(drag) else Modifier)
             .background(MaterialTheme.colorScheme.background),
     ) {
         // The toolbar sits one safe area above the screen's foot, or a gap of its own where
@@ -241,11 +243,17 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
             val leftInset = horizontalSafe.getLeft(density, layoutDirection)
             val rightInset = horizontalSafe.getRight(density, layoutDirection)
             val splitPx = leftInset + (constraints.maxWidth - leftInset - rightInset) / 2f
-            SideEffect {
-                PaneTools.setLayout(PaneTools.Layout(besideTree, splitPx, layoutDirection == LayoutDirection.Ltr))
+            val leftToRight = layoutDirection == LayoutDirection.Ltr
+            val columnRoomPx = if (besideTree) {
+                PaneToolPlacement.columnPx(maxWidth.value, constraints.maxWidth, leftToRight)
+            } else {
+                null
             }
-            // The tree beside a tool keeps its last rows above the keyboard, which spans both panes.
-            val treePadding = if (coveredPane != null) {
+            SideEffect {
+                PaneTools.setLayout(PaneTools.Layout(besideTree, splitPx, leftToRight, columnRoomPx))
+            }
+            // A tree beside a tool keeps its last rows above the keyboard, which spans the window.
+            val treePadding = if (coveredPane != null || columnPx != null) {
                 val ime = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
                 PaddingValues(bottom = maxOf(toolbarTop + 24.dp, ime + 8.dp))
             } else {
@@ -256,7 +264,17 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
                 Row(
                     Modifier
                         .fillMaxSize()
-                        .windowInsetsPadding(horizontalSafe)
+                        .then(
+                            if (columnPx == null) {
+                                Modifier.windowInsetsPadding(horizontalSafe)
+                            } else {
+                                // The column at the end has the inset there.
+                                val column = if (leftToRight) constraints.maxWidth - columnPx else columnPx
+                                Modifier
+                                    .padding(end = with(density) { column.coerceAtLeast(0f).toDp() })
+                                    .windowInsetsPadding(horizontalSafe.only(WindowInsetsSides.Start))
+                            },
+                        )
                         .padding(horizontal = 4.dp),
                 ) {
                     vm.panes.forEachIndexed { index, pane ->
@@ -363,11 +381,12 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
             }
         }
 
-        // With a tool over one pane, the toolbar keeps to the tree in view.
+        // Beside a tool, the toolbar keeps to the tree or trees in view.
         val windowWidth = LocalWindowInfo.current.containerSize.width.toFloat()
-        val toolbarShift = if (coveredPane != null && windowWidth > 0f) {
-            val coveredOnLeft = (coveredPane == 0) == toolsLayout.leftToRight
-            val treeCenter = if (coveredOnLeft) (toolsLayout.splitPx + windowWidth) / 2f else toolsLayout.splitPx / 2f
+        val toolEdge = columnPx ?: toolsLayout.splitPx.takeIf { coveredPane != null }
+        val toolbarShift = if (toolEdge != null && windowWidth > 0f) {
+            val toolOnLeft = if (columnPx != null) !toolsLayout.leftToRight else (coveredPane == 0) == toolsLayout.leftToRight
+            val treeCenter = if (toolOnLeft) (toolEdge + windowWidth) / 2f else toolEdge / 2f
             with(LocalDensity.current) { (treeCenter - windowWidth / 2f).toDp() }
         } else {
             0.dp

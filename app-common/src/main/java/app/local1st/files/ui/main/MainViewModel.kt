@@ -1399,11 +1399,11 @@ class MainViewModel : ViewModel() {
 
     /**
      * A key that nothing on screen had a use for; true when the browser has one: Ctrl+A selects
-     * the folder, Delete and F2 delete and rename what is selected. Not while a viewer is open
-     * beside the tree: the key may be meant for the file in it.
+     * the folder, Delete and F2 delete and rename what is selected. Not while the person works in
+     * a file beside the tree: the key may be meant for that (see [PaneTools.browserTakesKeys]).
      */
     fun onBrowserKey(event: KeyEvent): Boolean {
-        if (screenBackStack.last().screen !is AppScreen.Browser || paneViewer.value != null) return false
+        if (screenBackStack.last().screen !is AppScreen.Browser || !PaneTools.browserTakesKeys) return false
         if (!sessionReady.value || activeCtrl.state.value.snapshotOnly) return false
         when {
             event.keyCode == KeyEvent.KEYCODE_A && event.hasModifiers(KeyEvent.META_CTRL_ON) ->

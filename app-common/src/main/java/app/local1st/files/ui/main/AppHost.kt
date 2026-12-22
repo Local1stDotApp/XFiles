@@ -211,7 +211,7 @@ fun AppHost(vm: MainViewModel) {
             }
         }
 
-        // A file beside the tree on a tablet: over one pane, not a screen of its own.
+        // A file beside the tree on a tablet: over one pane or in a column, not a screen of its own.
         paneViewer?.let { request ->
             PaneTool(PaneToolKind.VIEWER) {
                 // First, so a viewer's own Back (unsaved text, say) comes before closing it.

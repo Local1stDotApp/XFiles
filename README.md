@@ -88,6 +88,9 @@ A drop on a folder's row goes into that folder, anywhere else into the folder th
 open; the label at the pointer says which. Dragging copies, or moves while **Shift** is
 held, and takes the whole selection along when the row is part of it.
 
+A file opens over the other pane, so the tree it came from stays in view. In a window from
+about 1200 dp wide it opens in a third column instead, beside both trees.
+
 | Keys | |
 |---|---|
 | Ctrl + click | Add a row to the selection, or take it out |

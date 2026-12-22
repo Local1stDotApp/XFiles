@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
@@ -27,14 +29,29 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlin.math.roundToInt
 
-/** The screens that open over a pane on a tablet instead of full screen. */
+/** The screens that open beside a tree on a tablet instead of full screen. */
 enum class PaneToolKind { VIEWER }
 
 /**
  * Where a tool opens. With both trees side by side on a tablet, it opens across from the pane
- * in use, so the tree it came from stays beside it. Phones keep the full screen.
+ * in use, so the tree it came from stays beside it. A window with room for a third column shows
+ * it there, and covers neither tree. Phones keep the full screen.
  */
 object PaneToolPlacement {
+    /** From here on each tree keeps the width of a phone, 360 dp, beside the column. */
+    private const val COLUMN_MIN_WINDOW_DP = 1200f
+    private const val COLUMN_SHARE = 0.4f
+
+    /**
+     * Where the column meets the trees, from the window's left edge; null without room for one.
+     * It comes last in reading order.
+     */
+    fun columnPx(windowDp: Float, windowPx: Int, leftToRight: Boolean): Float? = when {
+        windowDp < COLUMN_MIN_WINDOW_DP -> null
+        leftToRight -> windowPx * (1f - COLUMN_SHARE)
+        else -> windowPx * COLUMN_SHARE
+    }
+
     /**
      * [active]: the pane the person works in. [covered]: the pane that already shows tools; new
      * ones join it, so one tree always stays in view. Null: the full screen.
@@ -44,7 +61,7 @@ object PaneToolPlacement {
 }
 
 /**
- * The tools open over one pane, oldest first; the last one shows. The app keeps one request of
+ * The tools open beside a tree, oldest first; the last one shows. The app keeps one request of
  * each kind, so opening another of a kind (the next file, say) takes the old one's place, on top.
  */
 data class PaneToolStack(val items: List<Item> = emptyList()) {
@@ -61,22 +78,29 @@ data class PaneToolStack(val items: List<Item> = emptyList()) {
 }
 
 /**
- * The tools beside a tree on a tablet: the pane they cover and their order. The browser reports
- * its layout; the viewer opens through [open] and shows through [PaneTool].
+ * The tools beside a tree on a tablet: the pane they cover, if any, and their order. The browser
+ * reports its layout; the viewer opens through [open] and shows through [PaneTool].
  */
 object PaneTools {
     /**
      * [besideTree]: both trees show side by side on a screen tall enough for a tool beside one.
-     * [splitPx]: where the two panes meet, from the window's left edge.
+     * [splitPx]: where the two panes meet, from the window's left edge, while no tool has a
+     * column. [columnPx]: where a tool's own column meets the trees, or null in a window without
+     * room for one (see [PaneToolPlacement.columnPx]).
      */
-    data class Layout(val besideTree: Boolean = false, val splitPx: Float = 0f, val leftToRight: Boolean = true)
+    data class Layout(
+        val besideTree: Boolean = false,
+        val splitPx: Float = 0f,
+        val leftToRight: Boolean = true,
+        val columnPx: Float? = null,
+    )
 
     private val _layout = MutableStateFlow(Layout())
     val layout: StateFlow<Layout> = _layout.asStateFlow()
 
     private val _side = MutableStateFlow<Int?>(null)
 
-    /** The pane the tools cover, or null while none is open beside a tree. */
+    /** The pane the tools cover, or null while none is open beside a tree, or in its own column. */
     val side: StateFlow<Int?> = _side.asStateFlow()
 
     private val _stack = MutableStateFlow(PaneToolStack())
@@ -91,6 +115,24 @@ object PaneTools {
     @Volatile
     var activePane: () -> Int = { 0 }
 
+    /** Whether the person last worked in a tool, and not in the trees beside it. */
+    private var toolInUse = false
+
+    /**
+     * Whether keys that no view had a use for are the browser's. Over a pane, a tool has them; in
+     * its own column, it has them once the person works in it.
+     */
+    val browserTakesKeys: Boolean
+        get() = _stack.value.isEmpty || (_layout.value.columnPx != null && !toolInUse)
+
+    fun onToolUsed() {
+        toolInUse = true
+    }
+
+    fun onTreeUsed() {
+        toolInUse = false
+    }
+
     /**
      * Notes that [kind] opens. True: it shows beside a tree. False: the full screen, as on a
      * phone. Once tools are open, new ones join them, also after the window narrows.
@@ -102,12 +144,13 @@ object PaneTools {
             if (stack.index(kind) >= 0) close(kind)
             return false
         }
-        val side = PaneToolPlacement.side(
-            besideTree = _layout.value.besideTree || !stack.isEmpty,
-            active = activePane(),
-            covered = _side.value,
-        ) ?: return false
-        _side.value = side
+        if (_layout.value.columnPx == null) {
+            _side.value = PaneToolPlacement.side(
+                besideTree = _layout.value.besideTree || !stack.isEmpty,
+                active = activePane(),
+                covered = _side.value,
+            ) ?: return false
+        }
         _stack.value = stack.open(PaneToolStack.Item(kind, id))
         return true
     }
@@ -115,11 +158,21 @@ object PaneTools {
     fun close(kind: PaneToolKind) {
         val next = _stack.value.close(kind)
         _stack.value = next
-        if (next.isEmpty) _side.value = null
+        if (next.isEmpty) {
+            _side.value = null
+            toolInUse = false
+        }
     }
 
+    /** Open tools move between a column of their own and the pane across from the one in use. */
     fun setLayout(layout: Layout) {
-        if (_layout.value != layout) _layout.value = layout
+        if (_layout.value == layout) return
+        if (layout.columnPx != null) {
+            _side.value = null
+        } else if (layout.besideTree && _side.value == null && !_stack.value.isEmpty) {
+            _side.value = PaneToolPlacement.side(besideTree = true, active = activePane(), covered = null)
+        }
+        _layout.value = layout
     }
 
     fun setBrowserInFront(inFront: Boolean) {
@@ -131,9 +184,9 @@ object PaneTools {
 val LocalPaneToolShown = compositionLocalOf { true }
 
 /**
- * A tool: over its pane while it is in [PaneTools.stack] and both trees show side by side, full
- * screen otherwise. Only the top one shows, takes touches and answers Back; those under it keep
- * running, out of sight, and leave the keyboard.
+ * A tool: in its column or over its pane while it is in [PaneTools.stack] and both trees show side
+ * by side, full screen otherwise. Only the top one shows, takes touches and answers Back; those
+ * under it keep running, out of sight, and leave the keyboard.
  */
 @Composable
 fun PaneTool(kind: PaneToolKind, content: @Composable () -> Unit) {
@@ -144,6 +197,7 @@ fun PaneTool(kind: PaneToolKind, content: @Composable () -> Unit) {
     val index = stack.index(kind)
     val inStack = index >= 0
     val shows = !inStack || (browserInFront && stack.top?.kind == kind)
+    val column = layout.columnPx.takeIf { inStack }
     val covered = side.takeIf { inStack && layout.besideTree }
     val owner = rememberNavigationEventDispatcherOwner(enabled = shows)
     var hasFocus by remember { mutableStateOf(false) }
@@ -162,22 +216,32 @@ fun PaneTool(kind: PaneToolKind, content: @Composable () -> Unit) {
                 },
             )
             .then(
-                if (covered != null) {
-                    Modifier.paneArea(coveredOnLeft = (covered == 0) == layout.leftToRight, splitPx = layout.splitPx)
-                } else {
-                    Modifier
+                when {
+                    column != null -> Modifier.paneArea(onLeft = !layout.leftToRight, splitPx = column)
+                    covered != null ->
+                        Modifier.paneArea(onLeft = (covered == 0) == layout.leftToRight, splitPx = layout.splitPx)
+                    else -> Modifier
                 },
             )
             .then(if (shows) Modifier else Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics { })
             // The tree under it takes no touches through the tool's gaps.
             .then(
                 if (inStack && shows) {
-                    Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
+                    Modifier.onPress(PaneTools::onToolUsed)
                 } else {
                     Modifier
                 },
             )
-            .then(if (inStack) Modifier.onFocusChanged { hasFocus = it.hasFocus }.focusGroup() else Modifier),
+            .then(
+                if (inStack) {
+                    Modifier.onFocusChanged {
+                        hasFocus = it.hasFocus
+                        if (it.hasFocus) PaneTools.onToolUsed()
+                    }.focusGroup()
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         CompositionLocalProvider(
             LocalNavigationEventDispatcherOwner provides owner,
@@ -188,16 +252,25 @@ fun PaneTool(kind: PaneToolKind, content: @Composable () -> Unit) {
     }
 }
 
-/** The covered pane's half of the window, at full height. */
-private fun Modifier.paneArea(coveredOnLeft: Boolean, splitPx: Float): Modifier = layout { measurable, constraints ->
+/** Calls [action] for every press inside, whatever takes it. */
+internal fun Modifier.onPress(action: () -> Unit): Modifier = pointerInput(action) {
+    awaitPointerEventScope {
+        while (true) {
+            if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) action()
+        }
+    }
+}
+
+/** The part of the window on one side of [splitPx], at full height. */
+private fun Modifier.paneArea(onLeft: Boolean, splitPx: Float): Modifier = layout { measurable, constraints ->
     val width = constraints.maxWidth
     val height = constraints.maxHeight
     val split = splitPx.roundToInt()
     // A window that has just become narrower than the split, as when a phone is folded, reports
     // its new layout a frame later. Without any width for that frame a pager loses its page.
     val splits = split in 1..<width
-    val left = if (splits && !coveredOnLeft) split else 0
-    val right = if (splits && coveredOnLeft) split else width
+    val left = if (splits && !onLeft) split else 0
+    val right = if (splits && onLeft) split else width
     val placeable = measurable.measure(Constraints.fixed(right - left, height))
     layout(width, height) { placeable.place(left, 0) }
 }
