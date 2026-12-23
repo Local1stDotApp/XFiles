@@ -103,6 +103,9 @@
     <string name="sort_type">Type</string>
     <string name="descending">Décroissant</string>
     <string name="descending_summary">Inverser l\'ordre de tri</string>
+    <string name="sort_by_summary">Pour trier un dossier autrement, appuyez longuement dessus et choisissez « Trier par ».</string>
+    <string name="sort_default">Par défaut (%1$s)</string>
+    <string name="sort_folder_note">S’applique uniquement à ce dossier, pas aux dossiers qu’il contient.</string>
     <string name="file_associations">Associations de fichiers</string>
     <string name="open_supported_archives_with_xfiles">Utiliser XFiles pour ouvrir toute archive prise en charge</string>
     <string name="supported_archives_summary">Prend en charge ZIP, ZIPX, JAR, APK, AAB, APKS, APKM, XAPK, 7Z, RAR, TAR, TAR.GZ/TGZ, TAR.BZ2/TBZ2, TAR.XZ/TXZ, TAR.ZST, TAR.LZ4, ISO, CPIO, DEB, GZ, BZ2, XZ, ZST, LZ4, LZ, LZMA et Z</string>

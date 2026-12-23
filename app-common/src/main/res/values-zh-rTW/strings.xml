@@ -103,6 +103,9 @@
     <string name="sort_type">類型</string>
     <string name="descending">遞減</string>
     <string name="descending_summary">反轉排序順序</string>
+    <string name="sort_by_summary">若要單獨設定某個資料夾的排序，請長按該資料夾，然後選擇「排序依據」。</string>
+    <string name="sort_default">預設（%1$s）</string>
+    <string name="sort_folder_note">僅套用至此資料夾，不影響其中的資料夾。</string>
     <string name="file_associations">檔案關聯</string>
     <string name="open_supported_archives_with_xfiles">使用 XFiles 開啟任何支援的壓縮檔</string>
     <string name="supported_archives_summary">支援 ZIP、ZIPX、JAR、APK、AAB、APKS、APKM、XAPK、7Z、RAR、TAR、TAR.GZ/TGZ、TAR.BZ2/TBZ2、TAR.XZ/TXZ、TAR.ZST、TAR.LZ4、ISO、CPIO、DEB、GZ、BZ2、XZ、ZST、LZ4、LZ、LZMA 和 Z</string>

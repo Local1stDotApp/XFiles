@@ -103,6 +103,9 @@
     <string name="sort_type">Type</string>
     <string name="descending">Descending</string>
     <string name="descending_summary">Reverse the sort order</string>
+    <string name="sort_by_summary">To sort one folder differently, long-press it and choose Sort by.</string>
+    <string name="sort_default">Default (%1$s)</string>
+    <string name="sort_folder_note">Applies to this folder only, not to the folders inside it.</string>
     <string name="file_associations">File associations</string>
     <string name="open_supported_archives_with_xfiles">Use XFiles to open any supported archive</string>
     <string name="supported_archives_summary">ZIP, ZIPX, JAR, APK, AAB, APKS, APKM, XAPK, 7Z, RAR, TAR, TAR.GZ/TGZ, TAR.BZ2/TBZ2, TAR.XZ/TXZ, TAR.ZST, TAR.LZ4, ISO, CPIO, DEB, GZ, BZ2, XZ, ZST, LZ4, LZ, LZMA, and Z</string>

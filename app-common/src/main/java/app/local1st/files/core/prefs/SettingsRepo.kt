@@ -256,6 +256,7 @@ class SettingsRepo(private val context: Context) {
     private val keyShowHidden = booleanPreferencesKey("show_hidden")
     private val keySortBy = stringPreferencesKey("sort_by")
     private val keySortDescending = booleanPreferencesKey("sort_descending")
+    private val keyFolderSorts = stringSetPreferencesKey("folder_sorts")
     private val keyDirsFirst = booleanPreferencesKey("dirs_first")
     private val keyCollapseSiblingFolders = booleanPreferencesKey("collapse_sibling_folders")
     private val keyConfirmRecycleBin = booleanPreferencesKey("confirm_recycle_bin")
@@ -310,6 +311,8 @@ class SettingsRepo(private val context: Context) {
     val sortBy: Flow<SortBy> =
         setting { runCatching { SortBy.valueOf(it[keySortBy] ?: "") }.getOrDefault(SortBy.NAME) }
     val sortDescending: Flow<Boolean> = setting { it[keySortDescending] ?: false }
+    /** The folders with an order of their own, by [app.local1st.files.core.fs.XEntry.id]. */
+    val folderSorts: Flow<Map<String, FolderSort>> = setting { decodeFolderSorts(it[keyFolderSorts]) }
     val dirsFirst: Flow<Boolean> = setting { it[keyDirsFirst] ?: true }
     /** Accordion-style tree navigation is the default; an explicit saved choice still wins. */
     val collapseSiblingFolders: Flow<Boolean> =
@@ -478,6 +481,23 @@ class SettingsRepo(private val context: Context) {
     suspend fun setShowHidden(value: Boolean) = context.dataStore.edit { it[keyShowHidden] = value }
     suspend fun setSortBy(value: SortBy) = context.dataStore.edit { it[keySortBy] = value.name }
     suspend fun setSortDescending(value: Boolean) = context.dataStore.edit { it[keySortDescending] = value }
+    /** Gives the folder [id] an order of its own, or with null the one in Settings again. */
+    suspend fun setFolderSort(id: String, sort: FolderSort?) = editFolderSorts { sorts ->
+        if (sort == null) sorts - id else sorts + (id to sort)
+    }
+
+    /** A renamed folder keeps its order. */
+    suspend fun moveFolderSort(from: String, to: String) = editFolderSorts { sorts ->
+        sorts[from]?.let { sorts - from + (to to it) } ?: sorts
+    }
+
+    private suspend fun editFolderSorts(change: (Map<String, FolderSort>) -> Map<String, FolderSort>) {
+        context.dataStore.edit { prefs ->
+            val sorts = change(decodeFolderSorts(prefs[keyFolderSorts]))
+            if (sorts.isEmpty()) prefs.remove(keyFolderSorts)
+            else prefs[keyFolderSorts] = encodeFolderSorts(sorts)
+        }
+    }
     suspend fun setDirsFirst(value: Boolean) = context.dataStore.edit { it[keyDirsFirst] = value }
     suspend fun setCollapseSiblingFolders(value: Boolean) = context.dataStore.edit {
         it[keyCollapseSiblingFolders] = value

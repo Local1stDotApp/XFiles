@@ -103,6 +103,9 @@
     <string name="sort_type">Tipo</string>
     <string name="descending">Descendente</string>
     <string name="descending_summary">Invertir el orden</string>
+    <string name="sort_by_summary">Para ordenar una carpeta de otra forma, mantenla pulsada y elige «Ordenar por».</string>
+    <string name="sort_default">Predeterminado (%1$s)</string>
+    <string name="sort_folder_note">Solo se aplica a esta carpeta, no a las carpetas que contiene.</string>
     <string name="file_associations">Asociaciones de archivos</string>
     <string name="open_supported_archives_with_xfiles">Usar XFiles para abrir cualquier archivo comprimido compatible</string>
     <string name="supported_archives_summary">Compatible con ZIP, ZIPX, JAR, APK, AAB, APKS, APKM, XAPK, 7Z, RAR, TAR, TAR.GZ/TGZ, TAR.BZ2/TBZ2, TAR.XZ/TXZ, TAR.ZST, TAR.LZ4, ISO, CPIO, DEB, GZ, BZ2, XZ, ZST, LZ4, LZ, LZMA y Z</string>

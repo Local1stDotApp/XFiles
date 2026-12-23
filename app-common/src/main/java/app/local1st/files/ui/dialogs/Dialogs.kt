@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.automirrored.outlined.Launch
 import androidx.compose.material.icons.automirrored.outlined.NoteAdd
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DataObject
@@ -135,11 +136,13 @@ import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.fs.XId
 import app.local1st.files.core.fs.addLocationGuideUrl
 import app.local1st.files.core.ops.canMoveSource
+import app.local1st.files.core.prefs.FolderSort
 import app.local1st.files.core.util.AppComponents
 import app.local1st.files.core.util.ComponentType
 import app.local1st.files.core.util.FileTypes
 import app.local1st.files.core.util.IntentUtils
 import app.local1st.files.di.Graph
+import app.local1st.files.ui.browser.SortSpec
 import app.local1st.files.ui.main.MainViewModel
 import app.local1st.files.ui.main.isFileOperationDestination
 import kotlinx.coroutines.Dispatchers
@@ -291,6 +294,19 @@ fun MainDialogs(vm: MainViewModel) {
             nameOf = { vm.activeCtrl.findEntry(it)?.name },
             onDismiss = dismiss,
         )
+
+        is DialogRequest.FolderSort -> {
+            val pane = vm.activeCtrl
+            // Null only before the first read of the settings, long before a menu can open.
+            val sort = pane.sortSpec.collectAsState().value ?: SortSpec()
+            FolderSortDialog(
+                name = req.folder.name,
+                own = sort.folders[req.folder.id],
+                default = FolderSort(sort.by, sort.descending),
+                onChange = { pane.setFolderSort(req.folder, it) },
+                onDismiss = dismiss,
+            )
+        }
 
         is DialogRequest.EntryMenu -> if (req.anchor != null) {
             EntryMenuPopup(vm, req, req.anchor, dismiss)
@@ -714,6 +730,20 @@ private fun EntryMenuContent(
     val copyNote = folderNote(R.string.copy_goes_to, destinationPath)
     val copyAndMoveNote = folderNote(R.string.copy_and_move_go_to, destinationPath)
 
+    // Null before the first read of the settings.
+    val ownSort = entry?.let { vm.activeCtrl.sortSpec.collectAsState().value?.folders?.get(it.id) }
+    val ownSortNote = ownSort?.let { MenuNote(sortText(it)) }
+    val sortBy = stringResource(R.string.sort_by)
+    fun sortAction(folder: XEntry) = MenuAction(
+        label = sortBy,
+        icon = Icons.AutoMirrored.Outlined.Sort,
+        note = ownSortNote,
+        testTag = "xfiles_sort_by",
+    ) {
+        // Replaces this menu. A dismiss after it would close the new dialog at once.
+        vm.dialog.value = DialogRequest.FolderSort(folder)
+    }
+
     // The everyday actions sit in a row of tiles; the rest are grouped rows below them.
     val tiles = mutableListOf<MenuAction>()
     val groups = mutableListOf<List<MenuAction>>()
@@ -797,6 +827,7 @@ private fun EntryMenuContent(
         ))
     } else if (entry?.kind == EntryKind.RECYCLE_BIN) {
         groups.add(listOf(
+            sortAction(entry),
             MenuAction(stringResource(R.string.empty_recycle_bin), Icons.Outlined.DeleteSweep) {
                 vm.requestEmptyTrash()
             },
@@ -937,6 +968,7 @@ private fun EntryMenuContent(
                     vm.requestNewTextFile(entry)
                 })
             }
+            if (entry.isContainer && entry.kind != EntryKind.APP_COMPONENT_GROUP) add(sortAction(entry))
             add(
                 MenuAction(
                     label = stringResource(R.string.zip),

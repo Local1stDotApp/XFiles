@@ -238,7 +238,8 @@ light/dark/system, floating bottom toolbar, `LoadingIndicator` /
 `LinearWavyProgressIndicator`, and Activity-style predictive back (`Navigation 3`).
 True edge-to-edge: no top app bar — content scrolls under the status bar behind a
 progressive blur (a gradient scrim before Android 13), with a floating breadcrumb
-pill. Settings also covers hidden files, folders-first, sort key and direction.
+pill. Settings also covers hidden files, folders-first, sort key and direction; a
+long-press gives one folder an order of its own.
 
 ### 18 languages
 

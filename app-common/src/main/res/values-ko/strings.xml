@@ -103,6 +103,9 @@
     <string name="sort_type">유형</string>
     <string name="descending">내림차순</string>
     <string name="descending_summary">정렬 순서를 반대로 바꿈</string>
+    <string name="sort_by_summary">폴더 하나만 다르게 정렬하려면 해당 폴더를 길게 눌러 ‘정렬 기준’을 선택하세요.</string>
+    <string name="sort_default">기본값(%1$s)</string>
+    <string name="sort_folder_note">이 폴더에만 적용되며, 안에 있는 폴더에는 적용되지 않습니다.</string>
     <string name="file_associations">파일 연결</string>
     <string name="open_supported_archives_with_xfiles">지원되는 모든 압축 파일을 XFiles로 열기</string>
     <string name="supported_archives_summary">ZIP, ZIPX, JAR, APK, AAB, APKS, APKM, XAPK, 7Z, RAR, TAR, TAR.GZ/TGZ, TAR.BZ2/TBZ2, TAR.XZ/TXZ, TAR.ZST, TAR.LZ4, ISO, CPIO, DEB, GZ, BZ2, XZ, ZST, LZ4, LZ, LZMA, Z 지원</string>

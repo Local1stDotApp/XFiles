@@ -83,6 +83,7 @@ import app.local1st.files.ui.components.TooltipIconButton
 import app.local1st.files.core.fs.addLocationGuideUrl
 import app.local1st.files.core.util.IntentUtils
 import app.local1st.files.ui.dialogs.LocationGuideDialog
+import app.local1st.files.ui.dialogs.sortLabel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -232,12 +233,8 @@ fun SettingsScreen(onBack: () -> Unit) {
                 )
                 RadioOptionsRow(
                     title = stringResource(R.string.sort_by),
-                    options = listOf(
-                        SortBy.NAME to stringResource(R.string.sort_name),
-                        SortBy.SIZE to stringResource(R.string.sort_size),
-                        SortBy.DATE to stringResource(R.string.sort_date),
-                        SortBy.TYPE to stringResource(R.string.sort_type),
-                    ),
+                    subtitle = stringResource(R.string.sort_by_summary),
+                    options = SortBy.entries.map { it to stringResource(sortLabel(it)) },
                     selected = sortBy,
                     onSelect = { scope.launch { settings.setSortBy(it) } },
                 )
@@ -683,6 +680,7 @@ private fun <T> RadioOptionsRow(
     options: List<Pair<T, String>>,
     selected: T,
     onSelect: (T) -> Unit,
+    subtitle: String? = null,
 ) {
     Column(
         Modifier
@@ -690,6 +688,13 @@ private fun <T> RadioOptionsRow(
             .padding(horizontal = 8.dp, vertical = 8.dp),
     ) {
         Text(title, style = MaterialTheme.typography.bodyLarge)
+        if (subtitle != null) {
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         FlowRow(Modifier.fillMaxWidth().selectableGroup()) {
             options.forEach { (value, label) ->
                 Row(

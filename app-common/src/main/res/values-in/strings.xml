@@ -103,6 +103,9 @@
     <string name="sort_type">Jenis</string>
     <string name="descending">Menurun</string>
     <string name="descending_summary">Balikkan urutannya</string>
+    <string name="sort_by_summary">Untuk mengurutkan satu folder secara berbeda, tekan lama folder itu lalu pilih “Urutkan berdasarkan”.</string>
+    <string name="sort_default">Default (%1$s)</string>
+    <string name="sort_folder_note">Hanya berlaku untuk folder ini, tidak untuk folder di dalamnya.</string>
     <string name="file_associations">Asosiasi file</string>
     <string name="open_supported_archives_with_xfiles">Gunakan XFiles untuk membuka arsip apa pun yang didukung</string>
     <string name="supported_archives_summary">Mendukung ZIP, ZIPX, JAR, APK, AAB, APKS, APKM, XAPK, 7Z, RAR, TAR, TAR.GZ/TGZ, TAR.BZ2/TBZ2, TAR.XZ/TXZ, TAR.ZST, TAR.LZ4, ISO, CPIO, DEB, GZ, BZ2, XZ, ZST, LZ4, LZ, LZMA, dan Z</string>

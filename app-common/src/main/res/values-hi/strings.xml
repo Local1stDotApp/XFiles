@@ -103,6 +103,9 @@
     <string name="sort_type">प्रकार</string>
     <string name="descending">अवरोही</string>
     <string name="descending_summary">सॉर्ट क्रम उलटें</string>
+    <string name="sort_by_summary">किसी एक फ़ोल्डर को अलग तरह से क्रमबद्ध करने के लिए, उसे दबाकर रखें और “क्रमबद्ध करें” चुनें।</string>
+    <string name="sort_default">डिफ़ॉल्ट (%1$s)</string>
+    <string name="sort_folder_note">यह सिर्फ़ इस फ़ोल्डर पर लागू होता है, इसके अंदर के फ़ोल्डरों पर नहीं।</string>
     <string name="file_associations">फ़ाइल संबद्धताएँ</string>
     <string name="open_supported_archives_with_xfiles">किसी भी समर्थित आर्काइव को XFiles से खोलें</string>
     <string name="supported_archives_summary">ZIP, ZIPX, JAR, APK, AAB, APKS, APKM, XAPK, 7Z, RAR, TAR, TAR.GZ/TGZ, TAR.BZ2/TBZ2, TAR.XZ/TXZ, TAR.ZST, TAR.LZ4, ISO, CPIO, DEB, GZ, BZ2, XZ, ZST, LZ4, LZ, LZMA और Z समर्थित</string>

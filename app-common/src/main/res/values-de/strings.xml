@@ -103,6 +103,9 @@
     <string name="sort_type">Typ</string>
     <string name="descending">Absteigend</string>
     <string name="descending_summary">Sortierreihenfolge umkehren</string>
+    <string name="sort_by_summary">Um einen einzelnen Ordner anders zu sortieren, halte ihn gedrückt und wähle „Sortieren nach“.</string>
+    <string name="sort_default">Standard (%1$s)</string>
+    <string name="sort_folder_note">Gilt nur für diesen Ordner, nicht für die Ordner darin.</string>
     <string name="file_associations">Dateizuordnungen</string>
     <string name="open_supported_archives_with_xfiles">Beliebige unterstützte Archive mit XFiles öffnen</string>
     <string name="supported_archives_summary">Unterstützt ZIP, ZIPX, JAR, APK, AAB, APKS, APKM, XAPK, 7Z, RAR, TAR, TAR.GZ/TGZ, TAR.BZ2/TBZ2, TAR.XZ/TXZ, TAR.ZST, TAR.LZ4, ISO, CPIO, DEB, GZ, BZ2, XZ, ZST, LZ4, LZ, LZMA und Z</string>

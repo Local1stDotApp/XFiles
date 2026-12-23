@@ -103,6 +103,9 @@
     <string name="sort_type">النوع</string>
     <string name="descending">تنازلي</string>
     <string name="descending_summary">عكس الترتيب</string>
+    <string name="sort_by_summary">لترتيب مجلد واحد بطريقة مختلفة، اضغط عليه مطولًا واختر «الترتيب حسب».</string>
+    <string name="sort_default">الافتراضي (%1$s)</string>
+    <string name="sort_folder_note">ينطبق على هذا المجلد فقط، وليس على المجلدات الموجودة داخله.</string>
     <string name="file_associations">ارتباطات الملفات</string>
     <string name="open_supported_archives_with_xfiles">استخدام XFiles لفتح أي أرشيف مدعوم</string>
     <string name="supported_archives_summary">يدعم ZIP وZIPX وJAR وAPK وAAB وAPKS وAPKM وXAPK و7Z وRAR وTAR وTAR.GZ/TGZ وTAR.BZ2/TBZ2 وTAR.XZ/TXZ وTAR.ZST وTAR.LZ4 وISO وCPIO وDEB وGZ وBZ2 وXZ وZST وLZ4 وLZ وLZMA وZ</string>

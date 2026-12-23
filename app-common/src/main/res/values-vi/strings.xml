@@ -103,6 +103,9 @@
     <string name="sort_type">Loại</string>
     <string name="descending">Giảm dần</string>
     <string name="descending_summary">Đảo ngược thứ tự sắp xếp</string>
+    <string name="sort_by_summary">Để sắp xếp riêng một thư mục, hãy nhấn giữ thư mục đó rồi chọn “Sắp xếp theo”.</string>
+    <string name="sort_default">Mặc định (%1$s)</string>
+    <string name="sort_folder_note">Chỉ áp dụng cho thư mục này, không áp dụng cho các thư mục bên trong.</string>
     <string name="file_associations">Liên kết tệp</string>
     <string name="open_supported_archives_with_xfiles">Dùng XFiles để mở mọi tệp nén được hỗ trợ</string>
     <string name="supported_archives_summary">Hỗ trợ ZIP, ZIPX, JAR, APK, AAB, APKS, APKM, XAPK, 7Z, RAR, TAR, TAR.GZ/TGZ, TAR.BZ2/TBZ2, TAR.XZ/TXZ, TAR.ZST, TAR.LZ4, ISO, CPIO, DEB, GZ, BZ2, XZ, ZST, LZ4, LZ, LZMA và Z</string>

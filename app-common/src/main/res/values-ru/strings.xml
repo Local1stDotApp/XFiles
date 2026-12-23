@@ -103,6 +103,9 @@
     <string name="sort_type">Тип</string>
     <string name="descending">По убыванию</string>
     <string name="descending_summary">Обратный порядок сортировки</string>
+    <string name="sort_by_summary">Чтобы отсортировать одну папку иначе, нажмите и удерживайте её, затем выберите «Сортировка».</string>
+    <string name="sort_default">По умолчанию (%1$s)</string>
+    <string name="sort_folder_note">Действует только для этой папки, но не для папок внутри неё.</string>
     <string name="file_associations">Ассоциации файлов</string>
     <string name="open_supported_archives_with_xfiles">Открывать любые поддерживаемые архивы в XFiles</string>
     <string name="supported_archives_summary">Поддерживаются ZIP, ZIPX, JAR, APK, AAB, APKS, APKM, XAPK, 7Z, RAR, TAR, TAR.GZ/TGZ, TAR.BZ2/TBZ2, TAR.XZ/TXZ, TAR.ZST, TAR.LZ4, ISO, CPIO, DEB, GZ, BZ2, XZ, ZST, LZ4, LZ, LZMA и Z</string>

@@ -1331,6 +1331,7 @@ class MainViewModel : ViewModel() {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching { Graph.fsRegistry.forId(entry.id).rename(entry, newName) }
+                    .onSuccess { Graph.settings.moveFolderSort(from = entry.id, to = it.id) }
             }
             result.fold(
                 onSuccess = {

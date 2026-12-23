@@ -103,6 +103,9 @@
     <string name="sort_type">Tür</string>
     <string name="descending">Azalan</string>
     <string name="descending_summary">Sıralama düzenini tersine çevir</string>
+    <string name="sort_by_summary">Tek bir klasörü farklı sıralamak için ona uzun basın ve “Sırala”yı seçin.</string>
+    <string name="sort_default">Varsayılan (%1$s)</string>
+    <string name="sort_folder_note">Yalnızca bu klasör için geçerlidir, içindeki klasörler için değil.</string>
     <string name="file_associations">Dosya ilişkilendirmeleri</string>
     <string name="open_supported_archives_with_xfiles">Desteklenen tüm arşivleri XFiles ile aç</string>
     <string name="supported_archives_summary">ZIP, ZIPX, JAR, APK, AAB, APKS, APKM, XAPK, 7Z, RAR, TAR, TAR.GZ/TGZ, TAR.BZ2/TBZ2, TAR.XZ/TXZ, TAR.ZST, TAR.LZ4, ISO, CPIO, DEB, GZ, BZ2, XZ, ZST, LZ4, LZ, LZMA ve Z desteklenir</string>

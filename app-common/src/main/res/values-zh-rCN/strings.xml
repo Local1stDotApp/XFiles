@@ -103,6 +103,9 @@
     <string name="sort_type">类型</string>
     <string name="descending">降序</string>
     <string name="descending_summary">反转排序顺序</string>
+    <string name="sort_by_summary">要单独设置某个文件夹的排序，请长按该文件夹，然后选择“排序方式”。</string>
+    <string name="sort_default">默认（%1$s）</string>
+    <string name="sort_folder_note">仅对此文件夹生效，不影响其中的文件夹。</string>
     <string name="file_associations">文件关联</string>
     <string name="open_supported_archives_with_xfiles">使用 XFiles 打开任意支持的压缩包</string>
     <string name="supported_archives_summary">支持 ZIP、ZIPX、JAR、APK、AAB、APKS、APKM、XAPK、7Z、RAR、TAR、TAR.GZ/TGZ、TAR.BZ2/TBZ2、TAR.XZ/TXZ、TAR.ZST、TAR.LZ4、ISO、CPIO、DEB、GZ、BZ2、XZ、ZST、LZ4、LZ、LZMA 和 Z</string>

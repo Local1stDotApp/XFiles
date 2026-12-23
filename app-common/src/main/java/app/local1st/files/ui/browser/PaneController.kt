@@ -8,6 +8,7 @@ import app.local1st.files.core.prefs.SessionDirectory
 import app.local1st.files.core.prefs.SessionPane
 import app.local1st.files.core.prefs.SessionRenderNode
 import app.local1st.files.core.prefs.SessionRenderSnapshot
+import app.local1st.files.core.prefs.FolderSort
 import app.local1st.files.core.prefs.SortBy
 import app.local1st.files.core.prefs.MAX_SESSION_RENDER_NODES
 import app.local1st.files.core.util.FileCategory
@@ -91,12 +92,22 @@ internal fun shownRowOnPath(
     return shown
 }
 
-private data class SortSpec(
+/** Which rows a folder shows, and in which order. */
+internal data class SortSpec(
     val by: SortBy = SortBy.NAME,
     val descending: Boolean = false,
     val dirsFirst: Boolean = true,
     val showHidden: Boolean = false,
-)
+    /** The folders with an order of their own, which the folders inside them do not take over. */
+    val folders: Map<String, FolderSort> = emptyMap(),
+) {
+    /** What holds for the rows of the folder [id]. */
+    fun of(id: String): SortSpec {
+        if (folders.isEmpty()) return this
+        val own = folders[id] ?: return copy(folders = emptyMap())
+        return copy(by = own.by, descending = own.descending, folders = emptyMap())
+    }
+}
 
 private data class PaneTree(
     val roots: List<XEntry> = emptyList(),
@@ -740,12 +751,13 @@ class PaneController(
     /** Bumped by each [revealPath]; only the latest one may move focus and scroll. */
     private var revealGeneration = 0L
 
-    private val sortSpec: StateFlow<SortSpec?> = combine(
+    internal val sortSpec: StateFlow<SortSpec?> = combine(
         Graph.settings.sortBy,
         Graph.settings.sortDescending,
         Graph.settings.dirsFirst,
         Graph.settings.showHidden,
-    ) { by, desc, dirsFirst, hidden -> SortSpec(by, desc, dirsFirst, hidden) }
+        Graph.settings.folderSorts,
+    ) { by, desc, dirsFirst, hidden, folders -> SortSpec(by, desc, dirsFirst, hidden, folders) }
         // Null distinguishes the real persisted defaults from the placeholder before DataStore's
         // first read. Startup does not expose the tree until this becomes non-null.
         .stateIn(scope, SharingStarted.Eagerly, null)
@@ -1664,6 +1676,17 @@ class PaneController(
         return path
     }
 
+    /**
+     * Gives [folder] an order of its own, or with null the one in Settings again. Its row comes on
+     * screen: the list would otherwise follow the row that was at the top to its new place.
+     */
+    fun setFolderSort(folder: XEntry, sort: FolderSort?) {
+        scope.launch {
+            Graph.settings.setFolderSort(folder.id, sort)
+            if (folder.id in tree.value.expanded) pendingScroll.value = ScrollRequest(folder.id, animate = false)
+        }
+    }
+
     /** Called by the list once it has acted on [request]; [shown] when the row is on screen. */
     fun onScrollRequestHandled(request: ScrollRequest, shown: Boolean) {
         // A newer reveal replaced it while the list waited: that one wins, mark included.
@@ -1954,7 +1977,7 @@ class PaneController(
         val parentId = siblingParentId(entry.id, visualParentsOf(tree.value.children))
             ?: return listOf(entry)
         val kids = tree.value.children[parentId] ?: return listOf(entry)
-        val sorted = sortEntries(kids, sortSpec.value ?: SortSpec())
+        val sorted = sortEntries(kids, (sortSpec.value ?: SortSpec()).of(parentId))
         return sorted.filter { !it.isDir && FileTypes.categoryOf(it.name, it.mime) == category }
             .ifEmpty { listOf(entry) }
     }
@@ -1997,7 +2020,7 @@ class PaneController(
                 val isLast = index == entries.lastIndex
                 val isExpanded = e.isContainer && e.id in expanded
                 val nodeKey = treeRowKey(parentKey, e.id)
-                val kids = if (isExpanded) children[e.id]?.let { sortedVisible(e.id, it, sort) } else null
+                val kids = if (isExpanded) children[e.id]?.let { sortedVisible(e.id, it, sort.of(e.id)) } else null
                 out += TreeNode(
                     entry = e.withListedChildCount(children[e.id], sort.showHidden),
                     key = nodeKey,
