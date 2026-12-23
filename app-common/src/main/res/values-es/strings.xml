@@ -313,6 +313,9 @@
     <string name="encoding">Codificación</string>
     <string name="auto_detect">Detectar automáticamente</string>
     <string name="playback_speed">Velocidad de reproducción</string>
+    <string name="repeat_off">Repetición desactivada</string>
+    <string name="repeat_one">Repetir uno</string>
+    <string name="repeat_all">Repetir todo</string>
     <string name="picture_in_picture">Imagen en imagen</string>
     <string name="decoded_binary_xml">Descodificado de XML binario de Android (solo lectura)</string>
     <string name="previous_frame">Fotograma anterior</string>

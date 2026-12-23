@@ -313,6 +313,9 @@
     <string name="encoding">Encoding</string>
     <string name="auto_detect">Deteksi otomatis</string>
     <string name="playback_speed">Kecepatan pemutaran</string>
+    <string name="repeat_off">Pengulangan nonaktif</string>
+    <string name="repeat_one">Ulangi satu</string>
+    <string name="repeat_all">Ulangi semua</string>
     <string name="picture_in_picture">Picture-in-picture</string>
     <string name="decoded_binary_xml">Didekodekan dari XML biner Android (hanya baca)</string>
     <string name="previous_frame">Bingkai sebelumnya</string>

@@ -313,6 +313,9 @@
     <string name="encoding">Bảng mã</string>
     <string name="auto_detect">Tự động phát hiện</string>
     <string name="playback_speed">Tốc độ phát</string>
+    <string name="repeat_off">Không lặp lại</string>
+    <string name="repeat_one">Lặp lại một tệp</string>
+    <string name="repeat_all">Lặp lại tất cả</string>
     <string name="picture_in_picture">Hình trong hình</string>
     <string name="decoded_binary_xml">Đã giải mã từ XML nhị phân của Android (chỉ đọc)</string>
     <string name="previous_frame">Khung hình trước</string>

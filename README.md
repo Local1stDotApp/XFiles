@@ -208,7 +208,8 @@ GBK detection), and a **video player** (Media3/ExoPlayer) with **frame-accurate 
 
 The **More** menu of each one opens the file in another app, shows its details, or deletes
 it, with Undo wherever there is a Recycle Bin. Delete a picture, a video or a song, and the
-next one in the folder follows.
+next one in the folder follows. The video and audio players can repeat one file or the
+whole folder.
 
 In the video player, tap the time readout to swap it for a frame counter — current frame,
 total, and the real frame rate — then step ±1 frame, swipe on the picture to scrub by

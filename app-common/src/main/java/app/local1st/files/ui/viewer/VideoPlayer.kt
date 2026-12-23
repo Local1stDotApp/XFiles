@@ -139,6 +139,7 @@ fun VideoPlayerScreen(
     hasNext: Boolean,
     playError: String? = null,
     speed: Float,
+    repeatMode: Int,
     actions: ViewerActions,
     onClose: () -> Unit,
 ) {
@@ -521,6 +522,10 @@ fun VideoPlayerScreen(
                         contentColor = Color.White,
                         onExpandedChange = { menuOpen = it },
                     )
+                    RepeatButton(repeatMode) {
+                        player.repeatMode = nextRepeatMode(repeatMode, player.mediaItemCount)
+                        interactionTick++
+                    }
                     if (pipAvailable) {
                         TooltipIconButton(
                             stringResource(R.string.picture_in_picture),

@@ -17,6 +17,9 @@ import androidx.compose.material.icons.outlined.Forward5
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Repeat
+import androidx.compose.material.icons.outlined.RepeatOn
+import androidx.compose.material.icons.outlined.RepeatOneOn
 import androidx.compose.material.icons.outlined.Replay5
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.SkipPrevious
@@ -179,6 +182,7 @@ fun MediaViewer(
     var hasNext by remember { mutableStateOf(false) }
     var playError by remember { mutableStateOf<String?>(null) }
     var speed by remember { mutableFloatStateOf(1f) }
+    var repeatMode by remember { mutableIntStateOf(Player.REPEAT_MODE_OFF) }
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
@@ -191,6 +195,7 @@ fun MediaViewer(
                 hasPrevious = p.hasPreviousMediaItem()
                 hasNext = p.hasNextMediaItem()
                 speed = p.playbackParameters.speed
+                repeatMode = p.repeatMode
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -254,6 +259,7 @@ fun MediaViewer(
             hasNext = hasNext,
             playError = playError,
             speed = speed,
+            repeatMode = repeatMode,
             actions = playerActions,
             onClose = onClose,
         )
@@ -269,6 +275,7 @@ fun MediaViewer(
             hasNext = hasNext,
             playError = playError,
             speed = speed,
+            repeatMode = repeatMode,
             actions = playerActions,
             onClose = onClose,
         )
@@ -340,6 +347,7 @@ private fun AudioPlayerScreen(
     hasNext: Boolean,
     playError: String?,
     speed: Float,
+    repeatMode: Int,
     actions: ViewerActions,
     onClose: () -> Unit,
 ) {
@@ -486,11 +494,10 @@ private fun AudioPlayerScreen(
                             )
                         }
                     }
-                    PlaybackSpeedButton(
-                        speed = speed,
-                        onSpeed = { player.setPlaybackSpeed(it) },
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
+                    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        PlaybackSpeedButton(speed = speed, onSpeed = { player.setPlaybackSpeed(it) })
+                        RepeatButton(repeatMode) { player.repeatMode = nextRepeatMode(repeatMode, trackCount) }
+                    }
                 }
             }
         }
@@ -609,6 +616,24 @@ internal fun PlaybackSpeedButton(
             }
         }
     }
+}
+
+/** What a tap on [RepeatButton] turns to: this file, then all of a longer [queueSize], then off. */
+internal fun nextRepeatMode(mode: Int, queueSize: Int): Int = when (mode) {
+    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ONE
+    Player.REPEAT_MODE_ONE -> if (queueSize > 1) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
+    else -> Player.REPEAT_MODE_OFF
+}
+
+/** Whether playback starts over at the end, which a tap changes. The icon and label say which. */
+@Composable
+internal fun RepeatButton(mode: Int, onClick: () -> Unit) {
+    val (label, icon) = when (mode) {
+        Player.REPEAT_MODE_ONE -> R.string.repeat_one to Icons.Outlined.RepeatOneOn
+        Player.REPEAT_MODE_ALL -> R.string.repeat_all to Icons.Outlined.RepeatOn
+        else -> R.string.repeat_off to Icons.Outlined.Repeat
+    }
+    TooltipIconButton(stringResource(label), icon, Modifier.testTag("xfiles_media_repeat"), onClick = onClick)
 }
 
 private const val SEEK_STEP_MS = 5_000L

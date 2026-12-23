@@ -313,6 +313,9 @@
     <string name="encoding">Codering</string>
     <string name="auto_detect">Automatisch detecteren</string>
     <string name="playback_speed">Afspeelsnelheid</string>
+    <string name="repeat_off">Herhalen uit</string>
+    <string name="repeat_one">Eén herhalen</string>
+    <string name="repeat_all">Alles herhalen</string>
     <string name="picture_in_picture">Scherm-in-scherm</string>
     <string name="decoded_binary_xml">Gedecodeerd uit Android binaire XML (alleen-lezen)</string>
     <string name="previous_frame">Vorig frame</string>

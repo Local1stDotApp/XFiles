@@ -53,6 +53,15 @@ class MediaPlaybackTest {
         assertEquals(PLAYBACK_SPEEDS.sorted(), PLAYBACK_SPEEDS)
     }
 
+    @Test
+    fun repeat_goesThroughThisFileThenTheFolderThenOff() {
+        fun taps(queueSize: Int) = generateSequence(Player.REPEAT_MODE_OFF) { nextRepeatMode(it, queueSize) }.take(4).toList()
+        val (off, one, all) = listOf(Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ONE, Player.REPEAT_MODE_ALL)
+        assertEquals(listOf(off, one, all, off), taps(queueSize = 3))
+        // One file is all there is: "all" would be the same thing twice.
+        assertEquals(listOf(off, one, off, one), taps(queueSize = 1))
+    }
+
     /** Only what [togglePlayback] touches; everything else answers with a zero value. */
     private class FakePlayer(private val state: Int) {
         val calls = mutableListOf<String>()
