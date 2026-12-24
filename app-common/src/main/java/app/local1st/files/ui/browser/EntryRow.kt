@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -69,6 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import app.local1st.files.R
 import app.local1st.files.core.fs.EntryKind
 import app.local1st.files.core.fs.XEntry
@@ -93,12 +95,15 @@ import kotlinx.coroutines.withContext
 private val ChevronGapStart = 2.dp
 private val ChevronSize = 12.dp
 private val IndentWidth = ChevronGapStart + ChevronSize
-private val RowHeight = 56.dp
 private val RowCorner = 12.dp
 private val SelectionToggleWidth = 48.dp
 private val HighlightStroke = 2.dp
 private const val HIGHLIGHT_ALPHA = 0.24f
 private const val HIGHLIGHT_IN_MS = 250
+
+/** The same for every row, and more with large text: a name and its details have to fit. */
+private val rowHeight: Dp
+    @Composable get() = max(56.dp, 40.dp * LocalDensity.current.fontScale + 16.dp)
 
 /**
  * Tree levels a row of [rowWidth] indents before deeper rows share the last one, as in X-plore:
@@ -120,7 +125,7 @@ internal fun AddLocationRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .height(RowHeight)
+            .height(rowHeight)
             .drawnRow(drawn, RowCorner)
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
             .semantics { contentDescription = label },
@@ -238,7 +243,7 @@ internal fun EntryRow(
         place = place,
         modifier = Modifier
             .fillMaxWidth()
-            .height(RowHeight)
+            .height(rowHeight)
             .drawnRow(drawn, RowCorner, lines)
             .background(background)
             .then(
@@ -603,7 +608,7 @@ private fun StartupEntryRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .height(RowHeight)
+            .height(rowHeight)
             .clip(RoundedCornerShape(12.dp))
             .background(background)
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
