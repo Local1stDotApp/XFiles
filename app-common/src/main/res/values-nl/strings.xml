@@ -289,7 +289,7 @@
     <string name="cannot_encode_text">Tekst kan niet in deze codering worden gecodeerd</string>
     <string name="cannot_decode_text">Tekst kan niet in deze codering worden gedecodeerd</string>
     <string name="lines">%1$d regels</string>
-    <string name="edit">Bewerking</string>
+    <string name="edit">Bewerken</string>
     <string name="stop_editing">Stop met bewerken</string>
     <string name="undo">Ongedaan maken</string>
     <string name="redo">Opnieuw</string>
