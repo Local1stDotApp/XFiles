@@ -408,10 +408,10 @@ internal fun shouldRetrySuForFilesystemRoot(
 internal fun rootTransportUnavailableMessage(preference: TransportPref): String = when (preference) {
     TransportPref.OFF -> FILESYSTEM_ROOT_TRANSPORT_OFF_MESSAGE
     TransportPref.SHIZUKU ->
-        "Shizuku is not running. Start it to browse /, or switch the transport to Auto / Root (su)."
+        "Shizuku is not running. Start it to browse /, or set Access method in Settings to Auto or Root (su)."
     // Forced su never falls back to Shizuku, so starting it would not help here.
     TransportPref.SU ->
-        "Root access is unavailable. $SUPERUSER_GRANT_HINT, or switch the transport to Auto / Shizuku."
+        "Root access is unavailable. $SUPERUSER_GRANT_HINT, or set Access method in Settings to Auto or Shizuku."
     TransportPref.AUTO ->
         "Root access is unavailable. $SUPERUSER_GRANT_HINT, or start Shizuku to browse /."
 }
@@ -424,6 +424,6 @@ internal fun rootTransportUnavailableMessage(preference: TransportPref): String 
 private const val SUPERUSER_GRANT_HINT =
     "Allow XFiles superuser access in your root manager (Magisk 31.1 and later no longer ask)"
 
-/** The transport preference is Off: point at that switch, not at a missing su grant. */
+/** The access method is Off: point at that setting, not at a missing su grant. */
 internal const val FILESYSTEM_ROOT_TRANSPORT_OFF_MESSAGE =
-    "Privileged transport is set to Off in Settings."
+    "Access method is set to Off in Settings."

@@ -479,8 +479,10 @@ class SettingsRepo(private val context: Context) {
     }
 
     suspend fun setShowHidden(value: Boolean) = context.dataStore.edit { it[keyShowHidden] = value }
-    suspend fun setSortBy(value: SortBy) = context.dataStore.edit { it[keySortBy] = value.name }
-    suspend fun setSortDescending(value: Boolean) = context.dataStore.edit { it[keySortDescending] = value }
+    suspend fun setSort(sort: FolderSort) = context.dataStore.edit {
+        it[keySortBy] = sort.by.name
+        it[keySortDescending] = sort.descending
+    }
     /** Gives the folder [id] an order of its own, or with null the one in Settings again. */
     suspend fun setFolderSort(id: String, sort: FolderSort?) = editFolderSorts { sorts ->
         if (sort == null) sorts - id else sorts + (id to sort)
