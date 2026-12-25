@@ -63,6 +63,8 @@ class LocalFileSystem(
      * not once per file below it. See [MediaIndexSync].
      */
     private val onChanged: (String) -> Unit = {},
+    /** For Android/data and Android/obb, where [privilegedFallback] cannot read them either. */
+    private val appData: AppDataFallback? = null,
 ) : XFileSystem {
 
     override val scheme: String = XId.SCHEME_FILE
@@ -100,8 +102,12 @@ class LocalFileSystem(
         if (names == null && granted == null) {
             // Not a reason to ask for superuser: the count may only be passing by.
             val privileged = privilegedFallback?.takeIf { PrivilegedAccess.usableWithoutSuProbe() }
-                ?: throw IOException("Cannot read ${dir.name}")
-            privileged.tally(dir.copy(id = XId.root(file.absolutePath)), into)
+            if (privileged != null) {
+                privileged.tally(dir.copy(id = XId.root(file.absolutePath)), into)
+                return
+            }
+            val refused = IOException("Cannot read ${dir.name}")
+            (appData ?: throw refused).tally(dir, into, refused)
             return
         }
         val insideBin = roots.isNotEmpty() && TrashPaths.isInsideVolumeBin(file.absolutePath, roots)
@@ -143,7 +149,11 @@ class LocalFileSystem(
         val children = file.listFiles()
         if (children == null) {
             safListing(file, countChildren)?.let { return it }
-            return privilegedListing(file, dir, countChildren)
+            return try {
+                privilegedListing(file, dir, countChildren)
+            } catch (e: IOException) {
+                (appData ?: throw e).list(dir, e)
+            }
         }
         val roots = volumeRoots()
         // Inside the bin the children are the files the user is restoring or moving.

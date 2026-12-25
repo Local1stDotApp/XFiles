@@ -60,6 +60,7 @@
     <string name="location_guide_body">XFiles heeft geen netwerkrechten, dus het kan SFTP, SMB, WebDAV, Google Drive of een andere externe locatie niet zelf openen.\n\nKoppel die locatie eerst in een andere app als map — RCX (rclone), Nextcloud, of elke bestandsapp die in de systeemkiezer verschijnt — en kies die map hier. XFiles kopieert de bestanden; de andere app gaat online.</string>
     <string name="location_guide_continue">Map kiezen</string>
     <string name="location_guide_open">Volledige handleiding openen</string>
+    <string name="app_data_grant_body">Android 11 houdt andere apps buiten deze map, tenzij je het toestaat. Tik op het volgende scherm op ‘Deze map gebruiken’ en dan op ‘Toestaan’.</string>
     <string name="dont_remind_next_time">Niet meer herinneren</string>
     <string name="enable">Inschakelen</string>
     <string name="disable">Uitschakelen</string>

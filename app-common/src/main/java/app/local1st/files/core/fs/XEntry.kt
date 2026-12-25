@@ -184,6 +184,8 @@ object XId {
                 val locationId = safLocationId(id)
                 if (locationId.isEmpty()) return null
                 val docs = safDocumentIds(id)
+                // A granted Android/data has its row among the files, not one of its own.
+                if (docs.size == 1) AppDataFolder.pathOfLocation(locationId)?.let { return file(it) }
                 return if (docs.isEmpty()) null else saf(locationId, docs.dropLast(1))
             }
             SCHEME_TRASH -> return null

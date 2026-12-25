@@ -333,6 +333,23 @@ fun MainDialogs(vm: MainViewModel) {
             onDismiss = { vm.finishLocationGuide(continueToPicker = false, dontRemind = it) },
         )
 
+        is DialogRequest.AppDataGrant -> AlertDialog(
+            onDismissRequest = dismiss,
+            title = { Text(req.folder.label) },
+            text = { Text(stringResource(R.string.app_data_grant_body)) },
+            confirmButton = {
+                Button(onClick = {
+                    dismiss()
+                    vm.pickAppData(req.folder)
+                }) {
+                    Text(stringResource(R.string.welcome_continue))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+
         is DialogRequest.DestinationGuide -> {
             val guideRoots = Graph.roots.mountedVolumes.collectAsState().value.map { it.path }
             val folderPath = paneLocationPath(

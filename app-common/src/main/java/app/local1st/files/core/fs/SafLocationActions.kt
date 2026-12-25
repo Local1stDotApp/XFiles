@@ -33,6 +33,8 @@ class SafLocationActions(
     context: Context,
     private val settings: SettingsRepo,
     private val volumes: () -> List<Volume>,
+    /** Keeps a grant that File I/O does not make needless (see [AppDataAccess]). True if it did. */
+    private val keepGrant: (Uri) -> Boolean = { false },
 ) {
     private val appContext = context.applicationContext
     private val resolver: ContentResolver = appContext.contentResolver
@@ -100,7 +102,7 @@ class SafLocationActions(
         if (localPath != null &&
             shouldPinExternalStorageTreeAsLocal(Build.VERSION.SDK_INT, localPath, volumes())
         ) {
-            release(uri)
+            if (!keepGrant(uri)) release(uri)
             return addLocalShortcut(localPath, displayName)
         }
         val location = SafLocation(

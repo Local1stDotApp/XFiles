@@ -60,6 +60,7 @@
     <string name="location_guide_body">XFiles 沒有網路權限，無法自行連線 SFTP、SMB、WebDAV、Google Drive 或任何其他遠端位置。\n\n請先在其他應用程式中將該位置掛載為資料夾——例如 RCX（rclone）、Nextcloud，或任何會出現在系統選擇器中的檔案應用程式——再回到這裡選取該資料夾。複製檔案的是 XFiles，連網的是那個應用程式。</string>
     <string name="location_guide_continue">選擇資料夾</string>
     <string name="location_guide_open">開啟完整指南</string>
+    <string name="app_data_grant_body">在 Android 11 上，未經你允許，其他應用程式無法存取這個資料夾。請在下一個畫面輕觸「使用這個資料夾」，再輕觸「允許」。</string>
     <string name="dont_remind_next_time">下次不要再提醒</string>
     <string name="enable">啟用</string>
     <string name="disable">停用</string>

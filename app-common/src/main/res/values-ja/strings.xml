@@ -60,6 +60,7 @@
     <string name="location_guide_body">XFiles にはネットワーク権限がないため、SFTP、SMB、WebDAV、Google Drive などのリモートの場所には自分では接続できません。\n\n先に別のアプリでその場所をフォルダとしてマウントしてから、そのフォルダをここで選んでください。RCX（rclone）、Nextcloud、またはシステムピッカーに表示されるファイルアプリが使えます。コピーは XFiles が行い、通信はそのアプリが担当します。</string>
     <string name="location_guide_continue">フォルダを選ぶ</string>
     <string name="location_guide_open">詳しいガイドを開く</string>
+    <string name="app_data_grant_body">Android 11 では、許可しない限り他のアプリはこのフォルダにアクセスできません。次の画面で「このフォルダを使用」、続いて「許可」をタップしてください。</string>
     <string name="dont_remind_next_time">次回から表示しない</string>
     <string name="enable">有効にする</string>
     <string name="disable">無効にする</string>

@@ -197,6 +197,8 @@ auto):
 Whichever transport is live also kicks in transparently where plain file access is
 denied — most notably **`Android/data`** and **`Android/obb`**, which open like any
 other folder. Thumbnails, viewers and even video playback work on privileged paths.
+On Android 11, where Shizuku cannot always read those two, XFiles can also open them
+through the system's folder picker, with no Shizuku or root at all.
 
 ### Viewers
 

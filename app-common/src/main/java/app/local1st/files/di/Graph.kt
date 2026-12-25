@@ -2,6 +2,7 @@ package app.local1st.files.di
 
 import android.content.Context
 import android.os.Build
+import app.local1st.files.core.fs.AppDataAccess
 import app.local1st.files.core.fs.FsRegistry
 import app.local1st.files.core.fs.LegacySafAccess
 import app.local1st.files.core.fs.RootsRepository
@@ -83,6 +84,7 @@ object Graph {
         return runCatching { roots.currentMountedVolumes().map { it.path } }.getOrDefault(emptyList())
     }
     lateinit var locationActions: SafLocationActions
+    lateinit var appData: AppDataAccess
     lateinit var trash: TrashStore
     lateinit var opEngine: OperationEngine
     lateinit var searchEngine: SearchEngine

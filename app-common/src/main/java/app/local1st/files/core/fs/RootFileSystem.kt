@@ -25,12 +25,22 @@ import java.nio.file.FileAlreadyExistsException
 class RootFileSystem(
     /** Volume roots whose `.xfiles-trash` directory is the bin, not a user folder. */
     private val volumeRoots: () -> List<String> = { emptyList() },
+    /** For Android/data and Android/obb, which the adb shell cannot read on every Android 11. */
+    private val appData: AppDataFallback? = null,
 ) : XFileSystem {
 
     override val scheme: String = XId.SCHEME_ROOT
 
     override fun list(dir: XEntry): List<XEntry> {
         requireEnabled()
+        return try {
+            listThroughTransport(dir)
+        } catch (e: IOException) {
+            (appData ?: throw e).list(dir, e)
+        }
+    }
+
+    private fun listThroughTransport(dir: XEntry): List<XEntry> {
         val path = dir.path
         // stat -L would walk a symlink into the bin and hand back paths that delete follows.
         if (crossesResolvedVolumeBin(path)) return emptyList()
@@ -113,7 +123,12 @@ class RootFileSystem(
         }
         val unread = transportFor(path).execStream(script).bufferedReader().use { lines ->
             readTally(lines.lineSequence(), into)
-        } ?: throw IOException("Cannot read ${dir.name}")
+        }
+        if (unread == null) {
+            val refused = IOException("Cannot read ${dir.name}")
+            (appData ?: throw refused).tally(dir, into, refused)
+            return
+        }
         if (unread > 0L) into.unread(unread)
     }
 

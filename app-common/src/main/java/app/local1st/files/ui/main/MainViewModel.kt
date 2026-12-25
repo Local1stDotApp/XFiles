@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.local1st.files.core.feedback.FeedbackTipDebug
 import app.local1st.files.core.fs.AddLocationResult
+import app.local1st.files.core.fs.AppDataFolder
 import app.local1st.files.core.fs.AppsFileSystem
 import app.local1st.files.core.fs.DeleteDisposition
 import app.local1st.files.core.fs.EntryKind
@@ -81,6 +82,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
 
 /** How long an install job waits for the user to answer the system's confirmation prompt. */
 private const val CONFIRMATION_TIMEOUT_MS = 5L * 60 * 1000
@@ -110,6 +112,7 @@ class MainViewModel : ViewModel() {
             initialRenderSnapshot = preloadedSession?.panes?.getOrNull(0)?.renderSnapshot
                 ?.takeIf { phoneStartupSnapshot && preloadedActivePane == 0 },
             initialFocusedId = preloadedSession?.panes?.getOrNull(0)?.focusedId,
+            onGrantNeeded = ::askForAppData,
         ),
         PaneController(
             paneId = 1,
@@ -117,6 +120,7 @@ class MainViewModel : ViewModel() {
             initialRenderSnapshot = preloadedSession?.panes?.getOrNull(1)?.renderSnapshot
                 ?.takeIf { phoneStartupSnapshot && preloadedActivePane == 1 },
             initialFocusedId = preloadedSession?.panes?.getOrNull(1)?.focusedId,
+            onGrantNeeded = ::askForAppData,
         ),
     )
 
@@ -550,6 +554,25 @@ class MainViewModel : ViewModel() {
                 is AddLocationResult.Failed -> text(R.string.location_grant_failed, result.reason)
             }
             snackbar.tryEmit(message)
+        }
+    }
+
+    private fun askForAppData(folder: AppDataFolder) {
+        dialog.value = DialogRequest.AppDataGrant(folder)
+    }
+
+    private val _appDataPicks = Channel<AppDataFolder>(Channel.CONFLATED)
+
+    /** Folders to open the system folder picker for, each one once. */
+    val appDataPicks: ReceiveChannel<AppDataFolder> = _appDataPicks
+
+    fun pickAppData(folder: AppDataFolder) {
+        _appDataPicks.trySend(folder)
+    }
+
+    fun completeAppDataPick(uri: Uri) {
+        viewModelScope.launch {
+            if (withContext(Dispatchers.IO) { Graph.appData.keep(uri) }) panes.forEach { it.retryFailed() }
         }
     }
 

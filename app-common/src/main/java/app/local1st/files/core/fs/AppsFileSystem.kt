@@ -36,7 +36,11 @@ import kotlinx.coroutines.flow.callbackFlow
  * - System apps are marked [XEntry.hidden] so the default hidden-entries filter shows
  *   user-installed apps only; enabling "show hidden" reveals system apps too.
  */
-class AppsFileSystem(private val context: Context) : XFileSystem {
+class AppsFileSystem(
+    private val context: Context,
+    /** Whether the user can open a folder that File cannot read (see [AppDataAccess]). */
+    private val canBeGranted: (File) -> Boolean = { false },
+) : XFileSystem {
 
     override val scheme: String = XId.SCHEME_APPS
 
@@ -219,9 +223,13 @@ class AppsFileSystem(private val context: Context) : XFileSystem {
         )
     }
 
+    /** Not where a privileged transport is there to try first: its row can also be written to. */
+    private fun opensWithGrant(dir: File): Boolean =
+        !PrivilegedAccess.usableWithoutSuProbe() && canBeGranted(dir)
+
     private fun addExternalDir(out: MutableList<XEntry>, dir: File, label: String) {
         when {
-            dir.isDirectory && dir.canRead() -> out += XEntry(
+            dir.isDirectory && (dir.canRead() || opensWithGrant(dir)) -> out += XEntry(
                 id = XId.file(dir.absolutePath),
                 name = label,
                 isDir = true,

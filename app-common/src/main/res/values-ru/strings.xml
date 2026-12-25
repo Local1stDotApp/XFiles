@@ -60,6 +60,7 @@
     <string name="location_guide_body">У XFiles нет разрешения на доступ к сети, поэтому он не может сам открыть SFTP, SMB, WebDAV, Google Drive или любое другое удалённое расположение.\n\nСначала подключите его как папку в другом приложении — RCX (rclone), Nextcloud или любом файловом приложении из системного окна выбора — затем выберите эту папку здесь. XFiles копирует файлы; в сеть выходит другое приложение.</string>
     <string name="location_guide_continue">Выбрать папку</string>
     <string name="location_guide_open">Открыть полное руководство</string>
+    <string name="app_data_grant_body">Android 11 не пускает другие приложения в эту папку без вашего разрешения. На следующем экране нажмите «Использовать эту папку», а затем «Разрешить».</string>
     <string name="dont_remind_next_time">Больше не напоминать</string>
     <string name="enable">Включить</string>
     <string name="disable">Отключить</string>

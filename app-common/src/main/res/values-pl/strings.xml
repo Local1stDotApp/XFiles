@@ -60,6 +60,7 @@
     <string name="location_guide_body">XFiles nie ma uprawnień do sieci, więc sam nie otworzy SFTP, SMB, WebDAV, Google Drive ani żadnej innej zdalnej lokalizacji.\n\nNajpierw zamontuj tę lokalizację jako folder w innej aplikacji — RCX (rclone), Nextcloud albo dowolnym menedżerze plików widocznym w systemowym oknie wyboru — a potem wybierz ten folder tutaj. XFiles kopiuje pliki; połączenie nawiązuje tamta aplikacja.</string>
     <string name="location_guide_continue">Wybierz folder</string>
     <string name="location_guide_open">Otwórz pełny przewodnik</string>
+    <string name="app_data_grant_body">Android 11 nie dopuszcza innych aplikacji do tego folderu, jeśli na to nie zezwolisz. Na następnym ekranie kliknij „Użyj tego folderu”, a potem „Zezwól”.</string>
     <string name="dont_remind_next_time">Nie przypominaj następnym razem</string>
     <string name="enable">Włącz</string>
     <string name="disable">Wyłącz</string>

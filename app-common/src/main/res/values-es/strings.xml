@@ -60,6 +60,7 @@
     <string name="location_guide_body">XFiles no tiene permiso de red, así que no puede abrir SFTP, SMB, WebDAV, Google Drive ni ninguna otra ubicación remota por sí mismo.\n\nPrimero monta esa ubicación como carpeta en otra app —RCX (rclone), Nextcloud o cualquier app de archivos que aparezca en el selector del sistema— y luego elige esa carpeta aquí. XFiles copia los archivos; la otra app es la que se conecta.</string>
     <string name="location_guide_continue">Elegir carpeta</string>
     <string name="location_guide_open">Abrir la guía completa</string>
+    <string name="app_data_grant_body">Android 11 no deja que otras apps accedan a esta carpeta si no lo permites. En la siguiente pantalla, toca «Utilizar esta carpeta» y luego «Permitir».</string>
     <string name="dont_remind_next_time">No volver a recordármelo</string>
     <string name="enable">Activar</string>
     <string name="disable">Desactivar</string>

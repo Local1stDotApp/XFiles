@@ -3,6 +3,8 @@ package app.local1st.files.di
 import android.media.MediaScannerConnection
 import android.os.Build
 import app.local1st.files.R
+import app.local1st.files.core.fs.AppDataAccess
+import app.local1st.files.core.fs.AppDataFallback
 import app.local1st.files.core.fs.AppsFileSystem
 import app.local1st.files.core.fs.ArchiveFileSystem
 import app.local1st.files.core.fs.DefaultRootsRepository
@@ -39,7 +41,13 @@ fun initGraph(graph: Graph) {
     val volumeRoots = {
         runCatching { graph.roots.currentMountedVolumes().map { it.path } }.getOrDefault(emptyList())
     }
-    val rootFs = RootFileSystem(volumeRoots)
+    graph.appData = AppDataAccess(Graph.appContext, volumeRoots)
+    val safFs = SafFileSystem(
+        backend = ResolverDocumentsBackend(Graph.appContext),
+        locations = { Graph.safLocations.value.orEmpty() + graph.appData.locations() },
+    )
+    val appData = AppDataFallback(graph.appData, safFs)
+    val rootFs = RootFileSystem(volumeRoots, appData)
     // From Android 11 MediaProvider serves shared storage, and its scanner takes a folder
     // whole and drops the rows of a path that is gone. Before that no file path kept the
     // index in step, and the app does not read it there.
@@ -61,6 +69,7 @@ fun initGraph(graph: Graph) {
         privilegedFallback = rootFs,
         volumeRoots = volumeRoots,
         onChanged = onChanged,
+        appData = appData,
     )
     val saf = graph.legacySaf
     val trash = TrashStore(
@@ -145,7 +154,9 @@ fun initGraph(graph: Graph) {
             },
         ),
     )
-    graph.fsRegistry.register(AppsFileSystem(Graph.appContext))
+    graph.fsRegistry.register(
+        AppsFileSystem(Graph.appContext, canBeGranted = { graph.appData.folderOf(it.path) != null }),
+    )
     graph.fsRegistry.register(rootFs)
     graph.fsRegistry.register(
         TrashFileSystem(
@@ -156,12 +167,7 @@ fun initGraph(graph: Graph) {
             Graph.appContext.getString(R.string.recycle_bin_unknown_location, volume)
         },
     )
-    graph.fsRegistry.register(
-        SafFileSystem(
-            backend = ResolverDocumentsBackend(Graph.appContext),
-            locations = { Graph.safLocations.value.orEmpty() },
-        ),
-    )
+    graph.fsRegistry.register(safFs)
 
     graph.roots = DefaultRootsRepository(
         Graph.appContext,
@@ -173,6 +179,7 @@ fun initGraph(graph: Graph) {
         Graph.appContext,
         Graph.settings,
         volumes = { graph.roots.volumes() },
+        keepGrant = graph.appData::keep,
     )
     graph.opEngine = DefaultOperationEngine(
         Graph.appScope,

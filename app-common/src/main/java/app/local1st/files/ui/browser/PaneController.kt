@@ -1,5 +1,7 @@
 package app.local1st.files.ui.browser
 
+import app.local1st.files.core.fs.AppDataFolder
+import app.local1st.files.core.fs.AppDataGrantNeeded
 import app.local1st.files.core.fs.EntryKind
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.fs.TrashPaths
@@ -709,6 +711,8 @@ class PaneController(
     private val scope: CoroutineScope,
     initialRenderSnapshot: SessionRenderSnapshot? = null,
     initialFocusedId: String? = null,
+    /** The user opened a folder that only they can open to the app. */
+    private val onGrantNeeded: (AppDataFolder) -> Unit = {},
 ) {
     private val registry get() = Graph.fsRegistry
     private val initialStartupRender = startupRenderStateOf(initialRenderSnapshot)
@@ -1312,7 +1316,13 @@ class PaneController(
                 errors = current.errors - ids,
             )
         }
-        reload.forEach(::load)
+        reload.forEach { load(it) }
+    }
+
+    /** Reads the open folders that could not be read again: the user has granted one. */
+    fun retryFailed() {
+        val current = tree.value
+        current.errors.keys.filter { it in current.expanded }.mapNotNull(::findEntry).forEach { load(it) }
     }
 
     /** True when [id] is one of the pane's current top-level roots. */
@@ -1321,7 +1331,8 @@ class PaneController(
     /** Ids whose reload was requested while a load was already in flight; re-run on completion. */
     private val reloadRequested = HashSet<String>()
 
-    private fun load(entry: XEntry) {
+    /** [opened]: the user opened [entry] just now, and can be asked to grant it. */
+    private fun load(entry: XEntry, opened: Boolean = false) {
         if (entry.id in tree.value.loading) {
             // Don't drop the request: a refresh during an in-flight load must re-list.
             reloadRequested += entry.id
@@ -1359,6 +1370,8 @@ class PaneController(
                 }
                 return@launch
             }
+
+            if (opened) (result.exceptionOrNull() as? AppDataGrantNeeded)?.let { onGrantNeeded(it.folder) }
 
             // Cascade into remembered-but-unloaded sub-expansions after the parent listing lands.
             loadRememberedExpansions(kids)
@@ -1486,7 +1499,7 @@ class PaneController(
         focusedDirId.value = paneFocus(entry.id)
         // Reload when uncached or when the last attempt failed (e.g. before permission grant).
         val current = tree.value
-        if (current.children[entry.id] == null || entry.id in current.errors) load(entry)
+        if (current.children[entry.id] == null || entry.id in current.errors) load(entry, opened = true)
         else if (!wasOpen && canChangeUnseen(entry)) readAgain(entry, afterMs = OPENING_MS)
     }
 

@@ -60,6 +60,7 @@
     <string name="location_guide_body">XFiles không có quyền mạng, nên không thể tự mở SFTP, SMB, WebDAV, Google Drive hay bất kỳ vị trí từ xa nào khác.\n\nHãy gắn vị trí đó thành thư mục trong ứng dụng khác trước — RCX (rclone), Nextcloud, hoặc bất kỳ ứng dụng tệp nào hiện trong bộ chọn hệ thống — rồi chọn thư mục đó tại đây. XFiles sao chép tệp; ứng dụng kia mới kết nối mạng.</string>
     <string name="location_guide_continue">Chọn thư mục</string>
     <string name="location_guide_open">Mở hướng dẫn đầy đủ</string>
+    <string name="app_data_grant_body">Android 11 không cho ứng dụng khác truy cập thư mục này nếu bạn chưa cho phép. Ở màn hình tiếp theo, hãy nhấn “Sử dụng thư mục này”, rồi nhấn “Cho phép”.</string>
     <string name="dont_remind_next_time">Lần sau đừng nhắc lại</string>
     <string name="enable">Bật</string>
     <string name="disable">Tắt</string>

@@ -45,6 +45,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import app.local1st.files.R
 import app.local1st.files.di.Graph
 import app.local1st.files.ui.appinfo.AppInfoScreen
 import app.local1st.files.ui.components.SnackbarRoom
@@ -114,6 +115,7 @@ fun AppHost(vm: MainViewModel) {
     }
     if (sessionReady) LegacySafGrantHost(vm)
     if (sessionReady) SafLocationPickerHost(vm)
+    if (sessionReady) AppDataPickerHost(vm)
 
     val canGoBack = backStack.size > 1
     val gestureState = rememberNavigationEventState(
@@ -288,6 +290,22 @@ private fun SafLocationPickerHost(vm: MainViewModel) {
         if (!Graph.locationActions.takePickerLaunch(nonce)) return@LaunchedEffect
         runCatching { launcher.launch(Graph.locationActions.pickerIntent()) }
             .onFailure { vm.completeAddLocation(null, 0) }
+    }
+}
+
+/** Opens the system folder picker at Android/data or Android/obb, for Android 11. */
+@Composable
+private fun AppDataPickerHost(vm: MainViewModel) {
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) result.data?.data?.let(vm::completeAppDataPick)
+    }
+    LaunchedEffect(vm) {
+        for (folder in vm.appDataPicks) {
+            runCatching { launcher.launch(Graph.appData.pickerIntent(folder)) }
+                .onFailure { vm.snackbar.tryEmit(Graph.appContext.getString(R.string.cannot_read, folder.label)) }
+        }
     }
 }
 

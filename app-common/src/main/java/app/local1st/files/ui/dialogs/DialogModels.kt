@@ -1,5 +1,6 @@
 package app.local1st.files.ui.dialogs
 
+import app.local1st.files.core.fs.AppDataFolder
 import app.local1st.files.core.fs.DeleteDisposition
 import app.local1st.files.core.fs.XEntry
 
@@ -35,6 +36,8 @@ sealed interface DialogRequest {
     data class FolderSort(val folder: XEntry) : DialogRequest
     /** One-time explanation before the system folder picker. */
     data object LocationGuide : DialogRequest
+    /** What to do in the system folder picker, which can open [folder] to the app. */
+    data class AppDataGrant(val folder: AppDataFolder) : DialogRequest
 
     /**
      * One-time explanation, before the first [op], that it puts files in the folder open in the

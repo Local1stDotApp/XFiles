@@ -60,6 +60,7 @@
     <string name="location_guide_body">XFiles के पास नेटवर्क अनुमति नहीं है, इसलिए यह स्वयं SFTP, SMB, WebDAV, Google Drive या कोई अन्य रिमोट स्थान नहीं खोल सकता।\n\nपहले उस स्थान को किसी दूसरे ऐप में फ़ोल्डर के रूप में माउंट करें — RCX (rclone), Nextcloud, या सिस्टम पिकर में दिखने वाला कोई भी फ़ाइल ऐप — फिर उस फ़ोल्डर को यहाँ चुनें। कॉपी XFiles करता है; नेटवर्क दूसरा ऐप इस्तेमाल करता है।</string>
     <string name="location_guide_continue">फ़ोल्डर चुनें</string>
     <string name="location_guide_open">पूरी गाइड खोलें</string>
+    <string name="app_data_grant_body">जब तक आप अनुमति न दें, Android 11 दूसरे ऐप को इस फ़ोल्डर से दूर रखता है। अगली स्क्रीन पर “यह फ़ोल्डर इस्तेमाल करें” और फिर “अनुमति दें” पर टैप करें।</string>
     <string name="dont_remind_next_time">अगली बार याद न दिलाएँ</string>
     <string name="enable">सक्षम करें</string>
     <string name="disable">अक्षम करें</string>

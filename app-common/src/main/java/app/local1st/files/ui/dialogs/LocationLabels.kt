@@ -1,5 +1,6 @@
 package app.local1st.files.ui.dialogs
 
+import app.local1st.files.core.fs.AppDataFolder
 import app.local1st.files.core.fs.TrashPaths
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.fs.XId
@@ -30,6 +31,7 @@ internal fun detailLocationOf(
     nameOf: (id: String) -> String? = { null },
 ): String {
     if (entry.scheme == XId.SCHEME_SAF) {
+        AppDataFolder.pathOf(entry.id)?.let { return it }
         val parents = generateSequence(XId.parent(entry.id)) { XId.parent(it) }.toList().asReversed()
         return (parents.map { nameOf(it) ?: safLeafLabel(it) } + entry.name).joinToString("/")
     }

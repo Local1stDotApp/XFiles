@@ -60,6 +60,7 @@
     <string name="location_guide_body">XFiles hat keine Netzwerkberechtigung und kann SFTP, SMB, WebDAV, Google Drive oder einen anderen Netzwerkort nicht selbst öffnen.\n\nHänge den Ort zuerst in einer anderen App als Ordner ein – RCX (rclone), Nextcloud oder jede Datei-App, die in der Systemauswahl erscheint – und wähle diesen Ordner dann hier aus. XFiles kopiert die Dateien; die andere App geht online.</string>
     <string name="location_guide_continue">Ordner wählen</string>
     <string name="location_guide_open">Ausführliche Anleitung öffnen</string>
+    <string name="app_data_grant_body">Android 11 sperrt diesen Ordner für andere Apps, solange du es nicht erlaubst. Tippe auf dem nächsten Bildschirm auf „Diesen Ordner verwenden“ und dann auf „Zulassen“.</string>
     <string name="dont_remind_next_time">Nicht mehr erinnern</string>
     <string name="enable">Aktivieren</string>
     <string name="disable">Deaktivieren</string>

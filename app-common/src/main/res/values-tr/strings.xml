@@ -60,6 +60,7 @@
     <string name="location_guide_body">XFiles’ın ağ izni yok, bu yüzden SFTP, SMB, WebDAV, Google Drive veya başka bir uzak konumu kendisi açamaz.\n\nÖnce o konumu başka bir uygulamada klasör olarak bağlayın — RCX (rclone), Nextcloud veya sistem seçicisinde görünen herhangi bir dosya uygulaması — sonra o klasörü burada seçin. Kopyalamayı XFiles yapar; ağa diğer uygulama bağlanır.</string>
     <string name="location_guide_continue">Klasör seç</string>
     <string name="location_guide_open">Tam kılavuzu aç</string>
+    <string name="app_data_grant_body">Android 11, siz izin vermedikçe diğer uygulamaları bu klasöre sokmaz. Sonraki ekranda önce “Bu klasörü kullan”, ardından “İzin ver” seçeneğine dokunun.</string>
     <string name="dont_remind_next_time">Bir daha hatırlatma</string>
     <string name="enable">Etkinleştir</string>
     <string name="disable">Devre dışı bırak</string>

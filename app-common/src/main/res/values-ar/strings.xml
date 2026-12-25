@@ -60,6 +60,7 @@
     <string name="location_guide_body">ليس لدى XFiles إذن الوصول إلى الشبكة، لذلك لا يمكنه فتح SFTP أو SMB أو WebDAV أو Google Drive أو أي موقع بعيد آخر بنفسه.\n\nاربط ذلك الموقع كمجلد في تطبيق آخر أولًا — RCX (rclone) أو Nextcloud أو أي تطبيق ملفات يظهر في منتقي النظام — ثم اختر ذلك المجلد هنا. ينسخ XFiles الملفات؛ والتطبيق الآخر هو من يتصل بالشبكة.</string>
     <string name="location_guide_continue">اختيار مجلد</string>
     <string name="location_guide_open">فتح الدليل الكامل</string>
+    <string name="app_data_grant_body">يمنع Android 11 التطبيقات الأخرى من الوصول إلى هذا المجلد ما لم تسمح بذلك. في الشاشة التالية، انقر على «استخدام هذا المجلد» ثم «السماح».</string>
     <string name="dont_remind_next_time">لا تذكّرني في المرة القادمة</string>
     <string name="enable">تمكين</string>
     <string name="disable">تعطيل</string>

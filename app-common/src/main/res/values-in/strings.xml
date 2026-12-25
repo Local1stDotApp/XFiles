@@ -60,6 +60,7 @@
     <string name="location_guide_body">XFiles tidak memiliki izin jaringan, jadi tidak bisa membuka SFTP, SMB, WebDAV, Google Drive, atau lokasi jarak jauh lainnya sendiri.\n\nPasang dulu lokasi itu sebagai folder di aplikasi lain — RCX (rclone), Nextcloud, atau aplikasi file apa pun yang muncul di pemilih sistem — lalu pilih folder itu di sini. XFiles menyalin file-nya; aplikasi lain itulah yang terhubung ke jaringan.</string>
     <string name="location_guide_continue">Pilih folder</string>
     <string name="location_guide_open">Buka panduan lengkap</string>
+    <string name="app_data_grant_body">Android 11 menutup folder ini bagi aplikasi lain kecuali Anda mengizinkannya. Di layar berikutnya, ketuk “Gunakan folder ini”, lalu “Izinkan”.</string>
     <string name="dont_remind_next_time">Jangan ingatkan lagi</string>
     <string name="enable">Aktifkan</string>
     <string name="disable">Nonaktifkan</string>

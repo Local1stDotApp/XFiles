@@ -1,5 +1,6 @@
 package app.local1st.files.core.util
 
+import app.local1st.files.core.fs.AppDataFolder
 import app.local1st.files.core.fs.XId
 
 /** A well-known directory of a storage volume, recognised so it can carry its own icon. */
@@ -90,9 +91,9 @@ object StandardDirs {
 
     /**
      * The standard directory [id] points at, or null for anything else. Only ids naming a real
-     * spot on disk qualify (`file://`, and `root://` for the same tree through `su`) — a folder
-     * called "Music" inside a zip is not the system's Music folder, and neither is one nested
-     * under some app's private data.
+     * spot on disk qualify (`file://`, `root://` for the same tree through `su`, and the `saf://`
+     * ids of [AppDataFolder]) — a folder called "Music" inside a zip is not the system's Music
+     * folder, and neither is one nested under some app's private data.
      */
     fun of(id: String): StandardDir? {
         val path = onDiskPath(id) ?: return null
@@ -120,9 +121,11 @@ object StandardDirs {
 
     /** Absolute path behind [id], for the schemes that name a real one; null for the rest. */
     private fun onDiskPath(id: String): String? {
-        val scheme = XId.schemeOf(id)
-        if (scheme != XId.SCHEME_FILE && scheme != XId.SCHEME_ROOT) return null
-        return id.substringAfter("://").trimEnd('/')
+        return when (XId.schemeOf(id)) {
+            XId.SCHEME_FILE, XId.SCHEME_ROOT -> id.substringAfter("://").trimEnd('/')
+            XId.SCHEME_SAF -> AppDataFolder.pathOf(id)
+            else -> null
+        }
     }
 
     /** [path] relative to the volume root containing it, or null when it is not inside one. */
