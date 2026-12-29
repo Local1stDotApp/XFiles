@@ -138,6 +138,8 @@
     <string name="contact_support">Hubungi dukungan</string>
     <string name="search_files_hint">Cari file (wildcard * dan ?)</string>
     <string name="close_search">Tutup pencarian</string>
+    <string name="previous_match">Hasil sebelumnya</string>
+    <string name="next_match">Hasil berikutnya</string>
     <string name="clear_query">Hapus kata kunci</string>
     <string name="search_failed">Pencarian gagal</string>
     <string name="searching">Mencari…</string>

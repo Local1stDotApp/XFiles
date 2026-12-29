@@ -138,6 +138,8 @@
     <string name="contact_support">サポートに問い合わせる</string>
     <string name="search_files_hint">ファイルを検索（* と ? のワイルドカードに対応）</string>
     <string name="close_search">検索を閉じる</string>
+    <string name="previous_match">前の一致箇所</string>
+    <string name="next_match">次の一致箇所</string>
     <string name="clear_query">検索語をクリア</string>
     <string name="search_failed">検索に失敗しました</string>
     <string name="searching">検索中…</string>

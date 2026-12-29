@@ -138,6 +138,8 @@
     <string name="contact_support">Contatta l’assistenza</string>
     <string name="search_files_hint">Cerca file (caratteri jolly * e ?)</string>
     <string name="close_search">Chiudi la ricerca</string>
+    <string name="previous_match">Risultato precedente</string>
+    <string name="next_match">Risultato successivo</string>
     <string name="clear_query">Cancella ricerca</string>
     <string name="search_failed">Ricerca non riuscita</string>
     <string name="searching">Ricerca…</string>

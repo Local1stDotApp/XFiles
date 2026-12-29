@@ -138,6 +138,8 @@
     <string name="contact_support">지원팀에 문의</string>
     <string name="search_files_hint">파일 검색(* 및 ? 와일드카드)</string>
     <string name="close_search">검색 닫기</string>
+    <string name="previous_match">이전 일치 항목</string>
+    <string name="next_match">다음 일치 항목</string>
     <string name="clear_query">검색어 지우기</string>
     <string name="search_failed">검색 실패</string>
     <string name="searching">검색 중…</string>

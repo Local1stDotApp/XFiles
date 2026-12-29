@@ -41,21 +41,26 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.automirrored.outlined.WrapText
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EditOff
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.TextDecrease
 import androidx.compose.material.icons.outlined.TextIncrease
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -116,6 +121,8 @@ import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -125,7 +132,10 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -149,9 +159,12 @@ import app.local1st.files.core.text.EditDocument
 import app.local1st.files.core.text.FileByteWindow
 import app.local1st.files.core.text.MAX_ROW_BYTES
 import app.local1st.files.core.text.TextEncoding
+import app.local1st.files.core.text.TextMatch
+import app.local1st.files.core.text.TextMatches
 import app.local1st.files.core.text.TextRowIndex
 import app.local1st.files.core.text.TextRowIndexStore
 import app.local1st.files.core.text.detectTextEncoding
+import app.local1st.files.core.text.find
 import app.local1st.files.core.text.isTextCodingFailure
 import app.local1st.files.core.text.legacyEncodingHints
 import app.local1st.files.core.text.readerLocales
@@ -212,10 +225,19 @@ private enum class UnsavedPrompt { StopEditing, Close }
 /** What the editor could not do, for the viewer to put into words. */
 private enum class EditorNotice { LimitReached, CannotRead, CannotDecode }
 
-/** Undo and redo live in the top bar, outside the editor that knows the caret; it fills these in. */
+/**
+ * Undo, redo and the search live in the top bar, outside the editor that knows the caret; it fills
+ * these in.
+ */
 private class EditorHandle {
     var undo: () -> Boolean = { false }
     var redo: () -> Boolean = { false }
+
+    /** Where the selection starts. */
+    var caret: () -> TextMatch = { TextMatch(0, 0) }
+
+    /** Selects this many characters from there on. */
+    var select: (from: TextMatch, length: Int) -> Unit = { _, _ -> }
 }
 
 /**
@@ -266,6 +288,7 @@ fun TextViewer(
     val scope = rememberCoroutineScope()
     val editorFocus = remember { FocusRequester() }
     val editorHandle = remember { EditorHandle() }
+    val find = remember { TextFind() }
     val closeViewer by rememberUpdatedState(onClose)
     val wrap by Graph.settings.textWrap.collectAsState(initial = false)
     val textScale by Graph.settings.textScale.collectAsState(initial = 1f)
@@ -425,6 +448,19 @@ fun TextViewer(
         closeViewer()
     }
 
+    val canFind = opened && rowCount > 0 && !saving
+
+    fun openFind() {
+        if (canFind && !find.open) find.open(if (editing) editorHandle.caret() else TextMatch(firstVisibleRow, 0))
+    }
+
+    /** The editor goes on from the match that was found. */
+    fun closeFind() {
+        if (editing) find.current?.let { editorHandle.select(it, find.query.length) }
+        find.close()
+    }
+
+    TextFindRunner(find, editDocument, editGen) { query, onFound -> document.find(query, onFound) }
     LaunchedEffect(initialEditPending, canEdit, opened) {
         if (initialEditPending && canEdit && opened) {
             initialEditPending = false
@@ -440,12 +476,32 @@ fun TextViewer(
     // Dirty buffer: prompt. In-flight save: pop would cancel the write. A clean editor
     // leaves predictive back to the screen host.
     BackHandler(enabled = saving || (editing && editDirty)) { requestClose() }
+    BackHandler(enabled = find.open) { closeFind() }
     ViewerChrome(
-        modifier = Modifier.imePadding().testTag("xfiles_viewer"),
+        modifier = Modifier.imePadding().testTag("xfiles_viewer").onPreviewKeyEvent { event ->
+            val isFind = event.key == Key.F && (event.isCtrlPressed || event.isMetaPressed)
+            if (isFind && event.type == KeyEventType.KeyDown) openFind()
+            isFind
+        },
         // Pinned while editing: the editor scrolls itself to follow the cursor, and Save must not
-        // ride away with the bar.
-        collapsible = !editing,
+        // ride away with the bar. A search scrolls by itself too.
+        collapsible = !editing && !find.open,
         topBar = { scrollBehavior ->
+            if (find.open) {
+                FloatingTopAppBar(
+                    scrollBehavior = scrollBehavior,
+                    title = { TextFindField(find, onClose = { closeFind() }) },
+                    navigationIcon = {
+                        TooltipIconButton(
+                            stringResource(R.string.close_search),
+                            Icons.AutoMirrored.Outlined.ArrowBack,
+                            onClick = { closeFind() },
+                        )
+                    },
+                    actions = { TextFindActions(find) },
+                )
+                return@ViewerChrome
+            }
             FloatingTopAppBar(
                 scrollBehavior = scrollBehavior,
                 title = {
@@ -477,14 +533,24 @@ fun TextViewer(
                     )
                 },
                 actions = {
-                    TooltipIconButton(
-                        stringResource(if (wrap) R.string.stop_wrapping else R.string.wrap_lines),
-                        Icons.AutoMirrored.Outlined.WrapText,
-                        selected = wrap,
-                        // The app scope, not the viewer's: closing the viewer on the same tap
-                        // would otherwise cancel the write and lose the choice.
-                        onClick = { Graph.appScope.launch { Graph.settings.setTextWrap(!wrap) } },
-                    )
+                    // The app scope, not the viewer's: closing the viewer on the same tap
+                    // would otherwise cancel the write and lose the choice.
+                    val toggleWrap = { Graph.appScope.launch { Graph.settings.setTextWrap(!wrap) }; Unit }
+                    if (!editing) {
+                        TooltipIconButton(
+                            stringResource(R.string.search),
+                            Icons.Outlined.Search,
+                            Modifier.testTag("xfiles_viewer_find"),
+                            enabled = canFind,
+                            onClick = { openFind() },
+                        )
+                        TooltipIconButton(
+                            stringResource(if (wrap) R.string.stop_wrapping else R.string.wrap_lines),
+                            Icons.AutoMirrored.Outlined.WrapText,
+                            selected = wrap,
+                            onClick = toggleWrap,
+                        )
+                    }
                     if (canEdit) {
                         if (editing) {
                             val history = editGen.let { (editDocument?.canUndo == true) to (editDocument?.canRedo == true) }
@@ -514,9 +580,11 @@ fun TextViewer(
                             onClick = { toggleEditing() },
                         )
                     }
-                    // Not while editing: the bar is full there, and neither the encoding nor
-                    // another app can take over a buffer with unsaved changes in it.
-                    if (!editing) {
+                    // Neither the encoding nor another app can take over a buffer with unsaved
+                    // changes in it, so the editor's menu has only what the bar has no room for.
+                    if (editing) {
+                        EditorMenu(canFind, onFind = { openFind() }, wrap, toggleWrap)
+                    } else {
                         ViewerMenu(entry, actions) { close ->
                             TextViewerItems(
                                 scale = effectiveScale,
@@ -554,6 +622,7 @@ fun TextViewer(
                                 readOnly = saving,
                                 focusRequester = editorFocus,
                                 handle = editorHandle,
+                                find = find,
                                 onChanged = { syncEditState() },
                                 onNotice = { what, cause -> notice(what, cause) },
                                 onFirstVisibleRow = { firstVisibleRow = it },
@@ -575,7 +644,7 @@ fun TextViewer(
                 rowCount == 0 -> ViewerNotice(chrome) {
                     Text(stringResource(R.string.empty_file), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                else -> TextRows(entry, document, rowCount, chrome, wrap, effectiveScale, firstVisibleRow) {
+                else -> TextRows(entry, document, rowCount, chrome, wrap, effectiveScale, find, firstVisibleRow) {
                     firstVisibleRow = it
                 }
             }
@@ -658,6 +727,7 @@ private fun EditRows(
     readOnly: Boolean,
     focusRequester: FocusRequester,
     handle: EditorHandle,
+    find: TextFind,
     onChanged: () -> Unit,
     onNotice: (EditorNotice, Throwable?) -> Unit,
     onFirstVisibleRow: (Int) -> Unit,
@@ -702,6 +772,15 @@ private fun EditRows(
     // only for the new row's field to show it again. Focus handed from one text field to another
     // keeps the keyboard up, so this is a text field too.
     val parking = remember { FocusRequester() }
+    // The field takes focus when it appears. Not while someone types a query: it comes and goes
+    // then as matches are scrolled to, and only a tap in the text brings the keyboard back to it.
+    var takesFocus by remember { mutableStateOf(true) }
+    LaunchedEffect(find.open, find.typing) {
+        if (!find.open) takesFocus = true else if (find.typing) takesFocus = false
+    }
+    // The laid-out rows on screen, for finding a match's place in them.
+    val layouts = remember { HashMap<Int, TextLayoutResult>() }
+    val findStyle = textFindStyle()
 
     /**
      * Puts the field on [row]. Focus moves to [parking] while the old field is still there to
@@ -812,6 +891,7 @@ private fun EditRows(
         // the size cap had been hit.
         if (!editExtendStaysInStretch(extend, target, document.loadedRange(anchorLine))) return
         val col = column.coerceIn(0, text.length)
+        takesFocus = true
         focusRow(target)
         if (!extend) {
             anchorLine = target
@@ -923,9 +1003,40 @@ private fun EditRows(
         return true
     }
 
+    fun selectMatch(from: TextMatch, length: Int) {
+        fun place(row: Int, column: Int) {
+            // Rows can be broken elsewhere once loaded, and a match may run over a break.
+            fun onward(from: EditCaret, by: Int): EditCaret {
+                var line = from.line
+                var col = from.column + by
+                while (true) {
+                    val text = document.rowText(line) ?: break
+                    if (col <= text.length || document.rowText(line + 1) == null) break
+                    col -= text.length
+                    line++
+                }
+                return EditCaret(line, col)
+            }
+            val start = onward(EditCaret(row, 0), column)
+            val end = onward(start, length)
+            moveTo(start.line, start.column)
+            moveTo(end.line, end.column, extend = true)
+        }
+        if (document.isLoaded(from.row)) {
+            place(from.row, from.column)
+        } else {
+            ensureLoaded(from.row) { row, start -> place(row, editColumnAfterLoad(start, from.column)) }
+        }
+    }
+
     SideEffect {
         handle.undo = { undo() }
         handle.redo = { redo() }
+        handle.caret = {
+            if (crossLine() && anchorLine < focused) TextMatch(anchorLine, anchorCol)
+            else TextMatch(focused, field.selection.min)
+        }
+        handle.select = { from, length -> selectMatch(from, length) }
     }
     LaunchedEffect(listState) {
         snapshotFlow { listState.firstVisibleItemIndex }
@@ -1113,6 +1224,8 @@ private fun EditRows(
             viewport to cursor
         }.collect { (viewport, cursor) ->
             if (viewport <= 0) return@collect
+            // The keyboard coming up for a query must not scroll back to the caret.
+            if (find.open && !takesFocus) return@collect
             val vis = listState.layoutInfo.visibleItemsInfo
             if (vis.none { it.index == focused }) {
                 val first = vis.minByOrNull { it.index }
@@ -1161,6 +1274,7 @@ private fun EditRows(
         val density = LocalDensity.current
         val contentWidth = with(density) { maxOf(widest, constraints.maxWidth).toDp() }
         val padPx = with(density) { 12.dp.roundToPx() }
+        RevealMatch(find, listState, horizontal, layouts, headers = 0, margin = padPx)
         LaunchedEffect(wrap, field.selection.end, fieldLayout, constraints.maxWidth) {
             if (wrap) return@LaunchedEffect
             val layout = fieldLayout ?: return@LaunchedEffect
@@ -1209,6 +1323,9 @@ private fun EditRows(
             ),
         ) {
             items(rowCount) { i ->
+                DisposableEffect(i) { onDispose { layouts.remove(i) } }
+                fun shownText(row: Int): String? =
+                    document.rowText(row) ?: document.fileRow(row).takeIf { it >= 0 }?.let { viewer.row(it) }
                 val rowMod = Modifier
                     .heightIn(min = minLine)
                     .padding(horizontal = 12.dp)
@@ -1266,10 +1383,27 @@ private fun EditRows(
                             },
                             readOnly = readOnly,
                             textStyle = textStyle,
+                            // A new one for each change in the search: the field keeps what the
+                            // last one made of its text.
+                            visualTransformation = remember(find.open, find.matches, find.current, i, findStyle) {
+                                if (!find.open) {
+                                    VisualTransformation.None
+                                } else {
+                                    VisualTransformation {
+                                        TransformedText(
+                                            find.mark(i, it, findStyle) { shownText(i - 1) },
+                                            OffsetMapping.Identity,
+                                        )
+                                    }
+                                }
+                            },
                             cursorBrush = cursor,
                             singleLine = !wrap,
                             maxLines = if (wrap) Int.MAX_VALUE else 1,
-                            onTextLayout = { fieldLayout = it },
+                            onTextLayout = {
+                                fieldLayout = it
+                                layouts[i] = it
+                            },
                             keyboardOptions = KeyboardOptions(
                                 capitalization = KeyboardCapitalization.None,
                                 imeAction = ImeAction.None,
@@ -1423,7 +1557,8 @@ private fun EditRows(
                                     }
                                 },
                         )
-                        LaunchedEffect(Unit) {
+                        LaunchedEffect(takesFocus) {
+                            if (!takesFocus) return@LaunchedEffect
                             val started = SystemClock.uptimeMillis()
                             while (SystemClock.uptimeMillis() - started < EDITOR_FOCUS_GIVE_UP_MS) {
                                 val focusedNow = runCatching {
@@ -1447,13 +1582,17 @@ private fun EditRows(
                     }
                     val text = loadedText ?: (if (fileRow >= 0) viewer.row(fileRow) else null) ?: ""
                     Text(
-                        editSelectionOnLine(
-                            text,
+                        find.mark(
                             i,
-                            anchorNow(),
-                            caretNow(),
-                            selectionColor,
-                        ),
+                            editSelectionOnLine(
+                                text,
+                                i,
+                                anchorNow(),
+                                caretNow(),
+                                selectionColor,
+                            ),
+                            findStyle,
+                        ) { shownText(i - 1) },
                         style = if (loadedText != null) textStyle else diskStyle,
                         softWrap = wrap,
                         maxLines = if (wrap) Int.MAX_VALUE else 1,
@@ -1492,7 +1631,10 @@ private fun EditRows(
                                 }
                             }
                         },
-                        onTextLayout = { layout = it },
+                        onTextLayout = {
+                            layout = it
+                            layouts[i] = it
+                        },
                     )
                 }
             }
@@ -1791,6 +1933,7 @@ private fun TextRows(
     chrome: PaddingValues,
     wrap: Boolean,
     scale: Float,
+    find: TextFind,
     initialRow: Int,
     onFirstVisibleRow: (Int) -> Unit,
 ) {
@@ -1820,6 +1963,16 @@ private fun TextRows(
         // distinguishable from the next line, which is most of what unwrapped text gives for free.
         if (wrap) scaled.copy(textIndent = TextIndent(restLine = 16.sp * scale)) else scaled
     }
+    val layouts = remember { HashMap<Int, TextLayoutResult>() }
+    val findStyle = textFindStyle()
+    RevealMatch(
+        find,
+        listState,
+        horizontal,
+        layouts,
+        headers = headerCount,
+        margin = with(LocalDensity.current) { 12.dp.roundToPx() },
+    )
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val contentWidth = with(LocalDensity.current) { maxOf(widest, constraints.maxWidth).toDp() }
         val rowModifier = if (wrap) {
@@ -1885,8 +2038,12 @@ private fun TextRows(
                         // Re-requests after eviction too: SideEffect runs on every recomposition and
                         // request() is a no-op for a cached or in-flight page.
                         SideEffect { document.request(row) }
+                        DisposableEffect(row) { onDispose { layouts.remove(row) } }
                         Text(
-                            document.row(row) ?: "",
+                            find.mark(row, AnnotatedString(document.row(row) ?: ""), findStyle) {
+                                document.row(row - 1)
+                            },
+                            onTextLayout = { layouts[row] = it },
                             fontFamily = FontFamily.Monospace,
                             style = rowStyle,
                             softWrap = wrap,
@@ -2076,6 +2233,19 @@ private class TextDocument(
         val source = window ?: return null
         val rowIndex = index ?: return null
         EditDocument(source, rowIndex, encoding.value.charset)
+    }
+
+    /** Finds [query] in the whole file, or in as much of a stream as is shown. */
+    suspend fun find(query: String, onFound: (TextMatches) -> Unit) {
+        val rowIndex = synchronized(this) { index } ?: return
+        withContext(Dispatchers.IO) {
+            try {
+                rowIndex.find(query, onFound = onFound)
+            } catch (e: IOException) {
+                error.value = e.message ?: message(R.string.read_error)
+                onFound(TextMatches(query, emptyList(), complete = true))
+            }
+        }
     }
 
     fun row(row: Int): String? = pages[row / ROWS_PER_PAGE]?.getOrNull(row % ROWS_PER_PAGE)
@@ -2287,6 +2457,43 @@ private fun TextViewerItems(
         enabled = canChangeEncoding,
         onClick = onChooseEncoding,
     )
+}
+
+/** What the editor's bar has no room for beside Undo, Redo and Save. */
+@Composable
+private fun EditorMenu(canFind: Boolean, onFind: () -> Unit, wrap: Boolean, onToggleWrap: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TooltipIconButton(
+            stringResource(R.string.more),
+            Icons.Outlined.MoreVert,
+            Modifier.testTag("xfiles_viewer_more"),
+        ) { open = true }
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            modifier = Modifier.semantics { testTagsAsResourceId = true },
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.search)) },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                enabled = canFind,
+                onClick = {
+                    open = false
+                    onFind()
+                },
+                modifier = Modifier.testTag("xfiles_viewer_find"),
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(if (wrap) R.string.stop_wrapping else R.string.wrap_lines)) },
+                leadingIcon = { Icon(Icons.AutoMirrored.Outlined.WrapText, contentDescription = null) },
+                onClick = {
+                    open = false
+                    onToggleWrap()
+                },
+            )
+        }
+    }
 }
 
 /**

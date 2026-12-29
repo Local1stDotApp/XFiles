@@ -138,6 +138,8 @@
     <string name="contact_support">联系支持</string>
     <string name="search_files_hint">搜索文件（支持 * 和 ? 通配符）</string>
     <string name="close_search">关闭搜索</string>
+    <string name="previous_match">上一处</string>
+    <string name="next_match">下一处</string>
     <string name="clear_query">清除搜索内容</string>
     <string name="search_failed">搜索失败</string>
     <string name="searching">正在搜索…</string>

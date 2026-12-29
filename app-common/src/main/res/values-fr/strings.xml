@@ -138,6 +138,8 @@
     <string name="contact_support">Contacter l’assistance</string>
     <string name="search_files_hint">Rechercher des fichiers (caractères génériques * et ?)</string>
     <string name="close_search">Fermer la recherche</string>
+    <string name="previous_match">Résultat précédent</string>
+    <string name="next_match">Résultat suivant</string>
     <string name="clear_query">Effacer la requête</string>
     <string name="search_failed">La recherche a échoué</string>
     <string name="searching">Recherche…</string>

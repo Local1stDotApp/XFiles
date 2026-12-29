@@ -140,6 +140,8 @@
     <string name="contact_support">Contact support</string>
     <string name="search_files_hint">Search files (* and ? wildcards)</string>
     <string name="close_search">Close search</string>
+    <string name="previous_match">Previous match</string>
+    <string name="next_match">Next match</string>
     <string name="clear_query">Clear query</string>
     <string name="search_failed">Search failed</string>
     <string name="searching">Searching…</string>

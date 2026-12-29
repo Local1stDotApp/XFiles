@@ -138,6 +138,8 @@
     <string name="contact_support">Support kontaktieren</string>
     <string name="search_files_hint">Dateien suchen (Platzhalter * und ?)</string>
     <string name="close_search">Suche schließen</string>
+    <string name="previous_match">Vorheriger Treffer</string>
+    <string name="next_match">Nächster Treffer</string>
     <string name="clear_query">Suchanfrage löschen</string>
     <string name="search_failed">Die Suche ist fehlgeschlagen</string>
     <string name="searching">Suche…</string>

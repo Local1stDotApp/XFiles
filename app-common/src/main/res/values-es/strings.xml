@@ -138,6 +138,8 @@
     <string name="contact_support">Contactar con soporte</string>
     <string name="search_files_hint">Buscar archivos (comodines * y ?)</string>
     <string name="close_search">Cerrar búsqueda</string>
+    <string name="previous_match">Coincidencia anterior</string>
+    <string name="next_match">Coincidencia siguiente</string>
     <string name="clear_query">Borrar consulta</string>
     <string name="search_failed">Error de búsqueda</string>
     <string name="searching">Buscando…</string>

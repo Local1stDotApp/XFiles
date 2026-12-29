@@ -138,6 +138,8 @@
     <string name="contact_support">सहायता से संपर्क करें</string>
     <string name="search_files_hint">फ़ाइलें खोजें (* और ? वाइल्डकार्ड)</string>
     <string name="close_search">खोज बंद करें</string>
+    <string name="previous_match">पिछला परिणाम</string>
+    <string name="next_match">अगला परिणाम</string>
     <string name="clear_query">खोज मिटाएँ</string>
     <string name="search_failed">खोज विफल रही</string>
     <string name="searching">खोज जारी…</string>

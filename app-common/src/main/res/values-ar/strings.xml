@@ -138,6 +138,8 @@
     <string name="contact_support">التواصل مع الدعم</string>
     <string name="search_files_hint">البحث في الملفات (أحرف البدل * و ?)</string>
     <string name="close_search">إغلاق البحث</string>
+    <string name="previous_match">النتيجة السابقة</string>
+    <string name="next_match">النتيجة التالية</string>
     <string name="clear_query">مسح نص البحث</string>
     <string name="search_failed">فشل البحث</string>
     <string name="searching">جارٍ البحث…</string>

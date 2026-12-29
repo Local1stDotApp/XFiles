@@ -154,6 +154,46 @@ class EditDocument(
         global(entry.region, caret)
     }
 
+    /**
+     * The matches in the document as edited, given those [inFile]. Only what is loaded is searched
+     * again, so this is quick for a file of any size. A line long enough to be broken up can start
+     * on disk and end in a loaded stretch; a match right across that seam is missed.
+     */
+    fun find(inFile: TextMatches): TextMatches {
+        if (inFile.query.isEmpty()) return inFile
+        class Loaded(val at: Int, val rows: List<EditRow>)
+        class Gap(val at: Int, val from: Int, val until: Int)
+
+        val parts = ArrayList<Any>()
+        synchronized(lock) {
+            var docBase = 0
+            var origBase = 0
+            for (r in regions) {
+                parts.add(Gap(docBase, origBase, r.origRowStart))
+                docBase += r.origRowStart - origBase
+                parts.add(Loaded(docBase, r.buffer.copyRows()))
+                docBase += visibleRows(r)
+                origBase = r.origRowStart + r.origRowCount
+            }
+            parts.add(Gap(docBase, origBase, Int.MAX_VALUE))
+        }
+        return TextMatches(
+            inFile.query,
+            parts.map { part ->
+                if (part is Loaded) {
+                    val search = RowSearch(inFile.query)
+                    part.rows.forEachIndexed { i, row -> search.add(i, row.text, row.breakText.isEmpty()) }
+                    search.piece(shift = part.at)
+                } else {
+                    part as Gap
+                    inFile.fileRows(part.from, part.until, shift = part.at - part.from)
+                }
+            },
+            inFile.complete,
+            inFile.capped,
+        )
+    }
+
     /** What Save writes: every loaded stretch that differs from the file, in file order. */
     @Throws(IOException::class)
     fun edits(): List<ByteRangeEdit> = synchronized(lock) {

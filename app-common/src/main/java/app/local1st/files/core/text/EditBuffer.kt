@@ -61,6 +61,9 @@ class EditBuffer(
 
     fun toText(): String = joinEditRows(rows)
 
+    /** The rows as they are now, to read on another thread. */
+    internal fun copyRows(): List<EditRow> = ArrayList(rows)
+
     /**
      * Line count matching [countEditLines], so the header does not jump between the viewer
      * (which ignores a trailing newline) and the editor (which keeps it as an empty last row).

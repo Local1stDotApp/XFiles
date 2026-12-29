@@ -138,6 +138,8 @@
     <string name="contact_support">Falar com o suporte</string>
     <string name="search_files_hint">Pesquisar arquivos (caracteres curinga * e ?)</string>
     <string name="close_search">Fechar pesquisa</string>
+    <string name="previous_match">Resultado anterior</string>
+    <string name="next_match">Próximo resultado</string>
     <string name="clear_query">Limpar pesquisa</string>
     <string name="search_failed">Falha na pesquisa</string>
     <string name="searching">Pesquisando…</string>

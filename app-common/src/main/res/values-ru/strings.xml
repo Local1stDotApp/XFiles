@@ -138,6 +138,8 @@
     <string name="contact_support">Связаться с поддержкой</string>
     <string name="search_files_hint">Поиск файлов (подстановочные знаки * и ?)</string>
     <string name="close_search">Закрыть поиск</string>
+    <string name="previous_match">Предыдущее совпадение</string>
+    <string name="next_match">Следующее совпадение</string>
     <string name="clear_query">Очистить запрос</string>
     <string name="search_failed">Поиск не удался</string>
     <string name="searching">Поиск…</string>

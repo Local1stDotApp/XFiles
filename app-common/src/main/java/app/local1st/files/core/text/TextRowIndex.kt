@@ -266,7 +266,19 @@ class TextRowIndex(
      * Blocking IO: call from an IO dispatcher.
      */
     @Throws(IOException::class)
-    fun walkRows(first: Int, visit: (row: Int, start: Long, end: Long) -> Boolean) {
+    fun walkRows(first: Int, visit: (row: Int, start: Long, end: Long) -> Boolean) =
+        walk(first, READ_BUFFER) { row, splitter -> visit(row, splitter.rowStart, splitter.rowEnd) }
+
+    /**
+     * Hands the text of each indexed row from [first] on to [visit] until it returns false or the
+     * indexed rows run out. `continues` is true for a row broken off a longer line: the next row
+     * goes on where it stops. Blocking IO: call from an IO dispatcher.
+     */
+    @Throws(IOException::class)
+    fun walkText(first: Int, visit: (row: Int, text: String, continues: Boolean) -> Boolean) =
+        walk(first, SCAN_BUFFER) { row, splitter -> visit(row, splitter.text(), !splitter.newlineTerminated) }
+
+    private inline fun walk(first: Int, bufferSize: Int, visit: (row: Int, splitter: RowSplitter) -> Boolean) {
         val available = rows
         if (first < 0 || first >= available) return
         val anchor = synchronized(lock) {
@@ -274,11 +286,11 @@ class TextRowIndex(
             val checkpoint = minOf(first / stride, checkpointCount - 1)
             Anchor(checkpoint * stride, starts[checkpoint])
         }
-        val splitter = RowSplitter(source, anchor.offset, maxRowBytes, READ_BUFFER, charset)
+        val splitter = RowSplitter(source, anchor.offset, maxRowBytes, bufferSize, charset)
         var row = anchor.row
         while (row < available) {
             if (!splitter.advance()) return
-            if (row >= first && !visit(row, splitter.rowStart, splitter.rowEnd)) return
+            if (row >= first && !visit(row, splitter)) return
             row++
         }
     }

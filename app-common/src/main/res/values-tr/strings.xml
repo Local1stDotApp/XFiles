@@ -138,6 +138,8 @@
     <string name="contact_support">Destekle iletişime geç</string>
     <string name="search_files_hint">Dosyaları arayın (* ve ? joker karakterleri)</string>
     <string name="close_search">Aramayı kapat</string>
+    <string name="previous_match">Önceki eşleşme</string>
+    <string name="next_match">Sonraki eşleşme</string>
     <string name="clear_query">Sorguyu temizle</string>
     <string name="search_failed">Arama başarısız oldu</string>
     <string name="searching">Aranıyor…</string>
