@@ -713,6 +713,8 @@ class PaneController(
     initialFocusedId: String? = null,
     /** The user opened a folder that only they can open to the app. */
     private val onGrantNeeded: (AppDataFolder) -> Unit = {},
+    /** The user opened a folder that could not be read, and why: its row has room for the start of it. */
+    private val onOpenFailed: (String) -> Unit = {},
 ) {
     private val registry get() = Graph.fsRegistry
     private val initialStartupRender = startupRenderStateOf(initialRenderSnapshot)
@@ -1371,7 +1373,10 @@ class PaneController(
                 return@launch
             }
 
-            if (opened) (result.exceptionOrNull() as? AppDataGrantNeeded)?.let { onGrantNeeded(it.folder) }
+            if (opened) {
+                val grant = result.exceptionOrNull() as? AppDataGrantNeeded
+                if (grant != null) onGrantNeeded(grant.folder) else error?.let(onOpenFailed)
+            }
 
             // Cascade into remembered-but-unloaded sub-expansions after the parent listing lands.
             loadRememberedExpansions(kids)

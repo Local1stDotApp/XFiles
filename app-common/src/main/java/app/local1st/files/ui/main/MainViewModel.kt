@@ -113,6 +113,7 @@ class MainViewModel : ViewModel() {
                 ?.takeIf { phoneStartupSnapshot && preloadedActivePane == 0 },
             initialFocusedId = preloadedSession?.panes?.getOrNull(0)?.focusedId,
             onGrantNeeded = ::askForAppData,
+            onOpenFailed = ::tellOpenFailed,
         ),
         PaneController(
             paneId = 1,
@@ -121,6 +122,7 @@ class MainViewModel : ViewModel() {
                 ?.takeIf { phoneStartupSnapshot && preloadedActivePane == 1 },
             initialFocusedId = preloadedSession?.panes?.getOrNull(1)?.focusedId,
             onGrantNeeded = ::askForAppData,
+            onOpenFailed = ::tellOpenFailed,
         ),
     )
 
@@ -178,14 +180,22 @@ class MainViewModel : ViewModel() {
 
     val snackbar = MutableSharedFlow<String>(extraBufferCapacity = 8)
 
-    /** A snackbar with a button, such as Undo after a delete moved files to a Recycle Bin. */
+    /**
+     * A snackbar with a button, such as Undo after a delete moved files to a Recycle Bin, or
+     * without one ([label] null). [isLong]: it may take a while to read.
+     */
     class SnackbarAction(
         val message: String,
         val label: String?,
+        val isLong: Boolean = label != null,
         val run: () -> Unit = {},
     )
 
     val snackbarActions = MutableSharedFlow<SnackbarAction>(extraBufferCapacity = 8)
+
+    private fun tellOpenFailed(why: String) {
+        snackbarActions.tryEmit(SnackbarAction(why, label = null, isLong = true))
+    }
 
     val activeCtrl: PaneController get() = panes[activePane.value]
     val inactiveCtrl: PaneController get() = panes[1 - activePane.value]

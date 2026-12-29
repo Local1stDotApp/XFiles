@@ -108,7 +108,7 @@ fun AppHost(vm: MainViewModel) {
                 message = request.message,
                 actionLabel = request.label,
                 // Long enough to read the message and reach Undo.
-                duration = if (request.label != null) SnackbarDuration.Long else SnackbarDuration.Short,
+                duration = if (request.isLong) SnackbarDuration.Long else SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) request.run()
         }
