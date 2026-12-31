@@ -7,6 +7,7 @@ import app.local1st.files.core.fs.AppDataAccess
 import app.local1st.files.core.fs.AppDataFallback
 import app.local1st.files.core.fs.AppsFileSystem
 import app.local1st.files.core.fs.ArchiveFileSystem
+import app.local1st.files.core.fs.ContentFileSystem
 import app.local1st.files.core.fs.DefaultRootsRepository
 import app.local1st.files.core.fs.LocalFileSystem
 import app.local1st.files.core.fs.MediaIndexSync
@@ -168,6 +169,7 @@ fun initGraph(graph: Graph) {
         },
     )
     graph.fsRegistry.register(safFs)
+    graph.fsRegistry.register(ContentFileSystem(Graph.appContext))
 
     graph.roots = DefaultRootsRepository(
         Graph.appContext,

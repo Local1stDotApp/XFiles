@@ -66,6 +66,20 @@
             </intent-filter>
         </activity>
 
+        <!-- In the share sheet of other apps: saves what they share into a folder picked here. -->
+        <activity
+            android:name=".ShareActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter android:label="@string/save_to_a_folder">
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+
         <!-- Disabled by default; Settings lets the user opt XFiles into the system resolver.
              A file whose type matches several aliases lists XFiles once per alias. Since
              Android 10 the chooser titles each row with the app name and shows the filter

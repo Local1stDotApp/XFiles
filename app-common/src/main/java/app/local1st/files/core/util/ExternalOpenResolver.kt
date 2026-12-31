@@ -57,9 +57,9 @@ object ExternalOpenResolver {
         TrashPaths.isVolumeBinSymlink(path, volumeRoots) ||
             TrashPaths.crossesVolumeBin(path, volumeRoots)
 
-    private data class Metadata(val name: String, val size: Long, val mime: String?)
+    internal data class Metadata(val name: String, val size: Long, val mime: String?)
 
-    private fun metadata(context: Context, uri: Uri, explicitMime: String?): Metadata {
+    internal fun metadata(context: Context, uri: Uri, explicitMime: String?): Metadata {
         if (uri.scheme == "file") {
             val file = File(uri.path ?: throw IOException("Invalid file URI"))
             return Metadata(file.name, file.length(), explicitMime ?: FileTypes.mimeOf(file.name))

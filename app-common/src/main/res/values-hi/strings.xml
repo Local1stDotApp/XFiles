@@ -240,6 +240,9 @@
     <string name="keep_both">दोनों रखें</string>
     <string name="overwrite">ओवरराइट करें</string>
     <string name="compress_to">इसमें संपीड़ित करें</string>
+    <string name="save_to_folder">%1$s में सहेजें</string>
+    <string name="save_to_a_folder">फ़ोल्डर में सहेजें</string>
+    <string name="nothing_to_save">सहेजने के लिए कुछ नहीं है</string>
     <string name="copy_to_title">इसमें कॉपी करें</string>
     <string name="move_to_title">इसमें ले जाएँ</string>
     <string name="extract">निकालें</string>

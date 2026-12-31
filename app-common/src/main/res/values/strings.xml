@@ -243,6 +243,9 @@
     <string name="keep_both">Keep both</string>
     <string name="overwrite">Overwrite</string>
     <string name="compress_to">Compress to</string>
+    <string name="save_to_folder">Save to %1$s</string>
+    <string name="save_to_a_folder">Save to a folder</string>
+    <string name="nothing_to_save">Nothing to save</string>
     <string name="copy_to_title">Copy to</string>
     <string name="move_to_title">Move to</string>
     <string name="extract">Extract</string>

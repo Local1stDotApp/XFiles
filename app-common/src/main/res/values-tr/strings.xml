@@ -240,6 +240,9 @@
     <string name="keep_both">İkisini de sakla</string>
     <string name="overwrite">Üzerine yaz</string>
     <string name="compress_to">Şuraya sıkıştır</string>
+    <string name="save_to_folder">%1$s konumuna kaydet</string>
+    <string name="save_to_a_folder">Klasöre kaydet</string>
+    <string name="nothing_to_save">Kaydedilecek bir şey yok</string>
     <string name="copy_to_title">Şuraya kopyala</string>
     <string name="move_to_title">Şuraya taşı</string>
     <string name="extract">Çıkar</string>

@@ -240,6 +240,9 @@
     <string name="keep_both">Bewaar beide</string>
     <string name="overwrite">Overschrijven</string>
     <string name="compress_to">Comprimeren naar</string>
+    <string name="save_to_folder">Opslaan in %1$s</string>
+    <string name="save_to_a_folder">Opslaan in map</string>
+    <string name="nothing_to_save">Niets om op te slaan</string>
     <string name="copy_to_title">Kopiëren naar</string>
     <string name="move_to_title">Verplaatsen naar</string>
     <string name="extract">Uitpakken</string>

@@ -77,7 +77,11 @@ object IntentUtils {
                 clip.addItem(android.content.ClipData.Item(uris[i]))
             }
             intent.clipData = clip
-            context.launch(Intent.createChooser(intent, null))
+            context.launch(
+                Intent.createChooser(intent, null)
+                    // XFiles takes shared files too, but these are in it already.
+                    .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(SharedContent.shareTarget(context))),
+            )
         } catch (_: Throwable) {
             false
         }

@@ -240,6 +240,9 @@
     <string name="keep_both">Conservar ambos</string>
     <string name="overwrite">Sobrescribir</string>
     <string name="compress_to">Comprimir en</string>
+    <string name="save_to_folder">Guardar en %1$s</string>
+    <string name="save_to_a_folder">Guardar en una carpeta</string>
+    <string name="nothing_to_save">No hay nada que guardar</string>
     <string name="copy_to_title">Copiar a</string>
     <string name="move_to_title">Mover a</string>
     <string name="extract">Extraer</string>

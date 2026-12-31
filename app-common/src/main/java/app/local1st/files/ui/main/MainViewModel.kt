@@ -42,6 +42,7 @@ import app.local1st.files.core.util.ExternalOpenResolver
 import app.local1st.files.core.util.InstallPhase
 import app.local1st.files.core.util.InstallProgress
 import app.local1st.files.core.util.IntentUtils
+import app.local1st.files.core.util.SharedContent
 import app.local1st.files.core.util.XapkObbInstaller
 import app.local1st.files.di.Graph
 import java.io.File
@@ -56,6 +57,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import app.local1st.files.ui.browser.PaneController
 import app.local1st.files.ui.browser.RestoreListingSession
+import app.local1st.files.ui.components.UnsavedEdits
 import app.local1st.files.ui.dialogs.DialogRequest
 import app.local1st.files.ui.dialogs.MenuAnchor
 import app.local1st.files.ui.dialogs.OtherPaneOp
@@ -736,8 +738,67 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    /** Routes an ACTION_VIEW delivered through one of the user-enabled manifest aliases. */
+    private val _incoming = MutableStateFlow<IncomingShare?>(null)
+
+    /** What another app shared and the person has yet to pick a folder for. */
+    val incoming: StateFlow<IncomingShare?> = _incoming.asStateFlow()
+
+    private fun receiveShare(intent: Intent) {
+        val content = SharedContent.of(intent)
+        if (content == null) {
+            snackbar.tryEmit(text(R.string.nothing_to_save))
+            return
+        }
+        _incoming.value = IncomingShare(content)
+        dialog.value = null
+        activeCtrl.clearSelection()
+        // Typed text is not given up for this: the editor asks, and the browser comes after it.
+        val leaveEditor = UnsavedEdits.leave.takeIf { screenBackStack.last().screen is AppScreen.Viewer }
+        navigation.returnToBrowser(keepTop = leaveEditor != null)
+        leaveEditor?.invoke()
+        viewModelScope.launch {
+            val entries = withContext(Dispatchers.IO) {
+                runCatching { content.entries(Graph.appContext, Graph.freshMountedVolumePaths()) }
+                    .getOrDefault(emptyList())
+            }
+            if (_incoming.value?.content !== content) return@launch
+            if (entries.isEmpty()) {
+                _incoming.value = null
+                snackbar.tryEmit(text(R.string.nothing_to_save))
+            } else {
+                _incoming.update { it?.copy(entries = entries) }
+            }
+        }
+    }
+
+    fun cancelIncoming() {
+        _incoming.value = null
+    }
+
+    /** Copies what was shared into the folder open in the active pane. */
+    fun saveIncoming() {
+        val share = _incoming.value?.takeIf { !it.saving } ?: return
+        val destDir = validDestinationOrNotify(activeCtrl.focusedDirEntry()) ?: return
+        _incoming.value = share.copy(saving = true)
+        viewModelScope.launch {
+            val ready = _incoming.first { it?.content !== share.content || it.entries != null }
+            // Turned down meanwhile, or another share came.
+            if (ready?.content !== share.content) return@launch
+            Graph.opEngine.submit(FileOp.Copy(ready.entries.orEmpty(), destDir))
+            OpsService.start(Graph.appContext, reading = share.content.uris)
+            _incoming.value = null
+        }
+    }
+
+    /**
+     * Routes what other apps hand over: something to save, or an ACTION_VIEW delivered through
+     * one of the user-enabled manifest aliases.
+     */
     fun openExternalIntent(intent: Intent) {
+        if (intent.action == SharedContent.ACTION_SAVE) {
+            receiveShare(intent)
+            return
+        }
         if (intent.action != Intent.ACTION_VIEW || intent.data == null) return
         viewModelScope.launch {
             val resolved = withContext(Dispatchers.IO) {

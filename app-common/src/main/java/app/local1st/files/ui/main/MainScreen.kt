@@ -75,6 +75,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onPlaced
@@ -192,6 +193,12 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
         unavailableDestinationLabel
     }
 
+    // First, so that Back clears a selection before it turns the files down.
+    val incoming by vm.incoming.collectAsStateWithLifecycle()
+    BackHandler(enabled = incoming != null) { vm.cancelIncoming() }
+    // Beside a tree on a tablet someone may be typing, and the keyboard would lie over the toolbar.
+    val focus = LocalFocusManager.current
+    LaunchedEffect(incoming?.content) { if (incoming != null) focus.clearFocus(force = true) }
     BackHandler(enabled = selectionCount > 0) {
         vm.activeCtrl.clearSelection()
     }
@@ -212,7 +219,8 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
         vm.onBrowserResumed()
         onPauseOrDispose { }
     }
-    val feedbackTipVisible by vm.feedbackTipVisible.collectAsStateWithLifecycle()
+    val feedbackTipDue by vm.feedbackTipVisible.collectAsStateWithLifecycle()
+    val feedbackTipVisible = feedbackTipDue && incoming == null
     val context = LocalContext.current
 
     // No top app bar at all: the panes extend under the status bar, and the few former
@@ -410,11 +418,24 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
             collapsedShadowElevation = 0.dp,
             content = {
                 AnimatedContent(
-                    targetState = selectionCount > 0,
+                    targetState = ToolbarState(selectionCount > 0, incoming),
+                    contentKey = { it.hasSelection to (it.incoming != null) },
                     label = "toolbar",
-                ) { hasSelection ->
+                ) { (hasSelection, share) ->
                     Row {
-                        if (hasSelection) {
+                        if (!hasSelection && share != null) {
+                            SaveSharedBar(
+                                share = share,
+                                folderName = paneLocationName(
+                                    activeState.focusedEntry,
+                                    activeState.focusedDirId,
+                                ),
+                                writable = isFileOperationDestination(activeState.focusedEntry, volumeRoots),
+                                onSave = vm::saveIncoming,
+                                onNewFolder = vm::requestNewFolder,
+                                onCancel = vm::cancelIncoming,
+                            )
+                        } else if (hasSelection) {
                             TooltipIconButton(stringResource(R.string.clear), Icons.Outlined.Close) {
                                 vm.activeCtrl.clearSelection()
                             }
@@ -661,6 +682,9 @@ private fun OtherPaneTargetChip(
         }
     }
 }
+
+/** What the floating toolbar offers: actions on a selection first, then saving what was shared. */
+private data class ToolbarState(val hasSelection: Boolean, val incoming: IncomingShare?)
 
 /**
  * The part of a pane [MainScreen] shows. [focusedEntry] and [selectedEntries] come from the pane's

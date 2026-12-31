@@ -240,6 +240,9 @@
     <string name="keep_both">الاحتفاظ بكليهما</string>
     <string name="overwrite">استبدال</string>
     <string name="compress_to">ضغط إلى</string>
+    <string name="save_to_folder">حفظ في %1$s</string>
+    <string name="save_to_a_folder">حفظ في مجلد</string>
+    <string name="nothing_to_save">لا يوجد ما يمكن حفظه</string>
     <string name="copy_to_title">نسخ إلى</string>
     <string name="move_to_title">نقل إلى</string>
     <string name="extract">استخراج</string>

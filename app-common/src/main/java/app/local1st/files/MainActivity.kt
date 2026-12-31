@@ -43,6 +43,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 
+private const val STATE_SAVING_SHARED = "saving_shared"
+
 class MainActivity : ComponentActivity(), PictureInPictureHost {
 
     private val incomingIntents = Channel<Intent>(Channel.BUFFERED)
@@ -61,10 +63,18 @@ class MainActivity : ComponentActivity(), PictureInPictureHost {
         if (savedInstanceState == null) {
             FeedbackTipDebug.noteIntent(intent)
             incomingIntents.trySend(intent)
+        } else if (savedInstanceState.getBoolean(STATE_SAVING_SHARED) && vm.incoming.value == null) {
+            // The process ended while the person looked for a folder; the files are still to be had.
+            incomingIntents.trySend(intent)
         }
         setContent {
             Root(incomingIntentFlow)
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_SAVING_SHARED, vm.incoming.value != null)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

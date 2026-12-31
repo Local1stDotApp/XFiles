@@ -174,6 +174,7 @@ import app.local1st.files.core.util.Format
 import app.local1st.files.di.Graph
 import app.local1st.files.ui.components.FloatingTopAppBar
 import app.local1st.files.ui.components.TooltipIconButton
+import app.local1st.files.ui.components.UnsavedEdits
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -476,6 +477,14 @@ fun TextViewer(
     // Dirty buffer: prompt. In-flight save: pop would cancel the write. A clean editor
     // leaves predictive back to the screen host.
     BackHandler(enabled = saving || (editing && editDirty)) { requestClose() }
+    val leave by rememberUpdatedState(::requestClose)
+    if (saving || (editing && editDirty)) {
+        DisposableEffect(Unit) {
+            val ask = { leave() }
+            UnsavedEdits.leave = ask
+            onDispose { if (UnsavedEdits.leave === ask) UnsavedEdits.leave = null }
+        }
+    }
     BackHandler(enabled = find.open) { closeFind() }
     ViewerChrome(
         modifier = Modifier.imePadding().testTag("xfiles_viewer").onPreviewKeyEvent { event ->

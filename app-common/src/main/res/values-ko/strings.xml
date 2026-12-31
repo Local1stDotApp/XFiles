@@ -240,6 +240,9 @@
     <string name="keep_both">둘 다 유지</string>
     <string name="overwrite">덮어쓰기</string>
     <string name="compress_to">압축 위치</string>
+    <string name="save_to_folder">%1$s에 저장</string>
+    <string name="save_to_a_folder">폴더에 저장</string>
+    <string name="nothing_to_save">저장할 항목이 없습니다</string>
     <string name="copy_to_title">복사 위치</string>
     <string name="move_to_title">이동 위치</string>
     <string name="extract">압축 풀기</string>

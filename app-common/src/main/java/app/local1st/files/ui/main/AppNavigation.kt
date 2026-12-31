@@ -58,4 +58,10 @@ internal class AppNavigationState {
         backStack.removeAt(backStack.lastIndex)
         return true
     }
+
+    /** Leaves only the browser, and the screen in front over it when that is to stay ([keepTop]). */
+    fun returnToBrowser(keepTop: Boolean = false) {
+        val end = if (keepTop) backStack.lastIndex else backStack.size
+        if (end > 1) backStack.removeRange(1, end)
+    }
 }

@@ -240,6 +240,9 @@
     <string name="keep_both">保留兩者</string>
     <string name="overwrite">覆寫</string>
     <string name="compress_to">壓縮到</string>
+    <string name="save_to_folder">儲存到 %1$s</string>
+    <string name="save_to_a_folder">儲存到資料夾</string>
+    <string name="nothing_to_save">沒有可儲存的內容</string>
     <string name="copy_to_title">複製到</string>
     <string name="move_to_title">移動到</string>
     <string name="extract">解壓縮</string>

@@ -240,6 +240,9 @@
     <string name="keep_both">Giữ cả hai</string>
     <string name="overwrite">Ghi đè</string>
     <string name="compress_to">Nén vào</string>
+    <string name="save_to_folder">Lưu vào %1$s</string>
+    <string name="save_to_a_folder">Lưu vào thư mục</string>
+    <string name="nothing_to_save">Không có gì để lưu</string>
     <string name="copy_to_title">Sao chép vào</string>
     <string name="move_to_title">Di chuyển đến</string>
     <string name="extract">Giải nén</string>

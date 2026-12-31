@@ -52,4 +52,19 @@ class AppNavigationStateTest {
         assertTrue(replacement.id > first.id)
         assertEquals("two.example", (navigation.backStack.last().screen as AppScreen.AppInfo).packageName)
     }
+
+    @Test
+    fun returningToTheBrowserCanKeepTheScreenInFront() {
+        val navigation = AppNavigationState()
+        navigation.navigate(AppScreen.Settings)
+        val details = navigation.navigate(AppScreen.AppInfo("app.example"))
+
+        navigation.returnToBrowser(keepTop = true)
+        assertEquals(listOf(0L, details.id), navigation.backStack.map { it.id })
+
+        navigation.returnToBrowser()
+        assertSame(AppScreen.Browser, navigation.backStack.single().screen)
+        navigation.returnToBrowser(keepTop = true)
+        assertSame(AppScreen.Browser, navigation.backStack.single().screen)
+    }
 }

@@ -238,6 +238,9 @@
     <string name="keep_both">保留两者</string>
     <string name="overwrite">覆盖</string>
     <string name="compress_to">压缩到</string>
+    <string name="save_to_folder">保存到 %1$s</string>
+    <string name="save_to_a_folder">保存到文件夹</string>
+    <string name="nothing_to_save">没有可保存的内容</string>
     <string name="copy_to_title">复制到</string>
     <string name="move_to_title">移动到</string>
     <string name="extract">解压</string>

@@ -240,6 +240,9 @@
     <string name="keep_both">Сохранить оба</string>
     <string name="overwrite">Перезаписать</string>
     <string name="compress_to">Сжать в</string>
+    <string name="save_to_folder">Сохранить в «%1$s»</string>
+    <string name="save_to_a_folder">Сохранить в папку</string>
+    <string name="nothing_to_save">Нечего сохранять</string>
     <string name="copy_to_title">Копировать в</string>
     <string name="move_to_title">Переместить в</string>
     <string name="extract">Извлечь</string>

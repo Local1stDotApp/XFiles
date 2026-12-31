@@ -240,6 +240,12 @@ register XFiles with the system resolver for **archives**, **images**, **videos*
 **PDFs** and **text files** — after that, "open with XFiles" from any app lands in the
 archive tree or the right viewer.
 
+### Save from other apps
+
+XFiles is in Android's share sheet. Share files, a link or text to it from any app, open
+the folder you want in the tree and tap **Save to …**. A link or text is saved as a
+`.txt` file.
+
 ### Material 3 Expressive
 
 `MaterialExpressiveTheme` + expressive motion, dynamic color (Android 12+),

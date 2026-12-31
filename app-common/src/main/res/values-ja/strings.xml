@@ -240,6 +240,9 @@
     <string name="keep_both">両方とも残す</string>
     <string name="overwrite">上書き</string>
     <string name="compress_to">圧縮先</string>
+    <string name="save_to_folder">%1$s に保存</string>
+    <string name="save_to_a_folder">フォルダに保存</string>
+    <string name="nothing_to_save">保存するものがありません</string>
     <string name="copy_to_title">コピー先</string>
     <string name="move_to_title">移動先</string>
     <string name="extract">展開</string>

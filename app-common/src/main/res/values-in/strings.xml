@@ -240,6 +240,9 @@
     <string name="keep_both">Pertahankan keduanya</string>
     <string name="overwrite">Timpa</string>
     <string name="compress_to">Kompres ke</string>
+    <string name="save_to_folder">Simpan ke %1$s</string>
+    <string name="save_to_a_folder">Simpan ke folder</string>
+    <string name="nothing_to_save">Tidak ada yang bisa disimpan</string>
     <string name="copy_to_title">Salin ke</string>
     <string name="move_to_title">Pindahkan ke</string>
     <string name="extract">Ekstrak</string>

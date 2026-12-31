@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -13,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import app.local1st.files.MainActivity
 import app.local1st.files.core.util.Format
+import app.local1st.files.core.util.grantReading
 import app.local1st.files.di.Graph
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -84,8 +86,10 @@ class OpsService : Service() {
                     }
             }
         }
-        // No in-memory op state survives a process restart, so don't re-deliver.
-        return START_NOT_STICKY
+        // No in-memory op state survives a process restart, so don't re-deliver. Except with files of
+        // another app: only a start still to be re-delivered keeps the right to read them until this
+        // service stops. If it does come again, there is nothing left to do and it stops at once.
+        return if (intent?.clipData != null) START_REDELIVER_INTENT else START_NOT_STICKY
     }
 
     /** Android 14+ dataSync FGS time limit: cancel outstanding work and stop cleanly. */
@@ -198,9 +202,20 @@ class OpsService : Service() {
         private const val ACTION_CANCEL_ALL = "app.local1st.files.ops.CANCEL_ALL"
         private const val WAKELOCK_TIMEOUT_MS = 60L * 60L * 1000L // 1 hour safety cap
 
-        /** Starts (or refreshes) the foreground service to cover running ops and jobs. */
-        fun start(context: Context) {
+        /**
+         * Starts (or refreshes) the foreground service to cover running ops and jobs. [reading] are
+         * files another app shared: the activity they came to may close before all are read, and
+         * its right to read them goes with it.
+         */
+        fun start(context: Context, reading: List<Uri> = emptyList()) {
             val intent = Intent(context, OpsService::class.java)
+            if (reading.isNotEmpty()) {
+                intent.grantReading(reading)
+                // Refused as a whole when one of them can't be passed on; then as without them.
+                if (runCatching { context.startForegroundService(intent) }.isSuccess) return
+                intent.clipData = null
+                intent.flags = 0
+            }
             // Work is submitted from the foreground, so this is normally allowed; guard the
             // rare background-start race (ForegroundServiceStartNotAllowedException) — it
             // still runs on the app-lifetime scope even without the service.
