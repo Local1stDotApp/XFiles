@@ -13,10 +13,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -236,7 +240,19 @@ fun AppHost(vm: MainViewModel) {
                 .zIndex(PaneToolsAbove)
                 .windowInsetsPadding(WindowInsets.navigationBarsStable)
                 .offset { IntOffset(0, -snackbarLift) },
-        )
+        ) { SwipeableSnackbar(it) }
+    }
+}
+
+/** A snackbar that a swipe to either side puts away; its action is then not taken. */
+@Composable
+private fun SwipeableSnackbar(data: SnackbarData) {
+    SwipeToDismissBox(
+        state = rememberSwipeToDismissBoxState(),
+        backgroundContent = {},
+        onDismiss = { data.dismiss() },
+    ) {
+        Snackbar(data)
     }
 }
 

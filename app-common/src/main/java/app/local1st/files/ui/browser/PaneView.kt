@@ -1,5 +1,8 @@
 package app.local1st.files.ui.browser
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -39,7 +42,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -47,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -59,9 +65,11 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastFirstOrNull
 import androidx.compose.ui.util.fastForEach
@@ -75,9 +83,12 @@ import app.local1st.files.ui.components.backdropSource
 import app.local1st.files.ui.components.rememberBackdrop
 import app.local1st.files.ui.components.rememberSoftTopEdge
 import app.local1st.files.ui.dialogs.MenuAnchor
+import app.local1st.files.ui.dialogs.OpsRoom
 import app.local1st.files.ui.topBarsStable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
+import kotlin.math.roundToInt
 
 /**
  * Shared height of a breadcrumb pill and the compact screen's other-pane target chip,
@@ -278,6 +289,12 @@ fun PaneView(
             // Rows scroll edge-to-edge under the status bar and the floating breadcrumb;
             // the top inset only keeps row 0 initially clear of both.
             val headerHeight = paneHeaderHeight()
+            val opsRoom = rememberOpsRoom(listState, motion::stop)
+            val density = LocalDensity.current
+            val bottomPadding = contentPadding.calculateBottomPadding()
+            val listPadding = remember(headerHeight, bottomPadding, opsRoom, density) {
+                RoomyPadding(headerHeight, bottomPadding, opsRoom, density)
+            }
 
             if (state.loadingRoots && state.nodes.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -304,10 +321,7 @@ fun PaneView(
                         } else {
                             LazyListDefaults.cacheWindow(listState)
                         },
-                        contentPadding = PaddingValues(
-                            top = headerHeight,
-                            bottom = contentPadding.calculateBottomPadding(),
-                        ),
+                        contentPadding = listPadding,
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         items(
@@ -483,6 +497,70 @@ private fun KeepComposed() {
         onDispose { handle?.release() }
     }
 }
+
+/**
+ * A list's padding with [room] more at the top. The list reads it as it measures, so a frame that
+ * only changes the room composes nothing.
+ */
+private class RoomyPadding(
+    private val top: Dp,
+    private val bottom: Dp,
+    private val room: IntState,
+    private val density: Density,
+) : PaddingValues {
+    override fun calculateTopPadding(): Dp = top + with(density) { room.intValue.toDp() }
+    override fun calculateBottomPadding(): Dp = bottom
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = 0.dp
+    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = 0.dp
+}
+
+/** The room above row 0 for the cards of running operations, as it opens and closes. */
+@Composable
+private fun rememberOpsRoom(list: LazyListState, onMove: () -> Unit): IntState {
+    val room = remember(list) { mutableIntStateOf(OpsRoom.atStart()) }
+    val currentOnMove by rememberUpdatedState(onMove)
+    LaunchedEffect(list) {
+        snapshotFlow { OpsRoom.px }.collectLatest { px ->
+            // Most operations are over at once: the rows don't jump for those.
+            if (room.intValue == 0 && px > 0) delay(OPS_ROOM_DELAY_MS)
+            snapshotFlow { list.isScrollInProgress }.first { !it }
+            if (px != room.intValue) {
+                currentOnMove()
+                list.changeRoom(room, px)
+            }
+        }
+    }
+    return room
+}
+
+/**
+ * Changes the [room] above row 0. Rows at the top of the list move with it; a list scrolled further
+ * down stays as it is on screen, and only gets more or less to scroll.
+ */
+private suspend fun LazyListState.changeRoom(room: MutableIntState, target: Int) {
+    val before = room.intValue
+    // How far row 0 is above the place where it rests. Not laid out, it is above the pane.
+    val scrolled = layoutInfo.visibleItemsInfo.firstOrNull()?.takeIf { it.index == 0 }?.let { -it.offset }
+    val stays = if (target > before) scrolled != 0 else scrolled == null || scrolled >= before - target
+    if (stays) {
+        room.intValue = target
+        requestScrollToItem(firstVisibleItemIndex, firstVisibleItemScrollOffset + target - before)
+        return
+    }
+    if (scrolled != null && scrolled > 0) {
+        // Part of the room is scrolled away already: the rows have only the rest to go.
+        room.intValue = before - scrolled
+        requestScrollToItem(0)
+    }
+    animate(
+        initialValue = room.intValue.toFloat(),
+        targetValue = target.toFloat(),
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+    ) { value, _ -> room.intValue = value.roundToInt() }
+}
+
+/** An operation that runs for longer than this gets room for its card. */
+private const val OPS_ROOM_DELAY_MS = 500L
 
 /** How long a reveal waits for its row before it is dropped. */
 private const val REVEAL_ROW_WAIT_MS = 3_000L

@@ -351,14 +351,15 @@ fun VideoPlayerScreen(
     LaunchedEffect(density) {
         val margin = with(density) { 10.dp.roundToPx() }
         val snackbar = with(density) { SNACKBAR_HEIGHT.roundToPx() }
+        val owner = Any()
         try {
             snapshotFlow {
                 // Dragged up far enough, the card leaves the place under it.
                 val below = margin - cardOffsetY.roundToInt()
                 if (!controlsVisible || latestInPip || below >= snackbar) 0 else below + cardHeightPx
-            }.collect { SnackbarRoom.px = it }
+            }.collect { SnackbarRoom.take(owner, it) }
         } finally {
-            SnackbarRoom.px = 0
+            SnackbarRoom.take(owner, 0)
         }
     }
 

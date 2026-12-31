@@ -63,6 +63,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -77,6 +78,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -113,12 +115,16 @@ import app.local1st.files.ui.browser.paneDragArea
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import app.local1st.files.ui.dialogs.paneLocationPath
+import app.local1st.files.ui.components.TakeSnackbarRoom
 import app.local1st.files.ui.components.TooltipIconButton
 import app.local1st.files.ui.dialogs.DialogRequest
 import app.local1st.files.ui.dialogs.MenuAnchor
 
 private val CompactTargetChipMaxWidth = 96.dp
 private val CompactIosChevronSize = 12.dp
+
+/** Between the floating toolbar and the feedback tip above it. */
+private val TipGap = 12.dp
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -494,6 +500,14 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
             },
         )
 
+        // Snackbars keep a margin of their own, which is the gap above the toolbar or the tip.
+        var tipHeightPx by remember { mutableIntStateOf(0) }
+        val snackbarRoom = with(LocalDensity.current) {
+            val tip = if (feedbackTipVisible) TipGap.roundToPx() + tipHeightPx else 0
+            (toolbarTop - navPad).roundToPx() + tip
+        }
+        TakeSnackbarRoom(snackbarRoom)
+
         // Just above the floating toolbar.
         AnimatedVisibility(
             visible = feedbackTipVisible,
@@ -501,7 +515,8 @@ fun MainScreen(vm: MainViewModel = viewModel()) {
             exit = fadeOut() + slideOutVertically { it / 2 },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(start = 16.dp, end = 16.dp, bottom = toolbarGap + FloatingToolbarDefaults.ContainerSize + 12.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = toolbarTop + TipGap)
+                .onSizeChanged { tipHeightPx = it.height },
         ) {
             FeedbackTipCard(
                 onSendFeedback = {

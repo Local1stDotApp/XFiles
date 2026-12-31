@@ -24,15 +24,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -49,6 +52,19 @@ import app.local1st.files.ui.browser.paneHeaderHeight
 import app.local1st.files.ui.components.TooltipIconButton
 import kotlinx.coroutines.delay
 
+/**
+ * How far below a pane's header the cards of running operations reach. The panes' lists leave that
+ * much room above row 0, or the cards would cover the first rows with no way to scroll them clear.
+ */
+object OpsRoom {
+    /** As last laid out; the cards of an operation that goes on behind another page still count. */
+    var px by mutableIntStateOf(0)
+
+    /** For a list on its way in: operations may have ended behind the page before it. */
+    fun atStart(): Int =
+        if (Graph.opEngine.active.value.isEmpty() && BackgroundJobs.active.value.isEmpty()) 0 else px
+}
+
 /** Floating progress chip / cards for running file operations. [OpsConflicts] has their questions. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -61,14 +77,19 @@ fun OpsHost() {
         if (conflictPresent) expanded = true
     }
 
-    if (ops.isEmpty() && jobs.isEmpty()) return
+    if (ops.isEmpty() && jobs.isEmpty()) {
+        SideEffect { OpsRoom.px = 0 }
+        return
+    }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .fillMaxWidth()
-            // Below the pane header's pills, with the same gap as between the cards.
-            .padding(start = 16.dp, top = paneHeaderHeight() + 8.dp, end = 16.dp, bottom = 96.dp),
+            .padding(top = paneHeaderHeight(), bottom = 88.dp)
+            .onSizeChanged { OpsRoom.px = it.height }
+            // The same gap below the pane header's pills and above row 0 as between the cards.
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         if (!expanded && !conflictPresent) {
             CollapsedChip(ops = ops, jobCount = jobs.size, onExpand = { expanded = true })
