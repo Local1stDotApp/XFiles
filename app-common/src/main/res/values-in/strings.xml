@@ -363,6 +363,4 @@
     <string name="pdf_corrupt_or_incomplete">%1$s rusak atau tidak lengkap</string>
     <string name="pdf_unreadable">Tidak dapat membaca %1$s</string>
     <string name="pdf_page_indicator">Halaman %1$d / %2$d</string>
-    <string name="pdf_page_render_failed">Tidak dapat merender halaman %1$d</string>
-    <string name="pdf_page_content_description">Halaman %1$d</string>
 </resources>

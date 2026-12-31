@@ -98,6 +98,9 @@ dependencies {
     // licence.
     "fullImplementation"(libs.junrar)
 
+    implementation(libs.androidx.pdf.viewer)
+    implementation(libs.androidx.pdf.document.service)
+
     implementation(libs.media3.exoplayer)
     // For the subtitles. Only Media3's own controls, which this app does not show, have lists in
     // them, and RecyclerView would keep itself in the APK by its ProGuard rules.

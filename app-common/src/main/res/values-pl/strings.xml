@@ -365,6 +365,4 @@
     <string name="pdf_corrupt_or_incomplete">Plik %1$s jest uszkodzony lub niekompletny</string>
     <string name="pdf_unreadable">Nie można odczytać pliku %1$s</string>
     <string name="pdf_page_indicator">Strona %1$d / %2$d</string>
-    <string name="pdf_page_render_failed">Nie udało się wyświetlić strony %1$d</string>
-    <string name="pdf_page_content_description">Strona %1$d</string>
 </resources>

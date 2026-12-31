@@ -9,4 +9,12 @@
         <item name="android:enforceStatusBarContrast" tools:targetApi="29">false</item>
         <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
     </style>
+
+    <!-- Around Jetpack's PdfView only: the Material colours its scroll thumb and page
+         number read. -->
+    <style name="Theme.XFiles.Pdf">
+        <item name="colorSurfaceContainerHigh">@color/pdf_page_number</item>
+        <item name="colorOnSurface">?android:attr/textColorPrimary</item>
+        <item name="colorOnSurfaceVariant">@color/pdf_scroll_arrows</item>
+    </style>
 </resources>

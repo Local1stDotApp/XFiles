@@ -363,6 +363,4 @@
     <string name="pdf_corrupt_or_incomplete">%1$s ist beschädigt oder unvollständig</string>
     <string name="pdf_unreadable">%1$s kann nicht gelesen werden</string>
     <string name="pdf_page_indicator">Seite %1$d / %2$d</string>
-    <string name="pdf_page_render_failed">Seite %1$d konnte nicht dargestellt werden</string>
-    <string name="pdf_page_content_description">Seite %1$d</string>
 </resources>

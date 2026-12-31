@@ -38,6 +38,9 @@
          stops writing an index row for every file the app creates, renames or deletes through a
          path, which took about 14 ms each. The app has what it changed scanned in afterwards:
          see MediaIndexSync. android:name is supplied by the application shell (Free or Pro). -->
+    <!-- Jetpack PDF asks for Android 9. -->
+    <uses-sdk tools:overrideLibrary="androidx.pdf,androidx.pdf.core,androidx.pdf.document.service" />
+
     <application
         android:allowBackup="true"
         android:enableOnBackInvokedCallback="true"

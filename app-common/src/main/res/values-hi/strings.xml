@@ -363,6 +363,4 @@
     <string name="pdf_corrupt_or_incomplete">%1$s दूषित या अधूरी है</string>
     <string name="pdf_unreadable">%1$s को पढ़ा नहीं जा सकता</string>
     <string name="pdf_page_indicator">पृष्ठ %1$d / %2$d</string>
-    <string name="pdf_page_render_failed">पृष्ठ %1$d रेंडर नहीं किया जा सका</string>
-    <string name="pdf_page_content_description">पृष्ठ %1$d</string>
 </resources>

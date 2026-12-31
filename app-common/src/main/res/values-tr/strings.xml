@@ -363,6 +363,4 @@
     <string name="pdf_corrupt_or_incomplete">%1$s bozuk veya eksik</string>
     <string name="pdf_unreadable">%1$s okunamıyor</string>
     <string name="pdf_page_indicator">Sayfa %1$d / %2$d</string>
-    <string name="pdf_page_render_failed">Sayfa %1$d görüntülenemedi</string>
-    <string name="pdf_page_content_description">Sayfa %1$d</string>
 </resources>

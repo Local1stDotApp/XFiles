@@ -4,4 +4,8 @@
     <color name="app_background_light">#FEF7FF</color>
     <color name="app_background_dark">#141218</color>
     <color name="app_background">@color/app_background_light</color>
+    <!-- M3 baseline surfaceContainerHigh: a PDF's scroll thumb and behind the page number beside it. -->
+    <color name="pdf_page_number">#ECE6F0</color>
+    <!-- M3 baseline onSurfaceVariant. -->
+    <color name="pdf_scroll_arrows">#49454F</color>
 </resources>

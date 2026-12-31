@@ -363,6 +363,4 @@
     <string name="pdf_corrupt_or_incomplete">%1$s está corrompido ou incompleto</string>
     <string name="pdf_unreadable">Não foi possível ler %1$s</string>
     <string name="pdf_page_indicator">Página %1$d / %2$d</string>
-    <string name="pdf_page_render_failed">Não foi possível renderizar a página %1$d</string>
-    <string name="pdf_page_content_description">Página %1$d</string>
 </resources>

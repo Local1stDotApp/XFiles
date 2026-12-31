@@ -363,6 +363,4 @@
     <string name="pdf_corrupt_or_incomplete">%1$s 已损坏或不完整</string>
     <string name="pdf_unreadable">无法读取 %1$s</string>
     <string name="pdf_page_indicator">第 %1$d / %2$d 页</string>
-    <string name="pdf_page_render_failed">无法渲染第 %1$d 页</string>
-    <string name="pdf_page_content_description">第 %1$d 页</string>
 </resources>

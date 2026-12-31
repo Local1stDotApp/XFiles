@@ -2,6 +2,7 @@ package app.local1st.files
 
 import android.app.Application
 import android.os.Build
+import android.os.Process
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -22,10 +23,15 @@ class XFilesApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        // Jetpack PDF reads files in an isolated process, which may not touch the app's storage.
+        if (isIsolatedProcess()) return
         instance = this
         Graph.init(this)
         startOpsServiceWhenBusy()
     }
+
+    /** What Process.isIsolated() says, which only Android 9 and later let an app ask. */
+    private fun isIsolatedProcess(): Boolean = Process.myUid() % 100_000 in 90_000..99_999
 
     /** Bring up the foreground service on the empty→busy edge so work survives backgrounding. */
     private fun startOpsServiceWhenBusy() {

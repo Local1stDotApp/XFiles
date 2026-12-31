@@ -363,6 +363,4 @@
     <string name="pdf_corrupt_or_incomplete">%1$s이(가) 손상되었거나 불완전합니다</string>
     <string name="pdf_unreadable">%1$s을(를) 읽을 수 없습니다</string>
     <string name="pdf_page_indicator">페이지 %1$d / %2$d</string>
-    <string name="pdf_page_render_failed">%1$d페이지를 렌더링할 수 없습니다</string>
-    <string name="pdf_page_content_description">%1$d페이지</string>
 </resources>

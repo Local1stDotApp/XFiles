@@ -363,6 +363,4 @@
     <string name="pdf_corrupt_or_incomplete">%1$s bị hỏng hoặc không đầy đủ</string>
     <string name="pdf_unreadable">Không thể đọc %1$s</string>
     <string name="pdf_page_indicator">Trang %1$d / %2$d</string>
-    <string name="pdf_page_render_failed">Không thể hiển thị trang %1$d</string>
-    <string name="pdf_page_content_description">Trang %1$d</string>
 </resources>

@@ -362,6 +362,4 @@
     <string name="pdf_corrupt_or_incomplete">%1$s は破損しているか不完全です</string>
     <string name="pdf_unreadable">%1$s を読み取れません</string>
     <string name="pdf_page_indicator">ページ %1$d / %2$d</string>
-    <string name="pdf_page_render_failed">ページ %1$d を表示できませんでした</string>
-    <string name="pdf_page_content_description">ページ %1$d</string>
 </resources>

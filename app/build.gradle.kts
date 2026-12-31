@@ -73,8 +73,18 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // They keep what PlayerView looks up by reflection, and the app has a view of its own.
-            optimization { keepRules { ignoreFrom("androidx.media3:media3-ui") } }
+            optimization {
+                keepRules {
+                    // They keep what PlayerView looks up by reflection, and the app has a view of its own.
+                    ignoreFrom("androidx.media3:media3-ui")
+                    // They keep views for layouts and themes the app doesn't use; see :app-common's rules.
+                    ignoreFrom("com.google.android.material:material")
+                    ignoreFrom("androidx.appcompat:appcompat")
+                    ignoreFrom("androidx.recyclerview:recyclerview")
+                    ignoreFrom("androidx.coordinatorlayout:coordinatorlayout")
+                    ignoreFrom("androidx.transition:transition")
+                }
+            }
             if (ciKeystore != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
