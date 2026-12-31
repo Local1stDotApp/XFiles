@@ -41,6 +41,12 @@ Grab an APK from [**Releases**](https://github.com/Local1stDotApp/XFiles/release
 Requires **Android 8.0 (API 26)** or newer. On first launch, grant *All files access*
 (the app deep-links to the system page). Or [build it yourself](#build--run).
 
+**Other editions.** This app reaches network locations [through a companion app](#storage--network-locations).
+[XFiles for iPhone and iPad](https://apps.apple.com/app/id6796674895) (free download, in-app purchases) and
+[XFiles Pro for Android](https://play.google.com/store/apps/details?id=app.local1st.files.pro) (free, experimental)
+are separate apps with SFTP, SMB, WebDAV and cloud drives built in. Unlike this one, they are not open source.
+See [xfiles.local1st.app](https://xfiles.local1st.app).
+
 ## Features
 
 ### Dual-pane tree browser

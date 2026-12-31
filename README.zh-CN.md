@@ -41,6 +41,12 @@
 需要 **Android 8.0（API 26）** 及以上。首次启动请授予"所有文件访问权限"
 （App 会直接跳转到系统设置页）。也可以[自己编译](#构建与运行)。
 
+**其他版本。** 本应用可以[通过伴侣 App](#存储与网络位置) 访问网络位置。
+[iPhone 和 iPad 版 XFiles](https://apps.apple.com/app/id6796674895)（免费下载，含 App 内购买）和
+[Android 版 XFiles Pro](https://play.google.com/store/apps/details?id=app.local1st.files.pro)（免费，实验版）是另外两款 App，
+内置了 SFTP、SMB、WebDAV 和网盘支持。它们和本项目不同，不开源。
+详见 [xfiles.local1st.app](https://xfiles.local1st.app)。
+
 ## 功能
 
 ### 双栏树形浏览
