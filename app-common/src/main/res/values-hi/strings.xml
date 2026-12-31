@@ -278,6 +278,10 @@
     <string name="send_feedback">प्रतिक्रिया भेजें</string>
     <string name="feedback_tip_closed">“प्रतिक्रिया भेजें” सेटिंग्स › ऐप के बारे में के अंदर हमेशा मौजूद है</string>
     <string name="feedback_footer">XFiles कोई डेटा इकट्ठा नहीं करता, इसलिए आप जो बताते हैं, उसी से हमें पता चलता है कि क्या ठीक करना है।</string>
+    <string name="more_apps">Local1st के अन्य ऐप</string>
+    <string name="more_apps_privli">आस-पास के डिवाइस पर फ़ाइलें और क्लिपबोर्ड भेजें</string>
+    <string name="more_apps_toolbox">रोज़ काम आने वाले टूल, आपके ब्राउज़र में</string>
+    <string name="more_apps_footer">न अकाउंट, न विज्ञापन, न ट्रैकिंग।</string>
     <string name="cancel_operation">रद्द करें</string>
     <string name="cannot_play">%1$s नहीं चल सकता</string>
     <string name="music">संगीत</string>

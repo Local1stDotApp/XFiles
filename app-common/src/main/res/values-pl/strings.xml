@@ -280,6 +280,10 @@
     <string name="send_feedback">Wyślij opinię</string>
     <string name="feedback_tip_closed">„Wyślij opinię” znajdziesz zawsze w Ustawienia › O aplikacji</string>
     <string name="feedback_footer">XFiles nie zbiera danych, więc tylko od Ciebie dowiadujemy się, co poprawić.</string>
+    <string name="more_apps">Więcej od Local1st</string>
+    <string name="more_apps_privli">Wysyłaj pliki i schowek na urządzenia w pobliżu</string>
+    <string name="more_apps_toolbox">Narzędzia na co dzień w przeglądarce</string>
+    <string name="more_apps_footer">Bez konta, bez reklam, bez śledzenia.</string>
     <string name="cancel_operation">Anuluj</string>
     <string name="cannot_play">Nie można odtworzyć %1$s</string>
     <string name="music">Muzyka</string>

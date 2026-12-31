@@ -278,6 +278,10 @@
     <string name="send_feedback">Envoyer un avis</string>
     <string name="feedback_tip_closed">« Envoyer un avis » reste dans Paramètres › À propos</string>
     <string name="feedback_footer">XFiles ne collecte aucune donnée : c’est ce que vous nous dites qui nous apprend quoi corriger.</string>
+    <string name="more_apps">Autres apps de Local1st</string>
+    <string name="more_apps_privli">Envoyez fichiers et presse-papiers aux appareils à proximité</string>
+    <string name="more_apps_toolbox">Des outils du quotidien dans votre navigateur</string>
+    <string name="more_apps_footer">Sans compte, sans publicité, sans pistage.</string>
     <string name="cancel_operation">Annuler</string>
     <string name="cannot_play">Impossible de lire %1$s</string>
     <string name="music">Musique</string>

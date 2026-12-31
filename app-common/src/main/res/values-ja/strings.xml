@@ -277,6 +277,10 @@
     <string name="send_feedback">フィードバックを送信</string>
     <string name="feedback_tip_closed">「フィードバックを送信」はいつでも「設定」›「このアプリについて」にあります</string>
     <string name="feedback_footer">XFiles はデータを収集しないため、何を直すべきかは皆さまからのお声で把握しています。</string>
+    <string name="more_apps">Local1st のその他のアプリ</string>
+    <string name="more_apps_privli">近くのデバイスにファイルやクリップボードを送信</string>
+    <string name="more_apps_toolbox">ブラウザで使える日常ツール</string>
+    <string name="more_apps_footer">アカウント不要、広告なし、トラッキングなし。</string>
     <string name="cancel_operation">キャンセル</string>
     <string name="cannot_play">%1$s を再生できません</string>
     <string name="music">音楽</string>

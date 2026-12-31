@@ -278,6 +278,10 @@
     <string name="send_feedback">피드백 보내기</string>
     <string name="feedback_tip_closed">‘피드백 보내기’는 언제든 설정 › 소개에 있습니다</string>
     <string name="feedback_footer">XFiles는 데이터를 수집하지 않으므로, 무엇을 고쳐야 할지는 알려 주시는 내용으로만 알 수 있습니다.</string>
+    <string name="more_apps">Local1st의 다른 앱</string>
+    <string name="more_apps_privli">주변 기기로 파일과 클립보드 보내기</string>
+    <string name="more_apps_toolbox">브라우저에서 쓰는 일상 도구</string>
+    <string name="more_apps_footer">계정도, 광고도, 추적도 없습니다.</string>
     <string name="cancel_operation">취소</string>
     <string name="cannot_play">%1$s을(를) 재생할 수 없습니다.</string>
     <string name="music">음악</string>

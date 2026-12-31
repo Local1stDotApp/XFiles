@@ -346,6 +346,8 @@ fun SettingsScreen(onBack: () -> Unit) {
                         }
                     }
                 }
+
+                MoreAppsGroup()
                 Spacer(Modifier.height(24.dp))
             }
         }
@@ -463,7 +465,7 @@ private fun LinkRow(title: String, modifier: Modifier = Modifier, address: Strin
 
 /** The mark of a row that goes on in another app. */
 @Composable
-private fun LeavesApp() {
+internal fun LeavesApp() {
     Icon(
         Icons.AutoMirrored.Outlined.OpenInNew,
         contentDescription = null,

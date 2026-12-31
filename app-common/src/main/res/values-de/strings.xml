@@ -278,6 +278,10 @@
     <string name="send_feedback">Feedback senden</string>
     <string name="feedback_tip_closed">„Feedback senden“ findest du jederzeit unter Einstellungen › Über</string>
     <string name="feedback_footer">XFiles erfasst keine Daten – was du uns sagst, zeigt uns, was wir verbessern müssen.</string>
+    <string name="more_apps">Mehr von Local1st</string>
+    <string name="more_apps_privli">Dateien und Zwischenablage an Geräte in der Nähe senden</string>
+    <string name="more_apps_toolbox">Praktische Alltagstools im Browser</string>
+    <string name="more_apps_footer">Kein Konto, keine Werbung, kein Tracking.</string>
     <string name="cancel_operation">Abbrechen</string>
     <string name="cannot_play">%1$s kann nicht abgespielt werden</string>
     <string name="music">Musik</string>

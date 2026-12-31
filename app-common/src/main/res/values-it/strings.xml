@@ -278,6 +278,10 @@
     <string name="send_feedback">Invia feedback</string>
     <string name="feedback_tip_closed">“Invia feedback” resta in Impostazioni › Informazioni</string>
     <string name="feedback_footer">XFiles non raccoglie dati: è da ciò che ci dici che capiamo cosa sistemare.</string>
+    <string name="more_apps">Altro da Local1st</string>
+    <string name="more_apps_privli">Invia file e appunti ai dispositivi vicini</string>
+    <string name="more_apps_toolbox">Strumenti di tutti i giorni nel browser</string>
+    <string name="more_apps_footer">Nessun account, nessuna pubblicità, nessun tracciamento.</string>
     <string name="cancel_operation">Annulla</string>
     <string name="cannot_play">Impossibile riprodurre %1$s</string>
     <string name="music">Musica</string>

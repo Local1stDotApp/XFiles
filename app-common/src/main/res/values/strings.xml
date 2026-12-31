@@ -278,6 +278,10 @@
     <string name="send_feedback">Send feedback</string>
     <string name="feedback_tip_closed">Send feedback stays in Settings › About</string>
     <string name="feedback_footer">XFiles collects no data, so what you tell us is how we learn what to fix.</string>
+    <string name="more_apps">More from Local1st</string>
+    <string name="more_apps_privli">Send files and clipboard to nearby devices</string>
+    <string name="more_apps_toolbox">Everyday tools in your browser</string>
+    <string name="more_apps_footer">No account, no ads, no tracking.</string>
     <string name="cancel_operation">Cancel</string>
     <string name="cannot_play">Cannot play %1$s</string>
     <string name="music">Music</string>

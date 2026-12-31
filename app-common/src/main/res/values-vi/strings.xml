@@ -278,6 +278,10 @@
     <string name="send_feedback">Gửi phản hồi</string>
     <string name="feedback_tip_closed">“Gửi phản hồi” luôn có trong Cài đặt › Giới thiệu</string>
     <string name="feedback_footer">XFiles không thu thập dữ liệu, nên những gì bạn chia sẻ là cách chúng tôi biết cần sửa gì.</string>
+    <string name="more_apps">Ứng dụng khác của Local1st</string>
+    <string name="more_apps_privli">Gửi tệp và bảng nhớ tạm tới thiết bị ở gần</string>
+    <string name="more_apps_toolbox">Công cụ hằng ngày ngay trong trình duyệt</string>
+    <string name="more_apps_footer">Không tài khoản, không quảng cáo, không theo dõi.</string>
     <string name="cancel_operation">Hủy</string>
     <string name="cannot_play">Không thể phát %1$s</string>
     <string name="music">Âm nhạc</string>

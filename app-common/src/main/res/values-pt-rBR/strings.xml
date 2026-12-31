@@ -278,6 +278,10 @@
     <string name="send_feedback">Enviar feedback</string>
     <string name="feedback_tip_closed">“Enviar feedback” continua em Configurações › Sobre</string>
     <string name="feedback_footer">O XFiles não coleta dados, então é pelo que você nos conta que sabemos o que corrigir.</string>
+    <string name="more_apps">Mais da Local1st</string>
+    <string name="more_apps_privli">Envie arquivos e a área de transferência para dispositivos próximos</string>
+    <string name="more_apps_toolbox">Ferramentas do dia a dia no navegador</string>
+    <string name="more_apps_footer">Sem conta, sem anúncios, sem rastreamento.</string>
     <string name="cancel_operation">Cancelar</string>
     <string name="cannot_play">Não é possível reproduzir %1$s</string>
     <string name="music">Música</string>

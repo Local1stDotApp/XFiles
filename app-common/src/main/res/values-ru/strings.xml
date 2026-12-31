@@ -280,6 +280,10 @@
     <string name="send_feedback">Отправить отзыв</string>
     <string name="feedback_tip_closed">«Отправить отзыв» всегда есть в разделе Настройки › О приложении</string>
     <string name="feedback_footer">XFiles не собирает данные, поэтому о том, что нужно исправить, мы узнаём только от вас.</string>
+    <string name="more_apps">Другие приложения Local1st</string>
+    <string name="more_apps_privli">Отправка файлов и буфера обмена на устройства рядом</string>
+    <string name="more_apps_toolbox">Полезные инструменты прямо в браузере</string>
+    <string name="more_apps_footer">Без аккаунта, рекламы и слежки.</string>
     <string name="cancel_operation">Отмена</string>
     <string name="cannot_play">Не удалось воспроизвести %1$s</string>
     <string name="music">Музыка</string>

@@ -87,7 +87,7 @@ fun SettingNote(text: String) {
 /**
  * A row of a [SettingsGroup]: a name, a value or a note in smaller type under it, and [end].
  * As much space above the words as under them, however many lines they take. [modifier] carries
- * the tap, or nothing.
+ * the tap, or nothing. [leading] stands before the words where a tinted [icon] won't do.
  */
 @Composable
 fun SettingRow(
@@ -97,6 +97,7 @@ fun SettingRow(
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
     icon: ImageVector? = null,
     iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    leading: (@Composable () -> Unit)? = null,
     end: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -109,6 +110,7 @@ fun SettingRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        leading?.invoke()
         if (icon != null) Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(24.dp))
         Column(Modifier.weight(1f).padding(vertical = 16.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)

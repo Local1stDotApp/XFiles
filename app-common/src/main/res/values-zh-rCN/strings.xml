@@ -276,6 +276,10 @@
     <string name="send_feedback">发送反馈</string>
     <string name="feedback_tip_closed">以后可在“设置 › 关于”里找到“发送反馈”</string>
     <string name="feedback_footer">XFiles 不收集任何数据，该修什么，全靠你告诉我们。</string>
+    <string name="more_apps">Local1st 的其他应用</string>
+    <string name="more_apps_privli">把文件和剪贴板发给附近的设备</string>
+    <string name="more_apps_toolbox">浏览器里的常用小工具</string>
+    <string name="more_apps_footer">无需账号，没有广告，没有追踪。</string>
     <string name="cancel_operation">取消</string>
     <string name="cannot_play">无法播放 %1$s</string>
     <string name="music">音乐</string>

@@ -282,6 +282,10 @@
     <string name="send_feedback">إرسال ملاحظات</string>
     <string name="feedback_tip_closed">تجد «إرسال ملاحظات» دائمًا في الإعدادات › حول</string>
     <string name="feedback_footer">لا يجمع XFiles أي بيانات، لذا نعرف ما يجب إصلاحه مما تخبرنا به.</string>
+    <string name="more_apps">المزيد من Local1st</string>
+    <string name="more_apps_privli">أرسل الملفات والحافظة إلى الأجهزة القريبة</string>
+    <string name="more_apps_toolbox">أدوات يومية في متصفحك</string>
+    <string name="more_apps_footer">بلا حساب، بلا إعلانات، بلا تتبّع.</string>
     <string name="cancel_operation">إلغاء</string>
     <string name="cannot_play">لا يمكن تشغيل %1$s</string>
     <string name="music">موسيقى</string>

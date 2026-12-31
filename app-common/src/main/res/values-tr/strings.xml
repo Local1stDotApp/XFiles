@@ -278,6 +278,10 @@
     <string name="send_feedback">Geri bildirim gönder</string>
     <string name="feedback_tip_closed">“Geri bildirim gönder” her zaman Ayarlar › Hakkında bölümünde</string>
     <string name="feedback_footer">XFiles veri toplamaz; neyi düzeltmemiz gerektiğini sizin anlattıklarınızdan öğreniriz.</string>
+    <string name="more_apps">Local1st’ten diğer uygulamalar</string>
+    <string name="more_apps_privli">Dosyaları ve panoyu yakındaki cihazlara gönderin</string>
+    <string name="more_apps_toolbox">Tarayıcınızda günlük kullanım araçları</string>
+    <string name="more_apps_footer">Hesap yok, reklam yok, izleme yok.</string>
     <string name="cancel_operation">İptal</string>
     <string name="cannot_play">%1$s oynatılamıyor</string>
     <string name="music">Müzik</string>

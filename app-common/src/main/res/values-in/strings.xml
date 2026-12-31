@@ -278,6 +278,10 @@
     <string name="send_feedback">Kirim masukan</string>
     <string name="feedback_tip_closed">“Kirim masukan” tetap ada di Pengaturan › Tentang</string>
     <string name="feedback_footer">XFiles tidak mengumpulkan data, jadi dari masukan Anda kami tahu apa yang perlu diperbaiki.</string>
+    <string name="more_apps">Lainnya dari Local1st</string>
+    <string name="more_apps_privli">Kirim file dan papan klip ke perangkat di sekitar</string>
+    <string name="more_apps_toolbox">Alat sehari-hari di browser Anda</string>
+    <string name="more_apps_footer">Tanpa akun, tanpa iklan, tanpa pelacakan.</string>
     <string name="cancel_operation">Batalkan</string>
     <string name="cannot_play">Tidak dapat memutar %1$s</string>
     <string name="music">Musik</string>

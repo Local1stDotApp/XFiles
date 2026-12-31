@@ -278,6 +278,10 @@
     <string name="send_feedback">傳送意見回饋</string>
     <string name="feedback_tip_closed">之後可在「設定 › 關於」裡找到「傳送意見回饋」</string>
     <string name="feedback_footer">XFiles 不收集任何資料，該修什麼，全靠你告訴我們。</string>
+    <string name="more_apps">Local1st 的其他 App</string>
+    <string name="more_apps_privli">把檔案和剪貼簿傳給附近的裝置</string>
+    <string name="more_apps_toolbox">瀏覽器裡的常用小工具</string>
+    <string name="more_apps_footer">不需帳號，沒有廣告，沒有追蹤。</string>
     <string name="cancel_operation">取消</string>
     <string name="cannot_play">無法播放 %1$s</string>
     <string name="music">音樂</string>
