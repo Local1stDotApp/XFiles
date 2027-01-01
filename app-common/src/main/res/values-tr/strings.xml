@@ -37,6 +37,7 @@
     <string name="open_as_video">Video olarak aç</string>
     <string name="open_as_hex">Hex olarak aç</string>
     <string name="open_with">Şununla aç…</string>
+    <string name="open_in_new_window">Yeni pencerede aç</string>
     <string name="system_info">Sistem bilgisi</string>
     <string name="uninstall">Kaldır</string>
     <string name="create_shortcut">Kısayol oluştur</string>
@@ -308,6 +309,14 @@
     <string name="unsaved_changes">Kaydedilmemiş değişiklikler</string>
     <string name="unsaved_changes_message">Düzenlemeleriniz kaydedilmedi.</string>
     <string name="discard">Vazgeç</string>
+    <string name="draft_title">Kaydedilmemiş değişiklikler geri yüklensin mi?</string>
+    <string name="draft_message">XFiles, %1$s içinde yazdıklarınızı sakladı. Bunlar henüz dosyaya kaydedilmedi.</string>
+    <string name="draft_message_changed">XFiles, %1$s içinde yazdıklarınızı sakladı. Dosyanın kendisi o zamandan beri değişti.</string>
+    <string name="changed_title">Dosya değişti</string>
+    <string name="changed_message">%1$s, siz açtıktan sonra değişti. “Üzerine yaz” bu değişikliklerin yerine düzenlemelerinizi kaydeder; “Yeniden yükle” yazdıklarınızı siler.</string>
+    <string name="save_a_copy">Bir kopya kaydet</string>
+    <string name="reload">Yeniden yükle</string>
+    <string name="open_xfiles">XFiles’ı aç</string>
     <string name="wrap_lines">Satırları kaydır</string>
     <string name="stop_wrapping">Satır kaydırmayı kapat</string>
     <string name="text_size">Metin boyutu</string>

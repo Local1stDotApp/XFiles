@@ -37,6 +37,7 @@
     <string name="open_as_video">वीडियो के रूप में खोलें</string>
     <string name="open_as_hex">हेक्स के रूप में खोलें</string>
     <string name="open_with">इसके साथ खोलें…</string>
+    <string name="open_in_new_window">नई विंडो में खोलें</string>
     <string name="system_info">सिस्टम की जानकारी</string>
     <string name="uninstall">अनइंस्टॉल करें</string>
     <string name="create_shortcut">शॉर्टकट बनाएं</string>
@@ -308,6 +309,14 @@
     <string name="unsaved_changes">बिना सहेजे परिवर्तन</string>
     <string name="unsaved_changes_message">आपके बदलाव सहेजे नहीं गए हैं।</string>
     <string name="discard">त्यागें</string>
+    <string name="draft_title">बिना सहेजे बदलाव पुनर्स्थापित करें?</string>
+    <string name="draft_message">आपने %1$s में जो लिखा था, उसे XFiles ने संभालकर रखा है। वह फ़ाइल में अभी सहेजा नहीं गया है।</string>
+    <string name="draft_message_changed">आपने %1$s में जो लिखा था, उसे XFiles ने संभालकर रखा है। तब से फ़ाइल खुद बदल गई है।</string>
+    <string name="changed_title">फ़ाइल बदल गई है</string>
+    <string name="changed_message">आपके खोलने के बाद %1$s बदल गई। ओवरराइट करने पर वे बदलाव मिट जाएँगे; फिर से लोड करने पर आपका लिखा हट जाएगा।</string>
+    <string name="save_a_copy">एक कॉपी सहेजें</string>
+    <string name="reload">फिर से लोड करें</string>
+    <string name="open_xfiles">XFiles खोलें</string>
     <string name="wrap_lines">लाइन रैप करें</string>
     <string name="stop_wrapping">लाइन रैप बंद करें</string>
     <string name="text_size">टेक्स्ट का आकार</string>

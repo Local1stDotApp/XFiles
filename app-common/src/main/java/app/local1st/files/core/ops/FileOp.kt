@@ -157,6 +157,19 @@ internal fun numberedName(stem: String, number: Int, ext: String = ""): String {
     return cutBetweenCharacters(stem, room).trimEnd() + suffix
 }
 
+/** [name], numbered until it is none of [taken]: `report (1).txt`. */
+internal fun uniqueName(name: String, isDir: Boolean, taken: Set<String>): String {
+    val dot = if (isDir) -1 else name.lastIndexOf('.')
+    val stem = if (dot > 0) name.substring(0, dot) else name
+    val ext = if (dot > 0) name.substring(dot) else ""
+    var i = 1
+    while (true) {
+        val candidate = numberedName(stem, i, ext)
+        if (candidate !in taken) return candidate
+        i++
+    }
+}
+
 private fun String.utf8Size(): Int = encodeToByteArray().size
 
 /** The longest start of [text] within [maxBytes] of UTF-8 that keeps each character whole. */

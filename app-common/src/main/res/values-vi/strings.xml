@@ -37,6 +37,7 @@
     <string name="open_as_video">Mở dưới dạng video</string>
     <string name="open_as_hex">Mở dưới dạng hex</string>
     <string name="open_with">Mở bằng…</string>
+    <string name="open_in_new_window">Mở trong cửa sổ mới</string>
     <string name="system_info">Thông tin hệ thống</string>
     <string name="uninstall">Gỡ cài đặt</string>
     <string name="create_shortcut">Tạo lối tắt</string>
@@ -308,6 +309,14 @@
     <string name="unsaved_changes">Thay đổi chưa lưu</string>
     <string name="unsaved_changes_message">Nội dung chưa được lưu.</string>
     <string name="discard">Bỏ thay đổi</string>
+    <string name="draft_title">Khôi phục các thay đổi chưa lưu?</string>
+    <string name="draft_message">XFiles đã giữ lại nội dung bạn nhập trong %1$s. Nội dung đó chưa được lưu vào tệp.</string>
+    <string name="draft_message_changed">XFiles đã giữ lại nội dung bạn nhập trong %1$s. Bản thân tệp đã thay đổi kể từ đó.</string>
+    <string name="changed_title">Tệp đã thay đổi</string>
+    <string name="changed_message">%1$s đã thay đổi sau khi bạn mở. Ghi đè sẽ thay thế các thay đổi đó; Tải lại sẽ bỏ nội dung bạn đã nhập.</string>
+    <string name="save_a_copy">Lưu bản sao</string>
+    <string name="reload">Tải lại</string>
+    <string name="open_xfiles">Mở XFiles</string>
     <string name="wrap_lines">Tự động xuống dòng</string>
     <string name="stop_wrapping">Tắt tự động xuống dòng</string>
     <string name="text_size">Cỡ chữ</string>

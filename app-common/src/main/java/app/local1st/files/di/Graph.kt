@@ -15,6 +15,7 @@ import app.local1st.files.core.prefs.SessionState
 import app.local1st.files.core.prefs.SettingsRepo
 import app.local1st.files.core.search.FileNameIndex
 import app.local1st.files.core.search.SearchEngine
+import app.local1st.files.core.text.TextDraftStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +24,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
 data class StartupSessionLoad(
@@ -53,6 +55,9 @@ object Graph {
         else null
     }
     val fsRegistry: FsRegistry = FsRegistry()
+
+    /** Text typed into files and not saved. Not in the backup: it can be from any file. */
+    val textDrafts: TextDraftStore by lazy { TextDraftStore(File(appContext.noBackupFilesDir, "text-drafts")) }
 
     /**
      * Favorites cached for synchronous reads while building pane roots.

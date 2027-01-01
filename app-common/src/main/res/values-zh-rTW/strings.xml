@@ -37,6 +37,7 @@
     <string name="open_as_video">以影片開啟</string>
     <string name="open_as_hex">以十六進位開啟</string>
     <string name="open_with">開啟方式…</string>
+    <string name="open_in_new_window">在新視窗中開啟</string>
     <string name="system_info">系統資訊</string>
     <string name="uninstall">解除安裝</string>
     <string name="create_shortcut">建立捷徑</string>
@@ -308,6 +309,14 @@
     <string name="unsaved_changes">未儲存的變更</string>
     <string name="unsaved_changes_message">內容尚未儲存。</string>
     <string name="discard">捨棄</string>
+    <string name="draft_title">要還原未儲存的變更嗎？</string>
+    <string name="draft_message">XFiles 保留了你在 %1$s 中輸入的內容，這些內容尚未儲存到檔案。</string>
+    <string name="draft_message_changed">XFiles 保留了你在 %1$s 中輸入的內容。此後檔案本身已有變更。</string>
+    <string name="changed_title">檔案已有變更</string>
+    <string name="changed_message">%1$s 在你開啟後有了變更。「覆寫」會取代這些變更，「重新載入」會捨棄你輸入的內容。</string>
+    <string name="save_a_copy">儲存副本</string>
+    <string name="reload">重新載入</string>
+    <string name="open_xfiles">開啟 XFiles</string>
     <string name="wrap_lines">自動換行</string>
     <string name="stop_wrapping">取消自動換行</string>
     <string name="text_size">文字大小</string>

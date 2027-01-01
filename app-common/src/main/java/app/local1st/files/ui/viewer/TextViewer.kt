@@ -16,9 +16,11 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -55,6 +57,7 @@ import androidx.compose.material.icons.outlined.TextDecrease
 import androidx.compose.material.icons.outlined.TextIncrease
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -145,25 +148,35 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import app.local1st.files.R
+import app.local1st.files.core.fs.CountingOutput
 import app.local1st.files.core.fs.FileChangedException
 import app.local1st.files.core.fs.FileStamp
 import app.local1st.files.core.fs.LocalFileSystem
+import app.local1st.files.core.fs.SavedFiles
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.fs.XId
 import app.local1st.files.core.fs.openEntry
+import app.local1st.files.core.ops.SaveJob
 import app.local1st.files.core.text.ArrayByteWindow
 import app.local1st.files.core.text.ByteWindow
+import app.local1st.files.core.text.DraftKeeper
 import app.local1st.files.core.text.EditCaret
 import app.local1st.files.core.text.EditDocument
 import app.local1st.files.core.text.FileByteWindow
 import app.local1st.files.core.text.MAX_ROW_BYTES
+import app.local1st.files.core.text.TextDraft
+import app.local1st.files.core.text.TextDraftStore
 import app.local1st.files.core.text.TextEncoding
 import app.local1st.files.core.text.TextMatch
 import app.local1st.files.core.text.TextMatches
 import app.local1st.files.core.text.TextRowIndex
 import app.local1st.files.core.text.TextRowIndexStore
 import app.local1st.files.core.text.detectTextEncoding
+import app.local1st.files.core.text.encodeText
+import app.local1st.files.core.text.encodingNamed
 import app.local1st.files.core.text.find
 import app.local1st.files.core.text.isTextCodingFailure
 import app.local1st.files.core.text.legacyEncodingHints
@@ -173,6 +186,7 @@ import app.local1st.files.core.util.AxmlDecoder
 import app.local1st.files.core.util.Format
 import app.local1st.files.di.Graph
 import app.local1st.files.ui.components.FloatingTopAppBar
+import app.local1st.files.ui.components.LocalUnsavedEdits
 import app.local1st.files.ui.components.TooltipIconButton
 import app.local1st.files.ui.components.UnsavedEdits
 import java.io.ByteArrayOutputStream
@@ -185,6 +199,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -192,6 +207,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 
 /** Schemes that can only be streamed get this much of their head; a real file gets all of it. */
@@ -220,8 +236,20 @@ private const val MAX_CACHED_ROW_CHARS = 4 * 1024 * 1024
 /** Where finished row tables are kept between openings of the same large file. */
 private const val ROW_INDEX_CACHE_DIR = "text-row-index"
 
-/** What leaving would do once unsaved edits are discarded. */
-private enum class UnsavedPrompt { StopEditing, Close }
+/** The question about unsaved edits, and what goes on once they are discarded. */
+private class UnsavedPrompt(val then: () -> Unit)
+
+/** How the text goes to disk: into the file it was read from, over whatever is there now, or beside it. */
+private enum class SaveAs { Edits, Overwrite, Copy }
+
+/** The name of the file the text is in now, or null when it was not written. */
+private class SaveResult(val savedAs: String?, val isNew: Boolean = false)
+
+/** The file changed since it was opened, or is [gone]. */
+private class ChangedPrompt(val gone: Boolean)
+
+/** A save that takes longer than this shows how far it is. */
+private const val SLOW_SAVE_MILLIS = 500L
 
 /** What the editor could not do, for the viewer to put into words. */
 private enum class EditorNotice { LimitReached, CannotRead, CannotDecode }
@@ -261,7 +289,6 @@ fun TextViewer(
     startEditing: Boolean = false,
     actions: ViewerActions,
     onClose: () -> Unit,
-    onFileChanged: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val cannotRead = stringResource(R.string.cannot_read, entry.name)
@@ -270,7 +297,6 @@ fun TextViewer(
     val cannotDecodeText = stringResource(R.string.cannot_decode_text)
     val editLimitReached = stringResource(R.string.edit_limit_reached)
     val fileChangedOnDisk = stringResource(R.string.file_changed_on_disk, entry.name)
-    val saved = stringResource(R.string.saved, entry.name)
     var reloads by remember { mutableStateOf(0) }
     var editing by remember { mutableStateOf(false) }
     var editDocument by remember { mutableStateOf<EditDocument?>(null) }
@@ -282,11 +308,25 @@ fun TextViewer(
     var preparingEdit by remember { mutableStateOf(false) }
     var feedback by remember { mutableStateOf<String?>(null) }
     var unsavedPrompt by remember { mutableStateOf<UnsavedPrompt?>(null) }
+    // What the person asked for while a save was under way.
+    var afterSave by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var changedPrompt by remember { mutableStateOf<ChangedPrompt?>(null) }
+    // The draft of the text in the editor, kept until that is saved or given up.
+    var draftKeeper by remember { mutableStateOf<DraftKeeper?>(null) }
+    var draftFound by remember(entry.id) { mutableStateOf<TextDraftStore.Found?>(null) }
+    var restoring by remember(entry.id) { mutableStateOf<TextDraftStore.Found?>(null) }
+    // How many times to look for a draft, and how many times that is done.
+    var draftLooks by remember { mutableIntStateOf(1) }
+    var draftLooked by remember(entry.id) { mutableIntStateOf(0) }
     // Compose mirror of [EditDocument.isDirty]: the document flag is not snapshot state, so a
     // same-line keystroke would not recompose and BackHandler would stay off.
     var editDirty by remember { mutableStateOf(false) }
     var initialEditPending by remember(entry.id, startEditing) { mutableStateOf(startEditing) }
     val scope = rememberCoroutineScope()
+    // The save under way.
+    var saveJob by remember { mutableStateOf<SaveJob?>(null) }
+    // False once the viewer is gone, for a save that ends after it.
+    var inUse by remember { mutableStateOf(true) }
     val editorFocus = remember { FocusRequester() }
     val editorHandle = remember { EditorHandle() }
     val find = remember { TextFind() }
@@ -337,49 +377,111 @@ fun TextViewer(
     fun syncEditState() {
         editDirty = editDocument?.isDirty == true
         editGen++
+        draftKeeper?.changed()
     }
 
-    fun leaveEditMode() {
+    /** [keepDraft]: the text was neither saved nor given up, and is offered again. */
+    fun leaveEditMode(keepDraft: Boolean = false) {
+        if (keepDraft) draftKeeper?.close() else draftKeeper?.drop()
+        draftKeeper = null
         editing = false
         editDocument = null
         unsavedPrompt = null
+        changedPrompt = null
         editDirty = false
     }
 
-    fun save() {
+    /** Shows [doc] in the editor, with the caret where [row] and [column] say. */
+    fun edit(doc: EditDocument, row: Int, column: Int, draft: TextDraftStore.Slot) {
+        val stamp = document.stamp ?: FileStamp(0L, 0L)
+        draftKeeper = DraftKeeper(
+            slot = draft,
+            scope = Graph.appScope + Dispatchers.IO,
+            revision = { doc.revision },
+            draft = { doc.unsaved().takeIf { it.stretches.isNotEmpty() }?.let { TextDraft(entry.id, stamp, it) } },
+        )
+        editDocument = doc
+        editDirty = doc.isDirty
+        editFocusLine = row
+        editFocusColumn = column
+        editGen++
+        editing = true
+    }
+
+    /**
+     * Runs on the app's scope: closing the viewer, or its window, does not cut a save short. What
+     * it does to the viewer afterwards then goes nowhere.
+     */
+    fun save(how: SaveAs = SaveAs.Edits) {
         if (saving) return
         val doc = editDocument ?: return
-        val stamp = document.stamp
+        val shown = document
+        val drafts = draftKeeper
         saving = true
-        scope.launch {
+        changedPrompt = null
+        shown.hold()
+        val job = SaveJob(entry.name, context.getString(R.string.save), file?.length() ?: 0L)
+        saveJob = job
+        Graph.appScope.launch(Dispatchers.Main.immediate) {
+            val slow = launch {
+                delay(SLOW_SAVE_MILLIS)
+                job.show()
+            }
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    // The field is read-only while this runs, so the document cannot change
-                    // between the edits being taken here and their being written.
-                    val edits = doc.edits()
                     // LocalFileSystem preserves this editor's atomic File replacement where
                     // permitted and owns the narrow API 26-29 secondary-volume SAF fallback.
                     val fs = Graph.fsRegistry.forId(entry.id) as LocalFileSystem
-                    fs.replaceRanges(entry, edits, stamp)
+                    // The field is read-only while this runs, so the document cannot change
+                    // between its text being taken here and being written.
+                    when (how) {
+                        SaveAs.Edits ->
+                            if (fs.replaceRanges(entry, doc.edits(), shown.stamp, job::onWritten)) SaveResult(entry.name)
+                            // A leftover from an earlier save was restored instead of these edits;
+                            // their offsets no longer mean anything against it.
+                            else SaveResult(null)
+                        SaveAs.Overwrite -> {
+                            val isNew = file?.exists() == false
+                            fs.overwrite(entry) { doc.writeTo(CountingOutput(it, job::onWritten)) }
+                            SaveResult(entry.name, isNew)
+                        }
+                        SaveAs.Copy -> {
+                            val copy = fs.saveCopy(entry) { doc.writeTo(CountingOutput(it, job::onWritten)) }
+                            SavedFiles.tell(copy.id, isNew = true, by = shown)
+                            SaveResult(copy.name)
+                        }
+                    }
                 }
             }
+            slow.cancel()
+            job.end()
+            shown.release()
+            result.onSuccess {
+                // The draft goes here and not with the editor, which may be gone by now.
+                if (it.savedAs != null) drafts?.drop()
+                if (how != SaveAs.Copy) SavedFiles.tell(entry.id, it.isNew, by = shown)
+            }
             saving = false
+            saveJob = null
+            val then = afterSave
             result.fold(
-                onSuccess = { wroteReplacement ->
-                    // Either way the file on disk changed, and the folder listing is behind it.
-                    onFileChanged()
-                    if (wroteReplacement) {
-                        leaveEditMode()
-                        feedback = saved
-                    } else {
-                        // A leftover from an earlier save was restored instead of these edits;
-                        // their offsets no longer mean anything against it. Reload and start over.
-                        leaveEditMode()
-                        feedback = saveFailed
-                    }
+                onSuccess = {
+                    afterSave = null
+                    leaveEditMode(keepDraft = it.savedAs == null)
+                    feedback = it.savedAs?.let { name -> context.getString(R.string.saved, name) } ?: saveFailed
+                    // Whatever happened, the file is not the one that was read.
                     reloads++
+                    if (it.savedAs == null) draftLooks++ else if (inUse) then?.invoke()
                 },
                 onFailure = {
+                    if (it is FileChangedException && how == SaveAs.Edits) {
+                        // [afterSave] waits for the answer.
+                        changedPrompt = ChangedPrompt(gone = file?.exists() == false)
+                        return@fold
+                    }
+                    afterSave = null
+                    // Cancelled from its card or notification: the text is still in the editor.
+                    if (it is CancellationException) return@fold
                     feedback = when {
                         it is FileChangedException -> fileChangedOnDisk
                         isTextCodingFailure(it) -> cannotEncodeText
@@ -412,12 +514,7 @@ fun TextViewer(
                         notice(EditorNotice.CannotRead)
                         return@fold
                     }
-                    editDocument = doc
-                    editDirty = false
-                    editFocusLine = loaded.row
-                    editFocusColumn = loaded.column
-                    editGen++
-                    editing = true
+                    edit(doc, loaded.row, loaded.column, Graph.textDrafts.open(entry.id))
                 },
                 onFailure = {
                     if (isTextCodingFailure(it)) notice(EditorNotice.CannotDecode) else notice(EditorNotice.CannotRead, it)
@@ -428,26 +525,67 @@ fun TextViewer(
         }
     }
 
-    fun toggleEditing() {
-        if (editing) {
-            if (editDocument?.isDirty == true) {
-                unsavedPrompt = UnsavedPrompt.StopEditing
-                return
-            }
-            leaveEditMode()
-            return
+    /**
+     * Goes on with [then] when nothing typed is lost by it. Else asks first; a save under way is
+     * let finish, and [then] waits for it.
+     */
+    fun leave(then: () -> Unit) {
+        when {
+            saving -> afterSave = then
+            editing && editDocument?.isDirty == true -> unsavedPrompt = UnsavedPrompt(then)
+            else -> then()
         }
-        startEditing(firstVisibleRow)
     }
 
-    fun requestClose() {
-        if (saving) return
-        if (editing && editDocument?.isDirty == true) {
-            unsavedPrompt = UnsavedPrompt.Close
-            return
+    /** Opens the editor with [found] in it, as text that is not saved yet. */
+    fun restoreDraft(found: TextDraftStore.Found) {
+        if (preparingEdit) return
+        val doc = document.editDocument() ?: return
+        preparingEdit = true
+        scope.launch {
+            val slot = Graph.textDrafts.take(found)
+            val result = withContext(Dispatchers.IO) { runCatching { doc.restore(found.draft.text) } }
+            preparingEdit = false
+            val caret = result.getOrNull()
+            when {
+                // Another window has it meanwhile.
+                slot == null -> Unit
+                caret != null -> {
+                    edit(doc, caret.line, caret.column, slot)
+                    draftKeeper?.changed()
+                }
+                else -> {
+                    // Only a stretch of a large file, whose place in it is not there any more. It
+                    // goes into a file of its own rather than somewhere it does not belong.
+                    val copy = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val fs = Graph.fsRegistry.forId(entry.id) as LocalFileSystem
+                            fs.saveCopy(entry) { out ->
+                                for (stretch in found.draft.text.stretches) {
+                                    out.write(encodeText(stretch.text, document.encoding.value.charset))
+                                }
+                            }
+                        }
+                    }
+                    copy.onSuccess {
+                        SavedFiles.tell(it.id, isNew = true, by = document)
+                        slot.drop()
+                        feedback = context.getString(R.string.saved, it.name)
+                    }.onFailure {
+                        slot.leave()
+                        slot.release()
+                        feedback = fileChangedOnDisk
+                    }
+                }
+            }
         }
-        closeViewer()
     }
+
+    fun toggleEditing() {
+        if (editing) leave { leaveEditMode() } else startEditing(firstVisibleRow)
+    }
+
+    fun requestClose() = leave { closeViewer() }
 
     val canFind = opened && rowCount > 0 && !saving
 
@@ -462,7 +600,54 @@ fun TextViewer(
     }
 
     TextFindRunner(find, editDocument, editGen) { query, onFound -> document.find(query, onFound) }
-    LaunchedEffect(initialEditPending, canEdit, opened) {
+    LaunchedEffect(entry.id, canEdit, draftLooks) {
+        val look = draftLooks
+        if (!canEdit || draftLooked == look) return@LaunchedEffect
+        val found = withContext(Dispatchers.IO) { Graph.textDrafts.newest(entry.id) }
+        draftLooked = look
+        // Typed already: the draft is offered the next time.
+        if (!editing && !preparingEdit) draftFound = found
+    }
+    // A draft is typed in the encoding it was typed in, and needs the whole file read once.
+    LaunchedEffect(restoring, document, opened, complete) {
+        val found = restoring ?: return@LaunchedEffect
+        if (!opened || !complete) return@LaunchedEffect
+        val typedIn = found.draft.text.charsetName
+        val encoding = encodingNamed(typedIn)
+        if (encoding != null && document.encoding.value.charset.name() != typedIn && encodingOverride != encoding) {
+            encodingOverride = encoding
+            return@LaunchedEffect
+        }
+        restoring = null
+        restoreDraft(found)
+    }
+    // Written by another editor of this app. With something typed here, saving asks.
+    LaunchedEffect(document, entry.id) {
+        SavedFiles.events.collect { saved ->
+            if (saved.id != entry.id || saved.by === document || saving || preparingEdit) return@collect
+            if (editing) {
+                if (editDocument?.isDirty == true) return@collect
+                leaveEditMode()
+            }
+            reloads++
+        }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { draftKeeper?.flush() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        draftKeeper?.flush()
+        saveJob?.show()
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            inUse = false
+            saveJob?.show()
+            draftKeeper?.close()
+        }
+    }
+    LaunchedEffect(initialEditPending, canEdit, opened, draftLooked, draftFound, restoring) {
+        // A draft of a file of this name comes first.
+        if (draftLooked != draftLooks || draftFound != null || restoring != null) return@LaunchedEffect
+        if (initialEditPending && editing) initialEditPending = false
         if (initialEditPending && canEdit && opened) {
             initialEditPending = false
             toggleEditing()
@@ -474,15 +659,16 @@ fun TextViewer(
     LaunchedEffect(gone, editing, editDirty, saving) {
         if (gone && !saving && !(editing && editDirty)) closeViewer()
     }
-    // Dirty buffer: prompt. In-flight save: pop would cancel the write. A clean editor
-    // leaves predictive back to the screen host.
+    // Dirty buffer: prompt. In-flight save: wait for it. A clean editor leaves predictive back
+    // to the screen host.
     BackHandler(enabled = saving || (editing && editDirty)) { requestClose() }
-    val leave by rememberUpdatedState(::requestClose)
+    val leaveLatest by rememberUpdatedState(::leave)
+    val unsavedEdits = LocalUnsavedEdits.current
     if (saving || (editing && editDirty)) {
-        DisposableEffect(Unit) {
-            val ask = { leave() }
-            UnsavedEdits.leave = ask
-            onDispose { if (UnsavedEdits.leave === ask) UnsavedEdits.leave = null }
+        DisposableEffect(unsavedEdits, entry.id) {
+            val editor = UnsavedEdits.Editor(entry.id) { then -> leaveLatest(then) }
+            unsavedEdits.add(editor)
+            onDispose { unsavedEdits.remove(editor) }
         }
     }
     BackHandler(enabled = find.open) { closeFind() }
@@ -698,11 +884,8 @@ fun TextViewer(
             confirmButton = {
                 Button(
                     onClick = {
-                        unsavedPrompt = null
-                        when (prompt) {
-                            UnsavedPrompt.StopEditing -> leaveEditMode()
-                            UnsavedPrompt.Close -> closeViewer()
-                        }
+                        leaveEditMode()
+                        prompt.then()
                     },
                 ) { Text(stringResource(R.string.discard)) }
             },
@@ -713,6 +896,87 @@ fun TextViewer(
             },
         )
     }
+    changedPrompt?.let { prompt ->
+        ChangedDialog(
+            name = entry.name,
+            canReload = !prompt.gone,
+            onOverwrite = { save(SaveAs.Overwrite) },
+            onSaveCopy = { save(SaveAs.Copy) },
+            onReload = {
+                afterSave = null
+                leaveEditMode()
+                reloads++
+            },
+            onDismiss = {
+                afterSave = null
+                changedPrompt = null
+            },
+        )
+    }
+    draftFound?.let { found ->
+        val unchanged = found.draft.stamp == document.stamp
+        AlertDialog(
+            // The draft stays, and is offered again the next time.
+            onDismissRequest = { draftFound = null },
+            title = { Text(stringResource(R.string.draft_title)) },
+            text = {
+                Text(stringResource(if (unchanged) R.string.draft_message else R.string.draft_message_changed, entry.name))
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        initialEditPending = false
+                        draftFound = null
+                        restoring = found
+                    },
+                ) { Text(stringResource(R.string.restore)) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        draftFound = null
+                        scope.launch {
+                            withContext(Dispatchers.IO) { Graph.textDrafts.discard(found) }
+                            // Two editors of the file may have left one each.
+                            draftLooks++
+                        }
+                    },
+                ) { Text(stringResource(R.string.discard)) }
+            },
+        )
+    }
+}
+
+/** What to do with typed text whose file is not the one it was typed into any more. */
+@Composable
+private fun ChangedDialog(
+    name: String,
+    canReload: Boolean,
+    onOverwrite: () -> Unit,
+    onSaveCopy: () -> Unit,
+    onReload: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.changed_title)) },
+        text = { Text(stringResource(R.string.changed_message, name)) },
+        confirmButton = {
+            // Wraps where a large font or a long translation makes them wider than the dialog.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                val losing = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+                if (canReload) {
+                    TextButton(onClick = onReload, colors = losing) { Text(stringResource(R.string.reload)) }
+                }
+                TextButton(onClick = onOverwrite, colors = losing) { Text(stringResource(R.string.overwrite)) }
+                Button(onClick = onSaveCopy) { Text(stringResource(R.string.save_a_copy)) }
+            }
+        },
+    )
 }
 
 /**
@@ -2177,6 +2441,7 @@ private class TextDocument(
     private var window: ByteWindow? = null
     private var index: TextRowIndex? = null
     private var closed = false
+    private var holds = 0
 
     fun start() {
         scope.launch {
@@ -2289,10 +2554,20 @@ private class TextDocument(
         }
     }
 
+    /** Keeps the bytes readable past [close], until [release]: a save may still need them. */
+    fun hold() {
+        synchronized(this) { holds++ }
+    }
+
+    fun release() {
+        val done = synchronized(this) { window.takeIf { --holds == 0 && closed } }
+        done?.let { runCatching { it.close() } }
+    }
+
     fun close() {
         val open = synchronized(this) {
             closed = true
-            window
+            window.takeIf { holds == 0 }
         }
         scope.cancel()
         open?.let { runCatching { it.close() } }

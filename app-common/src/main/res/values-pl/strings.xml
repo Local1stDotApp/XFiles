@@ -37,6 +37,7 @@
     <string name="open_as_video">Otwórz jako film</string>
     <string name="open_as_hex">Otwórz jako HEX</string>
     <string name="open_with">Otwórz za pomocą…</string>
+    <string name="open_in_new_window">Otwórz w nowym oknie</string>
     <string name="system_info">Informacje o systemie</string>
     <string name="uninstall">Odinstaluj</string>
     <string name="create_shortcut">Utwórz skrót</string>
@@ -310,6 +311,14 @@
     <string name="unsaved_changes">Niezapisane zmiany</string>
     <string name="unsaved_changes_message">Zmiany nie zostały zapisane.</string>
     <string name="discard">Odrzuć</string>
+    <string name="draft_title">Przywrócić niezapisane zmiany?</string>
+    <string name="draft_message">XFiles zachował to, co wpisano w pliku %1$s. Nie zapisano tego jeszcze w pliku.</string>
+    <string name="draft_message_changed">XFiles zachował to, co wpisano w pliku %1$s. Sam plik zmienił się od tego czasu.</string>
+    <string name="changed_title">Plik się zmienił</string>
+    <string name="changed_message">Plik %1$s zmienił się po otwarciu. Zastąpienie usunie tamte zmiany, a ponowne wczytanie odrzuci to, co wpisano.</string>
+    <string name="save_a_copy">Zapisz kopię</string>
+    <string name="reload">Wczytaj ponownie</string>
+    <string name="open_xfiles">Otwórz XFiles</string>
     <string name="wrap_lines">Zawijaj wiersze</string>
     <string name="stop_wrapping">Nie zawijaj wierszy</string>
     <string name="text_size">Rozmiar tekstu</string>

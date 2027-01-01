@@ -14,6 +14,7 @@ import app.local1st.files.core.fs.AppsFileSystem
 import app.local1st.files.core.fs.DeleteDisposition
 import app.local1st.files.core.fs.EntryKind
 import app.local1st.files.core.fs.SafFileSystem
+import app.local1st.files.core.fs.SavedFiles
 import app.local1st.files.core.fs.TrashFileSystem
 import app.local1st.files.core.fs.TrashPaths
 import app.local1st.files.core.fs.priv.PrivilegedAccess
@@ -156,7 +157,23 @@ class MainViewModel : ViewModel() {
      */
     val deletedMeanwhile: StateFlow<Set<String>> = _deletedMeanwhile.asStateFlow()
 
+    /** The editors of this window with something typed and not saved. */
+    val unsavedEdits = UnsavedEdits()
+
+    /**
+     * Opens [request] in the viewer, in the place of the file that is open there. Something typed
+     * into that one and not saved is asked about first, as when it is closed.
+     */
     private fun showViewer(request: ViewerRequest) {
+        if (request is ViewerRequest.Text && unsavedEdits.holds(request.entry.id)) {
+            // Open already, with what was typed: that is what the person comes back to.
+            navigation.returnToBrowser(keepTop = screenBackStack.last().screen is AppScreen.Viewer)
+            return
+        }
+        unsavedEdits.leave { presentViewer(request) }
+    }
+
+    private fun presentViewer(request: ViewerRequest) {
         _deletedMeanwhile.value = emptySet()
         if (PaneTools.open(PaneToolKind.VIEWER, request.toolId())) {
             paneViewer.value = request
@@ -264,6 +281,18 @@ class MainViewModel : ViewModel() {
                     snackbarActions.tryEmit(
                         SnackbarAction(event.message, text(R.string.undo)) { undoDelete(undo) },
                     )
+                }
+            }
+        }
+        viewModelScope.launch {
+            SavedFiles.events.collect { saved ->
+                if (saved.isNew) {
+                    XId.parent(saved.id)?.let { parent ->
+                        panes.forEach { it.refresh(parent) }
+                        refreshListedFile(parent)
+                    }
+                } else {
+                    refreshListedFile(saved.id)
                 }
             }
         }
@@ -753,9 +782,9 @@ class MainViewModel : ViewModel() {
         dialog.value = null
         activeCtrl.clearSelection()
         // Typed text is not given up for this: the editor asks, and the browser comes after it.
-        val leaveEditor = UnsavedEdits.leave.takeIf { screenBackStack.last().screen is AppScreen.Viewer }
-        navigation.returnToBrowser(keepTop = leaveEditor != null)
-        leaveEditor?.invoke()
+        val editing = !unsavedEdits.isEmpty && screenBackStack.last().screen is AppScreen.Viewer
+        navigation.returnToBrowser(keepTop = editing)
+        if (editing) unsavedEdits.leave { navigation.returnToBrowser() }
         viewModelScope.launch {
             val entries = withContext(Dispatchers.IO) {
                 runCatching { content.entries(Graph.appContext, Graph.freshMountedVolumePaths()) }

@@ -2,6 +2,7 @@ package app.local1st.files.core.fs
 
 import android.os.Build
 import app.local1st.files.core.fs.priv.PrivilegedAccess
+import app.local1st.files.core.ops.uniqueName
 import app.local1st.files.core.util.FileTypes
 import java.io.File
 import java.io.FileInputStream
@@ -702,18 +703,33 @@ class LocalFileSystem(
      * second copy's worth of free space. In-place writes are not atomic, so small files — where
      * the rewrite is cheap — keep the rename.
      *
+     * Holds the file's lock throughout (see [FileSaveLocks]). [onWritten] hears how much of the
+     * new file is written so far; what it throws ends the save, with the file as it was.
+     *
      * @return true if the edits were written; false if a previous complete tmp was restored
      *   instead, so the caller must reload from disk rather than treat its buffers as saved.
      */
-    fun replaceRanges(entry: XEntry, edits: List<ByteRangeEdit>, expected: FileStamp? = null): Boolean =
+    fun replaceRanges(
+        entry: XEntry,
+        edits: List<ByteRangeEdit>,
+        expected: FileStamp? = null,
+        onWritten: (Long) -> Unit = {},
+    ): Boolean =
         try {
-            replaceRangesOf(entry, edits, expected)
+            FileSaveLocks.withLock(File(entry.localPath ?: entry.path)) {
+                replaceRangesOf(entry, edits, expected, onWritten)
+            }
         } finally {
             // The index holds the file's size and time.
             onChanged(File(entry.localPath ?: entry.path).path)
         }
 
-    private fun replaceRangesOf(entry: XEntry, edits: List<ByteRangeEdit>, expected: FileStamp?): Boolean {
+    private fun replaceRangesOf(
+        entry: XEntry,
+        edits: List<ByteRangeEdit>,
+        expected: FileStamp?,
+        onWritten: (Long) -> Unit,
+    ): Boolean {
         val target = File(entry.localPath ?: entry.path)
         // RandomAccessFile and FileInputStream follow links. A trashed symlink must not
         // write the live target.
@@ -748,9 +764,11 @@ class LocalFileSystem(
         leftovers.forEach { if (intact || it.length() <= target.length()) it.delete() }
         if (sorted.isEmpty()) return true
         if (writeInPlaceIfSameLength(target, sorted)) return true
+        // Splicing a large file takes a while, and another app does not know about the lock.
+        val spliced = FileStamp.of(target)
         val created = newXfilesTmp(parent, entry.name)
         try {
-            writeSpliced(created, target, sorted)
+            writeSpliced(created, target, sorted, onWritten)
         } catch (e: Throwable) {
             created.delete()
             rethrowIfCancelled(e)
@@ -760,10 +778,92 @@ class LocalFileSystem(
             // from that intact file, never from a half-written tmp.
             return writeRangeViaSaf(target, entry, sorted, staged = null, spliceError)
         }
+        if (expected != null && !spliced.matches(target)) {
+            created.delete()
+            throw FileChangedException(entry.name)
+        }
         val tmp = markReady(created, parent, entry.name)
         commitStaged(tmp, target, entry)
         listXfilesTmps(parent, entry.name).forEach { it.delete() }
         return true
+    }
+
+    /**
+     * Makes what [write] writes the whole file, whatever is there by now, or nothing at all: the
+     * file may have changed since it was read, and it may be gone. It is written to a sibling
+     * first, so a failure leaves the file as it is.
+     */
+    fun overwrite(entry: XEntry, write: (OutputStream) -> Unit) {
+        val target = File(entry.localPath ?: entry.path)
+        refuseBinSymlink(target, entry.name, open = false)
+        val parent = target.parentFile ?: throw IOException("Cannot save ${entry.name}")
+        try {
+            FileSaveLocks.withLock(target) {
+                val direct = runCatching { newXfilesTmp(parent, entry.name) }
+                val staged = direct.getOrElse { failure ->
+                    val error = failure as? IOException ?: IOException("Cannot save ${entry.name}", failure)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) throw error
+                    // Only a grant can write in this folder. Whole on this side first: opening
+                    // the document for writing empties it.
+                    File.createTempFile("save", null)
+                }
+                try {
+                    staged.outputStream().use(write)
+                    if (direct.isSuccess) {
+                        val ready = markReady(staged, parent, entry.name)
+                        try {
+                            commitStaged(ready, target, entry)
+                        } catch (e: Throwable) {
+                            // Here nothing but the rename touches the file, so it is as it was.
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ready.delete()
+                            throw e
+                        }
+                    } else {
+                        val error = IOException("Cannot save ${entry.name}")
+                        try {
+                            writeRangeViaSaf(target, entry, emptyList(), staged, error)
+                        } catch (e: IOException) {
+                            // The document may be empty already: once more.
+                            writeRangeViaSaf(target, entry, emptyList(), staged, e)
+                        }
+                    }
+                } finally {
+                    staged.delete()
+                }
+                // What earlier saves left behind is older than this.
+                listXfilesTmps(parent, entry.name).forEach { it.delete() }
+            }
+        } finally {
+            onChanged(target.path)
+        }
+    }
+
+    /**
+     * Writes a new file beside [entry] with what [write] writes, under the next free name, and
+     * returns it: `report (1).txt` beside `report.txt`.
+     */
+    fun saveCopy(entry: XEntry, write: (OutputStream) -> Unit): XEntry {
+        val source = File(entry.localPath ?: entry.path)
+        val folder = source.parentFile ?: throw IOException("Cannot save ${entry.name}")
+        val parent = XEntry(id = XId.file(folder.path), name = folder.name, isDir = true, canWrite = true)
+        val taken = folder.list().orEmpty().toHashSet()
+        while (true) {
+            val name = uniqueName(source.name, isDir = false, taken)
+            val copy = try {
+                createFile(parent, name)
+            } catch (_: FileAlreadyExistsException) {
+                // Another spelling of it, or it came just now.
+                taken += name
+                continue
+            }
+            try {
+                overwrite(copy, write)
+            } catch (e: Throwable) {
+                runCatching { delete(copy) }
+                throw e
+            }
+            return copy
+        }
     }
 
     /**
@@ -1029,8 +1129,8 @@ class LocalFileSystem(
         if (e is CancellationException || e is InterruptedException) throw e
     }
 
-    private fun writeSpliced(tmp: File, source: File, edits: List<ByteRangeEdit>) {
-        tmp.outputStream().use { spliceTo(it, source, edits) }
+    private fun writeSpliced(tmp: File, source: File, edits: List<ByteRangeEdit>, onWritten: (Long) -> Unit) {
+        tmp.outputStream().use { spliceTo(CountingOutput(it, onWritten), source, edits) }
     }
 
     /** [source] with each of [edits] (sorted, non-overlapping) put in place of its range. */

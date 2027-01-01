@@ -137,12 +137,6 @@ class TrashStore(
     private val busyBinOwners = HashMap<String, Long>()
 
     /**
-     * One editor-temp merge at a time. Separate from [gate] so the folder picker
-     * inside a merge does not freeze bin refresh.
-     */
-    private val recoverGate = Any()
-
-    /**
      * Bucket ids claimed while the directory is created outside [gate].
      * The SAF picker must not sit on this monitor.
      */
@@ -736,8 +730,10 @@ class TrashStore(
         // A normal open has no editor sibling. Do not take a lock just to see that.
         if (!hasEditorSibling(file, parentOwners)) return
         // Open and trash can both merge the same ready sibling. The copy truncates
-        // the destination, so the two must not overlap. This is not the bin monitor.
-        synchronized(recoverGate) { recoverTreeLocked(file, changed) }
+        // the destination, so the two must not overlap. The sibling may also belong to a save
+        // under way, which holds the same lock: once it is done there is nothing to merge.
+        // This is not the bin monitor, so a folder picker inside a merge does not freeze that.
+        FileSaveLocks.withLock(file) { recoverTreeLocked(file, changed) }
     }
 
     private fun recoverDirectory(dir: File, changed: MutableSet<String>) {

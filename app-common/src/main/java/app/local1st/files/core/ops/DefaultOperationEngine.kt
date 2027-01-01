@@ -1350,19 +1350,6 @@ class DefaultOperationEngine(
         }
     }
 
-
-    private fun uniqueName(name: String, isDir: Boolean, taken: Set<String>): String {
-        val dot = if (isDir) -1 else name.lastIndexOf('.')
-        val stem = if (dot > 0) name.substring(0, dot) else name
-        val ext = if (dot > 0) name.substring(dot) else ""
-        var i = 1
-        while (true) {
-            val candidate = numberedName(stem, i, ext)
-            if (candidate !in taken) return candidate
-            i++
-        }
-    }
-
     private fun titleFor(op: FileOp): String = when (op) {
         is FileOp.Copy ->
             "${if (op.move) "Moving" else "Copying"} ${countLabel(op.sources.size)}"

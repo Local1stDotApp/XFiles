@@ -37,6 +37,7 @@
     <string name="open_as_video">فتح كفيديو</string>
     <string name="open_as_hex">فتح بصيغة ست عشرية</string>
     <string name="open_with">فتح باستخدام…</string>
+    <string name="open_in_new_window">فتح في نافذة جديدة</string>
     <string name="system_info">معلومات النظام</string>
     <string name="uninstall">إلغاء التثبيت</string>
     <string name="create_shortcut">إنشاء اختصار</string>
@@ -312,6 +313,14 @@
     <string name="unsaved_changes">تغييرات غير محفوظة</string>
     <string name="unsaved_changes_message">لم يتم حفظ التعديلات.</string>
     <string name="discard">تجاهل</string>
+    <string name="draft_title">هل تريد استعادة التغييرات غير المحفوظة؟</string>
+    <string name="draft_message">احتفظ XFiles بما كتبته في %1$s، ولم يُحفظ في الملف بعد.</string>
+    <string name="draft_message_changed">احتفظ XFiles بما كتبته في %1$s، وقد تغيّر الملف نفسه منذ ذلك الحين.</string>
+    <string name="changed_title">تغيّر الملف</string>
+    <string name="changed_message">تغيّر %1$s بعد أن فتحته. «استبدال» يستبدل تلك التغييرات، و«إعادة التحميل» تتجاهل ما كتبته.</string>
+    <string name="save_a_copy">حفظ نسخة</string>
+    <string name="reload">إعادة التحميل</string>
+    <string name="open_xfiles">فتح XFiles</string>
     <string name="wrap_lines">التفاف الأسطر</string>
     <string name="stop_wrapping">إيقاف الالتفاف</string>
     <string name="text_size">حجم النص</string>

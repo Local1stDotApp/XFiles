@@ -37,6 +37,7 @@
     <string name="open_as_video">Ouvrir sous forme de vidéo</string>
     <string name="open_as_hex">Ouvrir en hexadécimal</string>
     <string name="open_with">Ouvrir avec…</string>
+    <string name="open_in_new_window">Ouvrir dans une nouvelle fenêtre</string>
     <string name="system_info">Informations système</string>
     <string name="uninstall">Désinstaller</string>
     <string name="create_shortcut">Créer un raccourci</string>
@@ -308,6 +309,14 @@
     <string name="unsaved_changes">Modifications non enregistrées</string>
     <string name="unsaved_changes_message">Vos modifications n\'ont pas été enregistrées.</string>
     <string name="discard">Abandonner</string>
+    <string name="draft_title">Restaurer les modifications non enregistrées ?</string>
+    <string name="draft_message">XFiles a conservé ce que vous avez saisi dans %1$s. Ce n’est pas encore enregistré dans le fichier.</string>
+    <string name="draft_message_changed">XFiles a conservé ce que vous avez saisi dans %1$s. Le fichier lui-même a changé depuis.</string>
+    <string name="changed_title">Le fichier a changé</string>
+    <string name="changed_message">%1$s a été modifié après son ouverture. Écraser remplace ces modifications ; Recharger abandonne ce que vous avez saisi.</string>
+    <string name="save_a_copy">Enregistrer une copie</string>
+    <string name="reload">Recharger</string>
+    <string name="open_xfiles">Ouvrir XFiles</string>
     <string name="wrap_lines">Retour à la ligne</string>
     <string name="stop_wrapping">Désactiver le retour à la ligne</string>
     <string name="text_size">Taille du texte</string>

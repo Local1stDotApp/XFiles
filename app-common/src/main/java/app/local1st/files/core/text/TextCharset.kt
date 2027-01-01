@@ -85,6 +85,12 @@ fun selectableEncodings(): List<LegacyEncoding> = buildList {
     }
 }
 
+/** The encoding a draft was typed in, by its charset's name; null when this runtime has none such. */
+fun encodingNamed(charsetName: String): TextEncoding? =
+    selectableEncodings().firstNotNullOfOrNull { choice ->
+        choice.encoding()?.takeIf { it.charset.name() == charsetName }
+    } ?: charsetOrNull(charsetName)?.let { TextEncoding(it, it.name()) }
+
 /**
  * The legacy encodings worth trying, in order, for someone whose languages are [locales]: what
  * files in those languages were saved in before UTF-8. Simplified Chinese has none because GB18030

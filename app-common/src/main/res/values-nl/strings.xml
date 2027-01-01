@@ -37,6 +37,7 @@
     <string name="open_as_video">Openen als video</string>
     <string name="open_as_hex">Openen als hexadecimaal</string>
     <string name="open_with">Openen met…</string>
+    <string name="open_in_new_window">Openen in nieuw venster</string>
     <string name="system_info">Systeeminformatie</string>
     <string name="uninstall">Verwijderen</string>
     <string name="create_shortcut">Snelkoppeling maken</string>
@@ -308,6 +309,14 @@
     <string name="unsaved_changes">Niet-opgeslagen wijzigingen</string>
     <string name="unsaved_changes_message">Je wijzigingen zijn niet opgeslagen.</string>
     <string name="discard">Verwerpen</string>
+    <string name="draft_title">Niet-opgeslagen wijzigingen herstellen?</string>
+    <string name="draft_message">XFiles heeft bewaard wat je in %1$s hebt getypt. Het is nog niet in het bestand opgeslagen.</string>
+    <string name="draft_message_changed">XFiles heeft bewaard wat je in %1$s hebt getypt. Het bestand zelf is sindsdien gewijzigd.</string>
+    <string name="changed_title">Het bestand is gewijzigd</string>
+    <string name="changed_message">%1$s is gewijzigd nadat je het had geopend. Overschrijven vervangt die wijzigingen; Opnieuw laden verwijdert wat je hebt getypt.</string>
+    <string name="save_a_copy">Een kopie opslaan</string>
+    <string name="reload">Opnieuw laden</string>
+    <string name="open_xfiles">XFiles openen</string>
     <string name="wrap_lines">Regels afbreken</string>
     <string name="stop_wrapping">Regels niet afbreken</string>
     <string name="text_size">Tekstgrootte</string>

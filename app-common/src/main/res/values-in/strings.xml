@@ -37,6 +37,7 @@
     <string name="open_as_video">Buka sebagai video</string>
     <string name="open_as_hex">Buka sebagai hex</string>
     <string name="open_with">Buka dengan…</string>
+    <string name="open_in_new_window">Buka di jendela baru</string>
     <string name="system_info">Informasi sistem</string>
     <string name="uninstall">Copot pemasangan</string>
     <string name="create_shortcut">Buat pintasan</string>
@@ -308,6 +309,14 @@
     <string name="unsaved_changes">Perubahan belum disimpan</string>
     <string name="unsaved_changes_message">Perubahan Anda belum disimpan.</string>
     <string name="discard">Buang</string>
+    <string name="draft_title">Pulihkan perubahan yang belum disimpan?</string>
+    <string name="draft_message">XFiles menyimpan sementara yang Anda ketik di %1$s. Isinya belum disimpan ke file.</string>
+    <string name="draft_message_changed">XFiles menyimpan sementara yang Anda ketik di %1$s. File itu sendiri sudah berubah sejak saat itu.</string>
+    <string name="changed_title">File telah berubah</string>
+    <string name="changed_message">%1$s berubah setelah Anda membukanya. Timpa akan mengganti perubahan itu; Muat ulang akan membuang yang Anda ketik.</string>
+    <string name="save_a_copy">Simpan salinan</string>
+    <string name="reload">Muat ulang</string>
+    <string name="open_xfiles">Buka XFiles</string>
     <string name="wrap_lines">Bungkus baris</string>
     <string name="stop_wrapping">Berhenti membungkus</string>
     <string name="text_size">Ukuran teks</string>

@@ -265,7 +265,8 @@ private fun AppScreenBody(vm: MainViewModel, entry: AppScreenEntry) {
             ) {
                 MainScreen(vm)
             }
-            OpsHost()
+            // An open file covers its part of the window, and with it the cards' buttons.
+            Box(Modifier.besidePaneTools()) { OpsHost() }
         }
 
         is AppScreen.Search -> SearchScreen(

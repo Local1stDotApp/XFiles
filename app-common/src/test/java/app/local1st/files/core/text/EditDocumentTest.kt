@@ -1,7 +1,9 @@
 package app.local1st.files.core.text
 
 import app.local1st.files.core.fs.ByteRangeEdit
+import app.local1st.files.core.fs.FileChangedException
 import java.io.ByteArrayOutputStream
+import java.io.OutputStream
 import java.nio.charset.Charset
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
@@ -9,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -398,6 +401,155 @@ class EditDocumentTest {
         assertNull(doc.prepareLoad(3))
     }
 
+    @Test
+    fun theWholeText_isWrittenAsItReadsHere_whateverTheFileHasBecome() {
+        val source = Bytes("alpha\nbeta\ngamma\n")
+        val doc = document(source)
+        doc.load(0)
+        doc.replace(1, "BETA", 4)
+
+        source.now = "something else\n".toByteArray()
+
+        assertEquals("alpha\nBETA\ngamma\n", doc.written())
+    }
+
+    @Test
+    fun theWholeText_keepsItsByteOrderMark() {
+        val source = Bytes("\uFEFFalpha\nbeta\n")
+        val doc = document(source)
+        doc.load(0)
+        doc.replace(0, "ALPHA", 5)
+
+        source.now = ByteArray(0)
+
+        assertEquals("\uFEFFALPHA\nbeta\n", doc.written())
+    }
+
+    @Test
+    fun aLargeFileThatOnlyGrew_isWrittenWithWhatWasAdded() {
+        val text = lines(200)
+        val source = Bytes(text)
+        val doc = document(source, chunkBytes = 300)
+        doc.load(100)
+        doc.replace(100, "edited", 6)
+
+        source.now = (text + "added\n").toByteArray()
+
+        assertEquals(text.replace("line-100\n", "edited\n") + "added\n", doc.written())
+    }
+
+    @Test
+    fun aLargeFileWrittenAnew_isNotPatched() {
+        val text = lines(200)
+        val source = Bytes(text)
+        val doc = document(source, chunkBytes = 300)
+        doc.load(100)
+        doc.replace(100, "edited", 6)
+
+        source.now = ("one more line\n" + text).toByteArray()
+
+        assertThrows(FileChangedException::class.java) { doc.written() }
+    }
+
+    @Test
+    fun unsavedText_comesBackInANewDocument_andUndoneItIsTheFileAgain() {
+        val text = lines(200)
+        val typed = document(text, chunkBytes = 300)
+        typed.load(20)
+        typed.replace(20, "twenty\nand more", 6)
+        typed.load(150)
+        typed.replace(151, "", 0)
+        val expected = typed.saved(text)
+        val unsaved = typed.unsaved()
+        assertFalse(unsaved.whole)
+        assertEquals(2, unsaved.stretches.size)
+
+        val doc = document(text, chunkBytes = 300)
+        val caret = doc.restore(unsaved)
+
+        // The first difference: "line-20" and "twenty" have nothing in common.
+        assertEquals(EditCaret(20, 0), caret)
+        assertTrue(doc.isDirty)
+        assertEquals(expected, doc.saved(text))
+        assertEquals(typed.size, doc.size)
+        assertEquals(typed.lineCount(), doc.lineCount())
+        doc.undo()
+        doc.undo()
+        assertFalse(doc.isDirty)
+        assertEquals(text, doc.saved(text))
+    }
+
+    @Test
+    fun unsavedText_ofAFileLoadedWhole_replacesWhateverIsThereNow() {
+        val typed = document("alpha\nbeta\n")
+        typed.load(0)
+        typed.replace(1, "BETA", 4)
+        val unsaved = typed.unsaved()
+        assertTrue(unsaved.whole)
+
+        val now = "another\ntext\nof three lines"
+        val doc = document(now)
+
+        assertNotNull(doc.restore(unsaved))
+        assertEquals("alpha\nBETA\n", doc.saved(now))
+    }
+
+    @Test
+    fun unsavedText_ofAnEmptyFile_comesBack() {
+        val typed = document("")
+        typed.load(0)
+        typed.replace(0, "first words", 11)
+
+        val doc = document("")
+
+        assertEquals(EditCaret(0, 0), doc.restore(typed.unsaved()))
+        assertEquals("first words", doc.saved(""))
+    }
+
+    @Test
+    fun unsavedText_whoseFileIsEmptyNow_comesBack() {
+        val typed = document("alpha\nbeta\n")
+        typed.load(0)
+        typed.replace(1, "BETA", 4)
+
+        val doc = document("")
+
+        assertNotNull(doc.restore(typed.unsaved()))
+        assertEquals("alpha\nBETA\n", doc.saved(""))
+    }
+
+    @Test
+    fun aStretchOfALargeFile_comesBackAfterLinesWereAddedAtTheEnd_notAfterItMoved() {
+        val text = lines(200)
+        val typed = document(text, chunkBytes = 300)
+        typed.load(100)
+        typed.replace(100, "edited", 6)
+        val unsaved = typed.unsaved()
+
+        val grown = text + "added\n"
+        val doc = document(grown, chunkBytes = 300)
+        assertEquals(EditCaret(100, 0), doc.restore(unsaved))
+        assertEquals(grown.replace("line-100\n", "edited\n"), doc.saved(grown))
+
+        assertNull(document("one more line\n$text", chunkBytes = 300).restore(unsaved))
+        assertNull(document("short\n").restore(unsaved))
+    }
+
+    @Test
+    fun unsavedText_isNothing_onceTheChangesAreUndone() {
+        val doc = document("alpha\nbeta\n")
+        doc.load(0)
+        val before = doc.revision
+        doc.replace(0, "ALPHA", 5)
+        assertTrue(doc.revision > before)
+        val typed = doc.revision
+
+        doc.undo()
+
+        assertTrue(doc.revision > typed)
+        assertEquals(emptyList<UnsavedText.Stretch>(), doc.unsaved().stretches)
+    }
+
     // -- helpers --------------------------------------------------------------------------------
 
     private fun document(
@@ -408,12 +560,42 @@ class EditDocumentTest {
         maxLoadedBytes: Int = EditDocument.DEFAULT_MAX_LOADED_BYTES,
         clock: () -> Long = { 0L },
     ): EditDocument {
-        val bytes = text.toByteArray(charset)
-        val window = ArrayByteWindow(bytes)
+        return document(ArrayByteWindow(text.toByteArray(charset)), charset, maxRowBytes, chunkBytes, maxLoadedBytes, clock)
+    }
+
+    private fun document(
+        window: ByteWindow,
+        charset: Charset = Charsets.UTF_8,
+        maxRowBytes: Int = MAX_ROW_BYTES,
+        chunkBytes: Int = EditDocument.DEFAULT_CHUNK_BYTES,
+        maxLoadedBytes: Int = EditDocument.DEFAULT_MAX_LOADED_BYTES,
+        clock: () -> Long = { 0L },
+    ): EditDocument {
         val index = TextRowIndex(window, maxRowBytes, charset = charset)
         runBlocking { index.scan {} }
         return EditDocument(window, index, charset, chunkBytes, maxLoadedBytes, clock = clock)
     }
+
+    /** A file that another app writes into while it is open. */
+    private class Bytes(text: String) : ByteWindow {
+        var now: ByteArray = text.toByteArray()
+        override val size: Long = now.size.toLong()
+
+        override fun read(offset: Long, dest: ByteArray, destOffset: Int, count: Int): Int {
+            val n = minOf(count.toLong(), minOf(size, now.size.toLong()) - offset).toInt()
+            if (n <= 0) return 0
+            System.arraycopy(now, offset.toInt(), dest, destOffset, n)
+            return n
+        }
+
+        override fun copyRest(offset: Long, out: OutputStream) =
+            out.write(now, offset.toInt(), now.size - offset.toInt())
+
+        override fun close() = Unit
+    }
+
+    private fun EditDocument.written(): String =
+        String(ByteArrayOutputStream().also(::writeTo).toByteArray(), Charsets.UTF_8)
 
     private fun EditDocument.load(fileRow: Int, keepRow: Int = -1): EditDocument.Loaded {
         val pending = checkNotNull(prepareLoad(fileRow)) { "row $fileRow is not loadable" }

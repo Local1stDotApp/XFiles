@@ -202,6 +202,8 @@ fun initGraph(graph: Graph) {
     }
     graph.searchEngine = DefaultSearchEngine(graph.fsRegistry, volumeRoots, index = graph.fileNameIndex)
 
+    Graph.appScope.launch(Dispatchers.IO) { Graph.textDrafts.purge() }
+
     // Mirror the root-access settings into the process-wide gate consulted by the fs layer.
     // App-lifetime so file operations honor read-only mode even without a UI in the foreground.
     Graph.appScope.launch { Graph.settings.rootEnabled.collect { PrivilegedAccess.enabled = it } }

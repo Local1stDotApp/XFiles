@@ -37,6 +37,7 @@
     <string name="open_as_video">Abrir como vídeo</string>
     <string name="open_as_hex">Abrir como hexadecimal</string>
     <string name="open_with">Abrir con…</string>
+    <string name="open_in_new_window">Abrir en una ventana nueva</string>
     <string name="system_info">Información del sistema</string>
     <string name="uninstall">Desinstalar</string>
     <string name="create_shortcut">Crear acceso directo</string>
@@ -308,6 +309,14 @@
     <string name="unsaved_changes">Cambios sin guardar</string>
     <string name="unsaved_changes_message">Tus cambios no se han guardado.</string>
     <string name="discard">Descartar</string>
+    <string name="draft_title">¿Restaurar los cambios sin guardar?</string>
+    <string name="draft_message">XFiles conservó lo que escribiste en %1$s. Aún no se ha guardado en el archivo.</string>
+    <string name="draft_message_changed">XFiles conservó lo que escribiste en %1$s. El archivo ha cambiado desde entonces.</string>
+    <string name="changed_title">El archivo ha cambiado</string>
+    <string name="changed_message">%1$s cambió después de que lo abrieras. Sobrescribir reemplaza esos cambios; Volver a cargar descarta lo que escribiste.</string>
+    <string name="save_a_copy">Guardar una copia</string>
+    <string name="reload">Volver a cargar</string>
+    <string name="open_xfiles">Abrir XFiles</string>
     <string name="wrap_lines">Ajustar líneas</string>
     <string name="stop_wrapping">No ajustar líneas</string>
     <string name="text_size">Tamaño del texto</string>

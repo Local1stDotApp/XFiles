@@ -37,6 +37,7 @@
     <string name="open_as_video">Open as video</string>
     <string name="open_as_hex">Open as hex</string>
     <string name="open_with">Open with…</string>
+    <string name="open_in_new_window">Open in new window</string>
     <string name="system_info">System info</string>
     <string name="uninstall">Uninstall</string>
     <string name="create_shortcut">Create shortcut</string>
@@ -308,6 +309,14 @@
     <string name="unsaved_changes">Unsaved changes</string>
     <string name="unsaved_changes_message">Your edits have not been saved.</string>
     <string name="discard">Discard</string>
+    <string name="draft_title">Restore unsaved changes?</string>
+    <string name="draft_message">XFiles kept what you typed in %1$s. It has not been saved to the file.</string>
+    <string name="draft_message_changed">XFiles kept what you typed in %1$s. The file itself has changed since then.</string>
+    <string name="changed_title">The file has changed</string>
+    <string name="changed_message">%1$s was changed after you opened it. Overwrite replaces those changes; Reload drops what you typed.</string>
+    <string name="save_a_copy">Save a copy</string>
+    <string name="reload">Reload</string>
+    <string name="open_xfiles">Open XFiles</string>
     <string name="wrap_lines">Wrap lines</string>
     <string name="stop_wrapping">Stop wrapping</string>
     <string name="text_size">Text size</string>

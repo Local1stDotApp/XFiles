@@ -252,6 +252,22 @@ fun PaneTool(kind: PaneToolKind, content: @Composable () -> Unit) {
     }
 }
 
+/** The part of the window that no tool covers: beside its column, or the pane across from it. */
+@Composable
+internal fun Modifier.besidePaneTools(): Modifier {
+    val stack by PaneTools.stack.collectAsState()
+    val layout by PaneTools.layout.collectAsState()
+    val side by PaneTools.side.collectAsState()
+    if (stack.isEmpty) return this
+    val column = layout.columnPx
+    val covered = side.takeIf { layout.besideTree }
+    return when {
+        column != null -> this.paneArea(onLeft = layout.leftToRight, splitPx = column)
+        covered != null -> this.paneArea(onLeft = (covered == 0) != layout.leftToRight, splitPx = layout.splitPx)
+        else -> this
+    }
+}
+
 /** Calls [action] for every press inside, whatever takes it. */
 internal fun Modifier.onPress(action: () -> Unit): Modifier = pointerInput(action) {
     awaitPointerEventScope {

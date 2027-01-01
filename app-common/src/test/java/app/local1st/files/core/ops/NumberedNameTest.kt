@@ -12,6 +12,14 @@ class NumberedNameTest {
     }
 
     @Test
+    fun aTakenNameGetsTheNextFreeNumber_beforeItsExtension() {
+        assertEquals("note (1).txt", uniqueName("note.txt", isDir = false, taken = setOf("note.txt")))
+        assertEquals("note (3).txt", uniqueName("note.txt", false, setOf("note (1).txt", "note (2).txt")))
+        assertEquals("v1.2 (1)", uniqueName("v1.2", isDir = true, taken = emptySet()))
+        assertEquals(".profile (1)", uniqueName(".profile", isDir = false, taken = emptySet()))
+    }
+
+    @Test
     fun aNameAtTheLimitLosesTheEndOfItsStem() {
         val name = numberedName("a".repeat(251), 1, ".pdf")
 

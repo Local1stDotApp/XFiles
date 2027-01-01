@@ -37,6 +37,7 @@
     <string name="open_as_video">Apri come video</string>
     <string name="open_as_hex">Apri come esadecimale</string>
     <string name="open_with">Apri con…</string>
+    <string name="open_in_new_window">Apri in una nuova finestra</string>
     <string name="system_info">Informazioni di sistema</string>
     <string name="uninstall">Disinstalla</string>
     <string name="create_shortcut">Crea scorciatoia</string>
@@ -308,6 +309,14 @@
     <string name="unsaved_changes">Modifiche non salvate</string>
     <string name="unsaved_changes_message">Le modifiche non sono state salvate.</string>
     <string name="discard">Scarta</string>
+    <string name="draft_title">Ripristinare le modifiche non salvate?</string>
+    <string name="draft_message">XFiles ha conservato ciò che hai scritto in %1$s. Non è ancora stato salvato nel file.</string>
+    <string name="draft_message_changed">XFiles ha conservato ciò che hai scritto in %1$s. Da allora il file è cambiato.</string>
+    <string name="changed_title">Il file è cambiato</string>
+    <string name="changed_message">%1$s è cambiato dopo che l’hai aperto. Sovrascrivi sostituisce quelle modifiche; Ricarica scarta ciò che hai scritto.</string>
+    <string name="save_a_copy">Salva una copia</string>
+    <string name="reload">Ricarica</string>
+    <string name="open_xfiles">Apri XFiles</string>
     <string name="wrap_lines">A capo automatico</string>
     <string name="stop_wrapping">Disattiva a capo automatico</string>
     <string name="text_size">Dimensione testo</string>

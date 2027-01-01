@@ -37,6 +37,7 @@
     <string name="open_as_video">Abrir como vídeo</string>
     <string name="open_as_hex">Abrir como hexadecimal</string>
     <string name="open_with">Abrir com…</string>
+    <string name="open_in_new_window">Abrir em uma nova janela</string>
     <string name="system_info">Informações do sistema</string>
     <string name="uninstall">Desinstalar</string>
     <string name="create_shortcut">Criar atalho</string>
@@ -308,6 +309,14 @@
     <string name="unsaved_changes">Alterações não salvas</string>
     <string name="unsaved_changes_message">Suas alterações não foram salvas.</string>
     <string name="discard">Descartar</string>
+    <string name="draft_title">Restaurar as alterações não salvas?</string>
+    <string name="draft_message">O XFiles guardou o que você digitou em %1$s. Isso ainda não foi salvo no arquivo.</string>
+    <string name="draft_message_changed">O XFiles guardou o que você digitou em %1$s. O arquivo em si mudou desde então.</string>
+    <string name="changed_title">O arquivo mudou</string>
+    <string name="changed_message">%1$s mudou depois que você o abriu. Substituir sobrescreve essas alterações; Recarregar descarta o que você digitou.</string>
+    <string name="save_a_copy">Salvar uma cópia</string>
+    <string name="reload">Recarregar</string>
+    <string name="open_xfiles">Abrir o XFiles</string>
     <string name="wrap_lines">Quebrar linhas</string>
     <string name="stop_wrapping">Não quebrar linhas</string>
     <string name="text_size">Tamanho do texto</string>

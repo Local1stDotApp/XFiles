@@ -3,6 +3,7 @@ package app.local1st.files.core.text
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.charset.Charset
@@ -39,6 +40,26 @@ interface ByteWindow : Closeable {
      */
     @Throws(IOException::class)
     fun read(offset: Long, dest: ByteArray, destOffset: Int, count: Int): Int
+
+    /**
+     * Copies everything from [offset] on to [out], as far as the bytes go now: a file can have
+     * grown past [size] since the window was opened.
+     */
+    @Throws(IOException::class)
+    fun copyRest(offset: Long, out: OutputStream) = copyRange(offset, size, out)
+}
+
+/** Copies the bytes `[from, to)` to [out]. */
+@Throws(IOException::class)
+internal fun ByteWindow.copyRange(from: Long, to: Long, out: OutputStream) {
+    val buffer = ByteArray(minOf(READ_BUFFER.toLong(), (to - from).coerceAtLeast(0L)).toInt())
+    var at = from
+    while (at < to) {
+        val n = read(at, buffer, 0, minOf(buffer.size.toLong(), to - at).toInt())
+        if (n <= 0) throw IOException("Unexpected end of file")
+        out.write(buffer, 0, n)
+        at += n
+    }
 }
 
 /**
@@ -64,6 +85,18 @@ class FileByteWindow(file: File) : ByteWindow {
             read += n
         }
         return read
+    }
+
+    override fun copyRest(offset: Long, out: OutputStream) {
+        val buffer = ByteBuffer.allocate(READ_BUFFER)
+        var at = offset
+        while (true) {
+            buffer.clear()
+            val n = channel.read(buffer, at)
+            if (n < 0) return
+            out.write(buffer.array(), 0, n)
+            at += n
+        }
     }
 
     override fun close() = channel.close()

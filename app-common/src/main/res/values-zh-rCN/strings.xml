@@ -37,6 +37,7 @@
     <string name="open_as_video">作为视频打开</string>
     <string name="open_as_hex">以十六进制打开</string>
     <string name="open_with">打开方式…</string>
+    <string name="open_in_new_window">在新窗口中打开</string>
     <string name="system_info">系统信息</string>
     <string name="uninstall">卸载</string>
     <string name="create_shortcut">创建快捷方式</string>
@@ -306,6 +307,14 @@
     <string name="unsaved_changes">未保存的更改</string>
     <string name="unsaved_changes_message">内容尚未保存。</string>
     <string name="discard">放弃</string>
+    <string name="draft_title">恢复未保存的更改？</string>
+    <string name="draft_message">XFiles 保留了你在 %1$s 中输入的内容，这些内容尚未保存到文件。</string>
+    <string name="draft_message_changed">XFiles 保留了你在 %1$s 中输入的内容。此后文件本身已有改动。</string>
+    <string name="changed_title">文件已有改动</string>
+    <string name="changed_message">%1$s 在你打开后有了改动。“覆盖”会替换这些改动，“重新加载”会丢弃你输入的内容。</string>
+    <string name="save_a_copy">保存副本</string>
+    <string name="reload">重新加载</string>
+    <string name="open_xfiles">打开 XFiles</string>
     <string name="wrap_lines">自动换行</string>
     <string name="stop_wrapping">取消自动换行</string>
     <string name="text_size">文字大小</string>

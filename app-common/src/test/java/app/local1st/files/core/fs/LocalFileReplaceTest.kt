@@ -6,6 +6,7 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.file.Files
+import kotlin.coroutines.cancellation.CancellationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -377,6 +378,97 @@ class LocalFileReplaceTest {
 
         assertFalse(wrote)
         assertEquals("COMPLETE-SAVE", file.readText())
+    }
+
+    @Test
+    fun replaceRanges_stoppedPartWay_leavesTheFileAsItIs() {
+        val file = temporaryFolder.newFile("note.txt")
+        file.writeText("one two three")
+
+        assertThrows(CancellationException::class.java) {
+            fs.replaceRanges(entry(file), listOf(ByteRangeEdit(4, 7, "2".toByteArray())), FileStamp.of(file)) {
+                throw CancellationException()
+            }
+        }
+
+        assertEquals("one two three", file.readText())
+        assertEquals(listOf("note.txt"), file.parentFile!!.list()!!.toList())
+    }
+
+    @Test
+    fun replaceRanges_whenAnotherAppWritesMeanwhile_keepsWhatItWrote() {
+        val file = temporaryFolder.newFile("note.txt")
+        file.writeText("one two three")
+
+        assertThrows(FileChangedException::class.java) {
+            fs.replaceRanges(entry(file), listOf(ByteRangeEdit(4, 7, "2".toByteArray())), FileStamp.of(file)) {
+                file.writeText("somebody else's text")
+            }
+        }
+
+        assertEquals("somebody else's text", file.readText())
+        assertEquals(listOf("note.txt"), file.parentFile!!.list()!!.toList())
+    }
+
+    @Test
+    fun overwrite_replacesWhateverIsThere_andClearsWhatEarlierSavesLeft() {
+        val file = temporaryFolder.newFile("note.txt")
+        file.writeText("somebody else's text")
+        val leftover = File(file.parentFile, ".note.txt.xfiles-ready").apply { writeText("an older and longer save of it") }
+
+        fs.overwrite(entry(file)) { it.write("mine".toByteArray()) }
+
+        assertEquals("mine", file.readText())
+        assertFalse(leftover.exists())
+        assertEquals(listOf("note.txt"), file.parentFile!!.list()!!.toList())
+    }
+
+    @Test
+    fun overwrite_bringsBackAFileThatIsGone() {
+        val file = File(temporaryFolder.root, "gone.txt")
+
+        fs.overwrite(entry(file)) { it.write("mine".toByteArray()) }
+
+        assertEquals("mine", file.readText())
+    }
+
+    @Test
+    fun overwrite_thatFailsPartWay_leavesTheFileAsItIs() {
+        val file = temporaryFolder.newFile("note.txt")
+        file.writeText("as it is")
+
+        assertThrows(IOException::class.java) {
+            fs.overwrite(entry(file)) {
+                it.write("half".toByteArray())
+                throw IOException("gone")
+            }
+        }
+
+        assertEquals("as it is", file.readText())
+        assertEquals(listOf("note.txt"), file.parentFile!!.list()!!.toList())
+    }
+
+    @Test
+    fun saveCopy_takesTheNextFreeName_andLeavesTheFileAlone() {
+        val file = temporaryFolder.newFile("note")
+        file.writeText("theirs")
+        File(file.parentFile, "note (1)").writeText("an earlier copy")
+
+        val copy = fs.saveCopy(entry(file)) { it.write("mine".toByteArray()) }
+
+        assertEquals("note (2)", copy.name)
+        assertEquals("mine", File(file.parentFile, "note (2)").readText())
+        assertEquals("theirs", file.readText())
+        assertEquals("an earlier copy", File(file.parentFile, "note (1)").readText())
+    }
+
+    @Test
+    fun saveCopy_thatFails_leavesNoFileBehind() {
+        val file = temporaryFolder.newFile("note")
+
+        assertThrows(IOException::class.java) { fs.saveCopy(entry(file)) { throw IOException("gone") } }
+
+        assertEquals(listOf("note"), file.parentFile!!.list()!!.toList())
     }
 
     @Test

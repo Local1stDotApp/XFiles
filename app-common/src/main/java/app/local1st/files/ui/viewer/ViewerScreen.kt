@@ -4,12 +4,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.local1st.files.core.fs.XEntry
+import app.local1st.files.ui.components.LocalUnsavedEdits
 import app.local1st.files.ui.dialogs.DialogRequest
 import app.local1st.files.ui.main.MainViewModel
 
@@ -29,24 +31,25 @@ fun ViewerScreen(vm: MainViewModel, request: ViewerRequest, onBack: () -> Unit) 
         deleted = deleted,
     )
 
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        when (request) {
-            is ViewerRequest.Image -> ImageViewer(request.items, request.startIndex, actions, onBack)
-            is ViewerRequest.Media -> MediaViewer(request.entry, request.playlist, actions, onBack)
-            is ViewerRequest.Text -> TextViewer(
-                entry = request.entry,
-                startEditing = request.startEditing,
-                actions = actions,
-                onClose = onBack,
-                onFileChanged = { vm.refreshListedFile(request.entry.id) },
-            )
-            is ViewerRequest.Hex -> {
-                CloseOnceDeleted(request.entry, deleted, onBack)
-                HexViewer(request.entry, actions, onBack)
-            }
-            is ViewerRequest.Pdf -> {
-                CloseOnceDeleted(request.entry, deleted, onBack)
-                PdfViewer(request.entry, actions, onBack)
+    CompositionLocalProvider(LocalUnsavedEdits provides vm.unsavedEdits) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+            when (request) {
+                is ViewerRequest.Image -> ImageViewer(request.items, request.startIndex, actions, onBack)
+                is ViewerRequest.Media -> MediaViewer(request.entry, request.playlist, actions, onBack)
+                is ViewerRequest.Text -> TextViewer(
+                    entry = request.entry,
+                    startEditing = request.startEditing,
+                    actions = actions,
+                    onClose = onBack,
+                )
+                is ViewerRequest.Hex -> {
+                    CloseOnceDeleted(request.entry, deleted, onBack)
+                    HexViewer(request.entry, actions, onBack)
+                }
+                is ViewerRequest.Pdf -> {
+                    CloseOnceDeleted(request.entry, deleted, onBack)
+                    PdfViewer(request.entry, actions, onBack)
+                }
             }
         }
     }

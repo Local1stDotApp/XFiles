@@ -37,6 +37,7 @@
     <string name="open_as_video">Als Video öffnen</string>
     <string name="open_as_hex">Als Hex öffnen</string>
     <string name="open_with">Öffnen mit…</string>
+    <string name="open_in_new_window">In neuem Fenster öffnen</string>
     <string name="system_info">Systeminformationen</string>
     <string name="uninstall">Deinstallieren</string>
     <string name="create_shortcut">Verknüpfung erstellen</string>
@@ -308,6 +309,14 @@
     <string name="unsaved_changes">Ungespeicherte Änderungen</string>
     <string name="unsaved_changes_message">Deine Änderungen wurden nicht gespeichert.</string>
     <string name="discard">Verwerfen</string>
+    <string name="draft_title">Nicht gespeicherte Änderungen wiederherstellen?</string>
+    <string name="draft_message">XFiles hat aufbewahrt, was du in %1$s eingegeben hast. In der Datei ist es noch nicht gespeichert.</string>
+    <string name="draft_message_changed">XFiles hat aufbewahrt, was du in %1$s eingegeben hast. Die Datei selbst wurde seitdem geändert.</string>
+    <string name="changed_title">Die Datei wurde geändert</string>
+    <string name="changed_message">%1$s wurde geändert, nachdem du die Datei geöffnet hast. „Überschreiben“ ersetzt diese Änderungen, „Neu laden“ verwirft deine Eingaben.</string>
+    <string name="save_a_copy">Kopie speichern</string>
+    <string name="reload">Neu laden</string>
+    <string name="open_xfiles">XFiles öffnen</string>
     <string name="wrap_lines">Zeilen umbrechen</string>
     <string name="stop_wrapping">Kein Zeilenumbruch</string>
     <string name="text_size">Textgröße</string>

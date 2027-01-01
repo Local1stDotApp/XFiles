@@ -1,11 +1,14 @@
 package app.local1st.files.core.text
 
 import app.local1st.files.core.fs.ByteRangeEdit
+import app.local1st.files.core.fs.FileChangedException
 import java.io.IOException
+import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
+import java.util.zip.CRC32
 
 /**
  * A whole file as an editor sees it, without holding the file.
@@ -39,6 +42,13 @@ class EditDocument(
     private val regions = ArrayList<Region>()
     private val undo = ArrayDeque<Entry>()
     private val redo = ArrayDeque<Entry>()
+
+    /** What is before the first row: a byte order mark, or nothing. Read with the first stretch. */
+    private var head: ByteArray? = null
+
+    /** Goes up with every change to the text, undo and redo included. */
+    @Volatile var revision: Long = 0L
+        private set
 
     /** Rows in the document now: the file's, less the loaded ones, plus what the buffers hold. */
     val size: Int
@@ -142,6 +152,7 @@ class EditDocument(
         val entry = undo.removeLastOrNull() ?: return null
         val caret = entry.region.buffer.apply(entry.splice, reverse = true)
         entry.region.depth--
+        revision++
         redo.addLast(entry)
         global(entry.region, caret)
     }
@@ -150,6 +161,7 @@ class EditDocument(
         val entry = redo.removeLastOrNull() ?: return null
         val caret = entry.region.buffer.apply(entry.splice, reverse = false)
         entry.region.depth++
+        revision++
         undo.addLast(entry)
         global(entry.region, caret)
     }
@@ -202,6 +214,96 @@ class EditDocument(
     }
 
     /**
+     * Writes the document as it reads here to [out], for when the file is no longer the one that
+     * was opened and [edits] cannot be put into it. What is not loaded comes from the file as it
+     * was opened. That is still there when another app put a new file in its place, or deleted
+     * it; one that wrote into the file itself has changed those bytes too. They are taken all the
+     * same while every loaded stretch still lies where it was read, as when lines were added at
+     * the end; otherwise it throws [FileChangedException]. A file loaded whole needs none of that.
+     */
+    @Throws(IOException::class)
+    fun writeTo(out: OutputStream) {
+        class Part(val from: Long, val to: Long, val edited: Boolean, val rows: List<EditRow>, val pieces: List<Piece>)
+        val parts = synchronized(lock) {
+            regions.map { Part(it.from, it.to, it.depth != 0, it.buffer.copyRows(), it.pieces.toList()) }
+        }
+        val start = head
+        val whole = parts.singleOrNull()
+            ?.takeIf { start != null && it.from == start.size.toLong() && it.to == source.size }
+        if (start != null && whole != null) {
+            out.write(start)
+            out.write(encodeText(joinEditRows(whole.rows), charset))
+            return
+        }
+        if (parts.any { part -> !part.pieces.all(::stillThere) }) throw FileChangedException("The file")
+        var at = 0L
+        for (part in parts) {
+            if (!part.edited) continue
+            source.copyRange(at, part.from, out)
+            out.write(encodeText(joinEditRows(part.rows), charset))
+            at = part.to
+        }
+        source.copyRest(at, out)
+    }
+
+    /** The stretches that read differently from the file, to be kept until they are saved. */
+    fun unsaved(): UnsavedText {
+        class Part(val region: Region, val rows: List<EditRow>, val pieces: List<Piece>)
+        val parts: List<Part>
+        val whole: Boolean
+        synchronized(lock) {
+            parts = regions.filter { it.depth != 0 }.map { Part(it, it.buffer.copyRows(), it.pieces.toList()) }
+            val only = regions.singleOrNull()
+            whole = only != null && only.from == head?.size?.toLong() && only.to == source.size
+        }
+        return UnsavedText(
+            charsetName = charset.name(),
+            whole = whole,
+            stretches = parts.map { part ->
+                UnsavedText.Stretch(part.region.from, part.region.to, part.pieces, joinEditRows(part.rows))
+            },
+        )
+    }
+
+    /**
+     * Puts [text] back, each stretch as one change that can be undone, and returns where its
+     * first difference from the file is. Null when it has no place in this file any more: some of
+     * it was typed over bytes that have changed since. A text that covers the whole file always has one.
+     *
+     * Blocking IO, and only before the document is shown: its rows change without [install]'s care.
+     * The index has to be complete.
+     */
+    @Throws(IOException::class)
+    fun restore(text: UnsavedText): EditCaret? {
+        class Place(val from: Long, val to: Long, val text: String)
+        val start = if (index.rowCount == 0) source.size else index.rowStart(0)
+        val places = if (text.whole) {
+            // The file may be another by now, and larger than an editor holds.
+            if (source.size - start > maxLoadedBytes) return null
+            text.stretches.map { Place(start, source.size, it.text) }
+        } else {
+            if (!text.stretches.all { stretch -> stretch.pieces.all(::stillThere) }) return null
+            text.stretches.map { Place(it.from, it.to, it.text) }
+        }
+        val loads = places.map { place -> loadExactly(place.from, place.to) ?: return null }
+        var caret: EditCaret? = null
+        for ((place, load) in places.zip(loads)) {
+            install(load, force = true) ?: return null
+            synchronized(lock) {
+                val region = regions.first { it.from <= place.from && place.to <= it.to }
+                val buffer = region.buffer
+                val end = EditCaret(buffer.size - 1, buffer[buffer.size - 1].length)
+                buffer.replaceRange(EditCaret(0, 0), end, place.text, Int.MAX_VALUE) ?: return null
+                if (caret == null) {
+                    val same = load.text.commonPrefixWith(place.text).length
+                    caret = global(region, buffer.caretAtCharOffset(same))
+                }
+            }
+        }
+        return caret
+    }
+
+    /**
      * Reads the rows around file row [fileRow] — up to [chunkBytes] of them, centred on it and
      * stopping short of rows already loaded — ready for [install]. Blocking IO, on any thread.
      * Null when the row is already loaded, or is not indexed yet.
@@ -212,8 +314,10 @@ class EditDocument(
     fun prepareLoad(fileRow: Int): PendingLoad? {
         if (index.rowCount == 0) {
             if (!index.isComplete || synchronized(lock) { regions.isNotEmpty() }) return null
+            readHead(source.size)
             return PendingLoad(source.size, source.size, 0, 0, "", source.size)
         }
+        if (head == null) readHead(index.rowStart(0))
         val gap = synchronized(lock) { gapAround(fileRow) } ?: return null
         val startOff = index.rowStart(fileRow)
         if (startOff < 0L) return null
@@ -243,17 +347,56 @@ class EditDocument(
         var take = 1
         while (take < ends.size && ends[take] - startOff <= forwardBudget) take++
         val to = ends[take - 1]
-        val text = readText(from, to)
-        return PendingLoad(from, to, first, fileRow - first + take, text, startOff)
+        return load(from, to, first, fileRow - first + take, startOff)
+    }
+
+    private fun load(from: Long, to: Long, rowStart: Int, rowCount: Int, target: Long): PendingLoad {
+        val bytes = readBytes(from, to)
+        val piece = Piece(from, to, checksum(bytes))
+        return PendingLoad(from, to, rowStart, rowCount, decode(bytes), target, piece)
+    }
+
+    /** The rows of the file from byte [from] up to [to], or null when none starts or ends there. */
+    private fun loadExactly(from: Long, to: Long): PendingLoad? {
+        if (index.rowCount == 0) return if (from == source.size && to == from) prepareLoad(0) else null
+        if (head == null) readHead(index.rowStart(0))
+        val first = rowAt(from) ?: return null
+        val end = (if (to == source.size) index.rowCount else rowAt(to)) ?: return null
+        if (end <= first) return null
+        return load(from, to, first, end - first, from)
+    }
+
+    /** The row that starts at byte [offset]. */
+    private fun rowAt(offset: Long): Int? {
+        var lo = 0
+        var hi = index.rowCount - 1
+        while (lo < hi) {
+            val mid = (lo + hi) ushr 1
+            if (index.rowStart(mid) >= offset) hi = mid else lo = mid + 1
+        }
+        return lo.takeIf { index.rowStart(it) == offset }
+    }
+
+    private fun readHead(end: Long) {
+        // Three bytes at most; anything longer is not what comes before a first row.
+        if (end in 0L..MAX_HEAD_BYTES) head = readBytes(0L, end)
+    }
+
+    /** Whether the bytes of [piece] are in the file as they were when it was loaded. */
+    private fun stillThere(piece: Piece): Boolean = try {
+        checksum(readBytes(piece.from, piece.to)) == piece.checksum
+    } catch (_: IOException) {
+        false
     }
 
     /**
      * Puts the rows [prepareLoad] read in place of the file rows they came from, joining them
      * onto any loaded stretch they touch. Stretches never touched by an edit may be dropped to
      * stay under [maxLoadedBytes] — never the one holding [keepRow], the caller's caret. Null
-     * when even that is not enough room, or the rows have been loaded meanwhile.
+     * when even that is not enough room, or the rows have been loaded meanwhile. [force] does
+     * without the limit, for text that was within it before.
      */
-    fun install(load: PendingLoad, keepRow: Int = -1): Loaded? = synchronized(lock) {
+    fun install(load: PendingLoad, keepRow: Int = -1, force: Boolean = false): Loaded? = synchronized(lock) {
         if (load.rowCount == 0) {
             if (regions.isNotEmpty() || index.rowCount != 0) return null
         } else {
@@ -262,7 +405,7 @@ class EditDocument(
         }
         val kept = if (keepRow >= 0) locate(keepRow)?.takeIf { it.region != null } else null
         val need = encodedByteCount(load.text, charset)
-        if (!makeRoom(need, load.rowStart, kept?.region)) return null
+        if (!force && !makeRoom(need, load.rowStart, kept?.region)) return null
 
         val chunk = EditBuffer(load.text, charset)
         val target = caretAtEncodedOffset(chunk, load.text, (load.targetOffset - load.from).toInt())
@@ -274,6 +417,7 @@ class EditDocument(
             origRowStart = load.rowStart,
             origRowCount = load.rowCount,
             origLines = if (atEof) countEditLinesOf(load.text) else countNewlines(load.text),
+            pieces = listOfNotNull(load.piece).toMutableList(),
         )
         var targetRow = target.line
         var keptOffset = 0
@@ -319,6 +463,8 @@ class EditDocument(
         var origRowStart: Int,
         var origRowCount: Int,
         var origLines: Int,
+        /** What the file had here when it was read, in as many reads as it took. */
+        val pieces: MutableList<Piece>,
         /** Edits applied minus edits undone: zero means the text is the file's again. */
         var depth: Int = 0,
         /** History entries that refer to this stretch. */
@@ -430,6 +576,7 @@ class EditDocument(
         left.to = right.to
         left.origRowCount += right.origRowCount
         left.origLines += right.origLines
+        left.pieces += right.pieces
         left.depth += right.depth
         left.refs += right.refs
         for (e in undo) rebase(e, right, left, offset)
@@ -445,6 +592,7 @@ class EditDocument(
     }
 
     private fun record(region: Region, splice: EditSplice) {
+        revision++
         val now = clock()
         for (e in redo) e.region.refs--
         redo.clear()
@@ -479,9 +627,9 @@ class EditDocument(
     }
 
     @Throws(IOException::class)
-    private fun readText(from: Long, to: Long): String {
+    private fun readBytes(from: Long, to: Long): ByteArray {
         val length = (to - from).toInt()
-        if (length <= 0) return ""
+        if (length <= 0) return ByteArray(0)
         val buf = ByteArray(length)
         var read = 0
         while (read < length) {
@@ -489,6 +637,11 @@ class EditDocument(
             if (n <= 0) throw IOException("Unexpected end of file")
             read += n
         }
+        return buf
+    }
+
+    @Throws(IOException::class)
+    private fun decode(buf: ByteArray): String {
         val decoder = charset.newDecoder()
             .onMalformedInput(CodingErrorAction.REPORT)
             .onUnmappableCharacter(CodingErrorAction.REPORT)
@@ -515,7 +668,11 @@ class EditDocument(
         val rowCount: Int,
         val text: String,
         val targetOffset: Long,
+        internal val piece: Piece? = null,
     )
+
+    /** The bytes `[from, to)` as they were read, to know them again by. */
+    class Piece(val from: Long, val to: Long, val checksum: Long)
 
     /** Where the requested row ended up, and where the caller's caret row did. */
     class Loaded internal constructor(val row: Int, val column: Int, var keptRow: Int)
@@ -525,10 +682,24 @@ class EditDocument(
         const val DEFAULT_MAX_LOADED_BYTES = 8 * 1024 * 1024
         const val DEFAULT_MAX_HISTORY = 500
 
+        private const val MAX_HEAD_BYTES = 16L
+
         /** Keystrokes on one row this close together undo as one. */
         private const val COALESCE_MS = 1500L
     }
 }
+
+/**
+ * What was typed into a file and not saved: the stretches that differ from it, each with the bytes
+ * it stands in for. [whole] says they are the entire text, for a file an editor holds at once;
+ * [stretches] is empty when nothing differs.
+ */
+class UnsavedText(val charsetName: String, val whole: Boolean, val stretches: List<Stretch>) {
+    /** [text] in place of the bytes `[from, to)`, which read as [pieces] when they were loaded. */
+    class Stretch(val from: Long, val to: Long, val pieces: List<EditDocument.Piece>, val text: String)
+}
+
+private fun checksum(bytes: ByteArray): Long = CRC32().apply { update(bytes) }.value
 
 private fun countNewlines(text: String): Int {
     var n = 0

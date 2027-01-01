@@ -37,6 +37,7 @@
     <string name="open_as_video">動画として開く</string>
     <string name="open_as_hex">16 進数で開く</string>
     <string name="open_with">アプリで開く…</string>
+    <string name="open_in_new_window">新しいウィンドウで開く</string>
     <string name="system_info">システム情報</string>
     <string name="uninstall">アンインストール</string>
     <string name="create_shortcut">ショートカットを作成</string>
@@ -307,6 +308,14 @@
     <string name="unsaved_changes">未保存の変更</string>
     <string name="unsaved_changes_message">編集内容は保存されていません。</string>
     <string name="discard">破棄</string>
+    <string name="draft_title">保存していない変更を復元しますか？</string>
+    <string name="draft_message">%1$s に入力した内容を XFiles が保管しています。ファイルにはまだ保存されていません。</string>
+    <string name="draft_message_changed">%1$s に入力した内容を XFiles が保管しています。その後、ファイル自体が変更されました。</string>
+    <string name="changed_title">ファイルが変更されています</string>
+    <string name="changed_message">%1$s は開いた後に変更されました。「上書き」はその変更を置き換え、「再読み込み」は入力した内容を破棄します。</string>
+    <string name="save_a_copy">コピーを保存</string>
+    <string name="reload">再読み込み</string>
+    <string name="open_xfiles">XFiles を開く</string>
     <string name="wrap_lines">行を折り返す</string>
     <string name="stop_wrapping">折り返しをやめる</string>
     <string name="text_size">文字サイズ</string>

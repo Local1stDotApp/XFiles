@@ -37,6 +37,7 @@
     <string name="open_as_video">Открыть как видео</string>
     <string name="open_as_hex">Открыть как HEX</string>
     <string name="open_with">Открыть с помощью…</string>
+    <string name="open_in_new_window">Открыть в новом окне</string>
     <string name="system_info">Информация о системе</string>
     <string name="uninstall">Удалить</string>
     <string name="create_shortcut">Создать ярлык</string>
@@ -310,6 +311,14 @@
     <string name="unsaved_changes">Несохранённые изменения</string>
     <string name="unsaved_changes_message">Изменения не сохранены.</string>
     <string name="discard">Не сохранять</string>
+    <string name="draft_title">Восстановить несохранённые изменения?</string>
+    <string name="draft_message">XFiles сохранил у себя то, что вы ввели в %1$s. В самом файле этого ещё нет.</string>
+    <string name="draft_message_changed">XFiles сохранил у себя то, что вы ввели в %1$s. Сам файл с тех пор изменился.</string>
+    <string name="changed_title">Файл изменился</string>
+    <string name="changed_message">Файл %1$s изменился после открытия. «Перезаписать» сотрёт те изменения, а «Открыть заново» отбросит введённое вами.</string>
+    <string name="save_a_copy">Сохранить копию</string>
+    <string name="reload">Открыть заново</string>
+    <string name="open_xfiles">Открыть XFiles</string>
     <string name="wrap_lines">Переносить строки</string>
     <string name="stop_wrapping">Не переносить строки</string>
     <string name="text_size">Размер текста</string>
