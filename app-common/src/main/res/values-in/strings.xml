@@ -37,6 +37,10 @@
     <string name="open_as_video">Buka sebagai video</string>
     <string name="open_as_hex">Buka sebagai hex</string>
     <string name="open_with">Buka dengan…</string>
+    <string name="open_file">Buka %1$s</string>
+    <string name="always_open_with">Selalu gunakan untuk file .%1$s</string>
+    <string name="remembered_apps">Aplikasi yang diingat</string>
+    <string name="forget_app">Lupakan aplikasi untuk file .%1$s</string>
     <string name="open_in_new_window">Buka di jendela baru</string>
     <string name="system_info">Informasi sistem</string>
     <string name="uninstall">Copot pemasangan</string>
@@ -104,7 +108,8 @@
     <string name="sort_by_summary">Untuk mengurutkan satu folder secara berbeda, tekan lama folder itu lalu pilih “Urutkan berdasarkan”.</string>
     <string name="sort_default">Default (%1$s)</string>
     <string name="sort_folder_note">Hanya berlaku untuk folder ini, tidak untuk folder di dalamnya.</string>
-    <string name="open_with_xfiles">Buka dengan XFiles</string>
+    <string name="open_from_other_apps">Buka dari aplikasi lain</string>
+    <string name="open_from_other_apps_summary">XFiles muncul sebagai pilihan saat Anda membuka file di aplikasi lain.</string>
     <string name="kind_archives">Arsip</string>
     <string name="kind_images">Gambar</string>
     <string name="kind_pdfs">PDF</string>

@@ -37,6 +37,10 @@
     <string name="open_as_video">Mở dưới dạng video</string>
     <string name="open_as_hex">Mở dưới dạng hex</string>
     <string name="open_with">Mở bằng…</string>
+    <string name="open_file">Mở %1$s</string>
+    <string name="always_open_with">Luôn dùng cho tệp .%1$s</string>
+    <string name="remembered_apps">Ứng dụng đã ghi nhớ</string>
+    <string name="forget_app">Quên ứng dụng cho tệp .%1$s</string>
     <string name="open_in_new_window">Mở trong cửa sổ mới</string>
     <string name="system_info">Thông tin hệ thống</string>
     <string name="uninstall">Gỡ cài đặt</string>
@@ -104,7 +108,8 @@
     <string name="sort_by_summary">Để sắp xếp riêng một thư mục, hãy nhấn giữ thư mục đó rồi chọn “Sắp xếp theo”.</string>
     <string name="sort_default">Mặc định (%1$s)</string>
     <string name="sort_folder_note">Chỉ áp dụng cho thư mục này, không áp dụng cho các thư mục bên trong.</string>
-    <string name="open_with_xfiles">Mở bằng XFiles</string>
+    <string name="open_from_other_apps">Mở từ ứng dụng khác</string>
+    <string name="open_from_other_apps_summary">XFiles xuất hiện trong các lựa chọn khi bạn mở tệp ở ứng dụng khác.</string>
     <string name="kind_archives">Tệp nén</string>
     <string name="kind_images">Hình ảnh</string>
     <string name="kind_pdfs">PDF</string>

@@ -260,6 +260,7 @@ class SettingsRepo(private val context: Context) {
     private val keyDirsFirst = booleanPreferencesKey("dirs_first")
     private val keyCollapseSiblingFolders = booleanPreferencesKey("collapse_sibling_folders")
     private val keyConfirmRecycleBin = booleanPreferencesKey("confirm_recycle_bin")
+    private val keyOpenWith = stringSetPreferencesKey("open_with")
     private val keyThemeMode = stringPreferencesKey("theme_mode")
     private val keyDynamicColor = booleanPreferencesKey("dynamic_color")
     private val keyTextWrap = booleanPreferencesKey("text_wrap")
@@ -322,6 +323,8 @@ class SettingsRepo(private val context: Context) {
      * the move can be undone from the bin. A delete that removes anything for good always asks.
      */
     val confirmRecycleBin: Flow<Boolean> = setting { it[keyConfirmRecycleBin] ?: false }
+    /** The apps that files open in at a tap, by extension. Those of other files open in XFiles. */
+    val openWith: Flow<Map<String, String>> = setting { decodeOpenWith(it[keyOpenWith]) }
     val themeMode: Flow<ThemeMode> =
         setting { runCatching { ThemeMode.valueOf(it[keyThemeMode] ?: "") }.getOrDefault(ThemeMode.SYSTEM) }
     val dynamicColor: Flow<Boolean> = setting { it[keyDynamicColor] ?: true }
@@ -506,6 +509,11 @@ class SettingsRepo(private val context: Context) {
     }
     suspend fun setConfirmRecycleBin(value: Boolean) = context.dataStore.edit {
         it[keyConfirmRecycleBin] = value
+    }
+    /** [app] is a flattened component name, or null for XFiles. */
+    suspend fun setOpenWith(extension: String, app: String?) = context.dataStore.edit {
+        val apps = decodeOpenWith(it[keyOpenWith])
+        it[keyOpenWith] = encodeOpenWith(if (app == null) apps - extension else apps + (extension to app))
     }
     suspend fun setThemeMode(value: ThemeMode) {
         context.dataStore.edit { it[keyThemeMode] = value.name }

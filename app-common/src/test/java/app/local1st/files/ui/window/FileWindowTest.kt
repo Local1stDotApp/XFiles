@@ -134,16 +134,16 @@ class FileWindowTest {
 
     /** A place that says "no such file" for all that goes wrong, until its top is listed. */
     private class Server(private val files: MutableSet<String>, private val onList: Server.() -> Unit) : XFileSystem {
-        override val scheme = "other"
+        override val scheme = XId.SCHEME_SAF
         var reachable = false
         private fun row(id: String, isDir: Boolean) = XEntry(id, id.substringAfterLast('/'), isDir)
         override fun stat(id: String): XEntry? = when {
-            id == "other://host" -> row(id, isDir = true)
+            id == "saf://host" -> row(id, isDir = true)
             reachable && id in files -> row(id, isDir = false)
             else -> null
         }
         override fun list(dir: XEntry): List<XEntry> {
-            assertEquals("other://host", dir.id)
+            assertEquals("saf://host", dir.id)
             onList()
             return emptyList()
         }
@@ -158,18 +158,18 @@ class FileWindowTest {
 
     @Test
     fun aFileIsLookedForAgainOnceItsPlaceIsOpen() {
-        val server = Server(mutableSetOf("other://host/a/b.txt")) { reachable = true }
-        assertEquals("other://host/a/b.txt", findFile(server, "other://host/a/b.txt")?.id)
+        val server = Server(mutableSetOf("saf://host/a/b.txt")) { reachable = true }
+        assertEquals("saf://host/a/b.txt", findFile(server, "saf://host/a/b.txt")?.id)
     }
 
     @Test
     fun aPlaceOutOfReachSaysWhyInsteadOfNoSuchFile() {
-        val server = Server(mutableSetOf("other://host/a/b.txt")) { throw IOException("Host is down") }
-        assertEquals("Host is down", assertThrows(IOException::class.java) { findFile(server, "other://host/a/b.txt") }.message)
+        val server = Server(mutableSetOf("saf://host/a/b.txt")) { throw IOException("Host is down") }
+        assertEquals("Host is down", assertThrows(IOException::class.java) { findFile(server, "saf://host/a/b.txt") }.message)
     }
 
     @Test
     fun aFileThatIsGoneIsNull() {
-        assertNull(findFile(Server(mutableSetOf()) { reachable = true }, "other://host/a/b.txt"))
+        assertNull(findFile(Server(mutableSetOf()) { reachable = true }, "saf://host/a/b.txt"))
     }
 }

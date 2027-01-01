@@ -37,6 +37,10 @@
     <string name="open_as_video">Открыть как видео</string>
     <string name="open_as_hex">Открыть как HEX</string>
     <string name="open_with">Открыть с помощью…</string>
+    <string name="open_file">Открыть %1$s</string>
+    <string name="always_open_with">Всегда использовать для файлов .%1$s</string>
+    <string name="remembered_apps">Сохранённые приложения</string>
+    <string name="forget_app">Сбросить выбор приложения для файлов .%1$s</string>
     <string name="open_in_new_window">Открыть в новом окне</string>
     <string name="system_info">Информация о системе</string>
     <string name="uninstall">Удалить</string>
@@ -104,7 +108,8 @@
     <string name="sort_by_summary">Чтобы отсортировать одну папку иначе, нажмите и удерживайте её, затем выберите «Сортировка».</string>
     <string name="sort_default">По умолчанию (%1$s)</string>
     <string name="sort_folder_note">Действует только для этой папки, но не для папок внутри неё.</string>
-    <string name="open_with_xfiles">Открывать в XFiles</string>
+    <string name="open_from_other_apps">Открытие из других приложений</string>
+    <string name="open_from_other_apps_summary">XFiles предлагается на выбор, когда вы открываете файл в другом приложении.</string>
     <string name="kind_archives">Архивы</string>
     <string name="kind_images">Изображения</string>
     <string name="kind_pdfs">PDF</string>

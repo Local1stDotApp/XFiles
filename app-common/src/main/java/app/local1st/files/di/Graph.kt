@@ -70,6 +70,11 @@ object Graph {
         settings.favorites.stateIn<List<Favorite>?>(appScope, SharingStarted.Eagerly, null)
     }
 
+    /** See [SettingsRepo.openWith]. */
+    val openWith: StateFlow<Map<String, String>> by lazy {
+        settings.openWith.stateIn(appScope, SharingStarted.Eagerly, emptyMap())
+    }
+
     val safLocations: StateFlow<List<SafLocation>?> by lazy {
         settings.safLocations.stateIn<List<SafLocation>?>(appScope, SharingStarted.Eagerly, null)
     }

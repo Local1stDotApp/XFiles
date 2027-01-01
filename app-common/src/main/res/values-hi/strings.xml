@@ -37,6 +37,10 @@
     <string name="open_as_video">वीडियो के रूप में खोलें</string>
     <string name="open_as_hex">हेक्स के रूप में खोलें</string>
     <string name="open_with">इसके साथ खोलें…</string>
+    <string name="open_file">%1$s खोलें</string>
+    <string name="always_open_with">.%1$s फ़ाइलों के लिए हमेशा चुना गया ऐप इस्तेमाल करें</string>
+    <string name="remembered_apps">याद रखे गए ऐप</string>
+    <string name="forget_app">.%1$s फ़ाइलों का ऐप भूल जाएँ</string>
     <string name="open_in_new_window">नई विंडो में खोलें</string>
     <string name="system_info">सिस्टम की जानकारी</string>
     <string name="uninstall">अनइंस्टॉल करें</string>
@@ -104,7 +108,8 @@
     <string name="sort_by_summary">किसी एक फ़ोल्डर को अलग तरह से क्रमबद्ध करने के लिए, उसे दबाकर रखें और “क्रमबद्ध करें” चुनें।</string>
     <string name="sort_default">डिफ़ॉल्ट (%1$s)</string>
     <string name="sort_folder_note">यह सिर्फ़ इस फ़ोल्डर पर लागू होता है, इसके अंदर के फ़ोल्डरों पर नहीं।</string>
-    <string name="open_with_xfiles">XFiles से खोलें</string>
+    <string name="open_from_other_apps">दूसरे ऐप में XFiles से खोलें</string>
+    <string name="open_from_other_apps_summary">दूसरे ऐप में फ़ाइल खोलते समय XFiles का विकल्प दिखता है।</string>
     <string name="kind_archives">आर्काइव</string>
     <string name="kind_images">इमेज</string>
     <string name="kind_pdfs">PDF</string>

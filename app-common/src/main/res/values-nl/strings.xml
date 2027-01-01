@@ -37,6 +37,10 @@
     <string name="open_as_video">Openen als video</string>
     <string name="open_as_hex">Openen als hexadecimaal</string>
     <string name="open_with">Openen met…</string>
+    <string name="open_file">%1$s openen</string>
+    <string name="always_open_with">Altijd gebruiken voor .%1$s-bestanden</string>
+    <string name="remembered_apps">Onthouden apps</string>
+    <string name="forget_app">App voor .%1$s-bestanden vergeten</string>
     <string name="open_in_new_window">Openen in nieuw venster</string>
     <string name="system_info">Systeeminformatie</string>
     <string name="uninstall">Verwijderen</string>
@@ -104,7 +108,8 @@
     <string name="sort_by_summary">Houd een map ingedrukt en kies ‘Sorteer op’ om alleen die map anders te sorteren.</string>
     <string name="sort_default">Standaard (%1$s)</string>
     <string name="sort_folder_note">Geldt alleen voor deze map, niet voor de mappen erin.</string>
-    <string name="open_with_xfiles">Openen met XFiles</string>
+    <string name="open_from_other_apps">Openen vanuit andere apps</string>
+    <string name="open_from_other_apps_summary">XFiles staat bij de keuzes als je in een andere app een bestand opent.</string>
     <string name="kind_archives">Archieven</string>
     <string name="kind_images">Afbeeldingen</string>
     <string name="kind_pdfs">PDF’s</string>

@@ -84,6 +84,7 @@ import app.local1st.files.ui.components.TooltipIconButton
 import app.local1st.files.ui.components.backdropSource
 import app.local1st.files.ui.components.rememberBackdrop
 import app.local1st.files.ui.dialogs.LocationGuideDialog
+import app.local1st.files.ui.dialogs.RememberedAppsDialog
 import app.local1st.files.ui.dialogs.SortDialog
 import app.local1st.files.ui.dialogs.sortText
 import kotlinx.coroutines.Dispatchers
@@ -113,6 +114,8 @@ fun SettingsScreen(onBack: () -> Unit) {
         settings.sortDescending.collectSetting(false),
     )
     var showSort by rememberSaveable { mutableStateOf(false) }
+    val openWith by Graph.openWith.collectAsState()
+    var showRememberedApps by rememberSaveable { mutableStateOf(false) }
     val rootEnabled = settings.rootEnabled.collectSetting(DEFAULT_ROOT_ENABLED)
     val rootReadOnly = settings.rootReadOnly.collectSetting(true)
     val transportPref by settings.privilegedTransport.collectAsState(initial = null)
@@ -219,6 +222,13 @@ fun SettingsScreen(onBack: () -> Unit) {
                         Modifier.clickable(role = Role.Button) { showSort = true },
                         note = sortText(sort),
                     )
+                    if (openWith.isNotEmpty()) {
+                        SettingRow(
+                            stringResource(R.string.remembered_apps),
+                            Modifier.clickable(role = Role.Button) { showRememberedApps = true },
+                            note = openWith.keys.sorted().joinToString { ".$it" },
+                        )
+                    }
                 }
 
                 SettingsGroup(
@@ -258,7 +268,10 @@ fun SettingsScreen(onBack: () -> Unit) {
                     }
                 }
 
-                SettingsGroup(stringResource(R.string.open_with_xfiles)) {
+                SettingsGroup(
+                    stringResource(R.string.open_from_other_apps),
+                    footer = stringResource(R.string.open_from_other_apps_summary),
+                ) {
                     listOf(
                         ExternalOpenKind.ARCHIVE to R.string.kind_archives,
                         ExternalOpenKind.IMAGE to R.string.kind_images,
@@ -358,6 +371,13 @@ fun SettingsScreen(onBack: () -> Unit) {
             chosen = sort,
             onChange = { scope.launch { settings.setSort(it) } },
             onDismiss = { showSort = false },
+        )
+    }
+    if (showRememberedApps) {
+        RememberedAppsDialog(
+            openWith,
+            onForget = { scope.launch { settings.setOpenWith(it, null) } },
+            onDismiss = { showRememberedApps = false },
         )
     }
     if (showShizukuHelp) {

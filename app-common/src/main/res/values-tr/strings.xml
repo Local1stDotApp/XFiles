@@ -37,6 +37,10 @@
     <string name="open_as_video">Video olarak aç</string>
     <string name="open_as_hex">Hex olarak aç</string>
     <string name="open_with">Şununla aç…</string>
+    <string name="open_file">%1$s dosyasını aç</string>
+    <string name="always_open_with">.%1$s dosyaları için her zaman kullan</string>
+    <string name="remembered_apps">Kayıtlı uygulamalar</string>
+    <string name="forget_app">.%1$s dosyaları için uygulamayı unut</string>
     <string name="open_in_new_window">Yeni pencerede aç</string>
     <string name="system_info">Sistem bilgisi</string>
     <string name="uninstall">Kaldır</string>
@@ -104,7 +108,8 @@
     <string name="sort_by_summary">Tek bir klasörü farklı sıralamak için üzerine basılı tutun ve “Sırala”yı seçin.</string>
     <string name="sort_default">Varsayılan (%1$s)</string>
     <string name="sort_folder_note">Yalnızca bu klasör için geçerlidir, içindeki klasörler için değil.</string>
-    <string name="open_with_xfiles">XFiles ile aç</string>
+    <string name="open_from_other_apps">Diğer uygulamalardan açma</string>
+    <string name="open_from_other_apps_summary">Başka bir uygulamada dosya açarken XFiles seçenekler arasında görünür.</string>
     <string name="kind_archives">Arşivler</string>
     <string name="kind_images">Görüntüler</string>
     <string name="kind_pdfs">PDF’ler</string>

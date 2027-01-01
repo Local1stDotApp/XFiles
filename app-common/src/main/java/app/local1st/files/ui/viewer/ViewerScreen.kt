@@ -11,6 +11,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.local1st.files.core.fs.XEntry
+import app.local1st.files.core.util.FileCategory
+import app.local1st.files.core.util.FileTypes
 import app.local1st.files.ui.components.LocalUnsavedEdits
 import app.local1st.files.ui.dialogs.DialogRequest
 import app.local1st.files.ui.main.MainViewModel
@@ -28,7 +30,7 @@ fun ViewerScreen(vm: MainViewModel, request: ViewerRequest, onBack: () -> Unit) 
     val deleted by vm.deletedMeanwhile.collectAsStateWithLifecycle()
     val openWindow = rememberFileWindowOpener()
     val actions = ViewerActions(
-        openWith = vm::openWith,
+        openWith = { vm.openWith(it, shown = request.showsAsItIs(it)) },
         details = { vm.dialog.value = DialogRequest.Details(it) },
         delete = { vm.requestDelete(listOf(it)) },
         newWindow = openWindow?.let { open ->
@@ -45,6 +47,13 @@ fun ViewerScreen(vm: MainViewModel, request: ViewerRequest, onBack: () -> Unit) 
             ViewerContent(request, actions, onBack)
         }
     }
+}
+
+/** False for a picture open as text, say, or a text file open as bytes. */
+private fun ViewerRequest.showsAsItIs(entry: XEntry): Boolean = when (this) {
+    is ViewerRequest.Text -> FileTypes.categoryOf(entry.name, entry.mime) == FileCategory.TEXT
+    is ViewerRequest.Hex -> FileTypes.categoryOf(entry.name, entry.mime) == FileCategory.DATABASE
+    else -> true
 }
 
 /** The viewer of [request], from [start] on. [draftsBrought]: see [TextViewer]. */

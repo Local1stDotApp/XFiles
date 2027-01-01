@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,12 +46,14 @@ import app.local1st.files.core.fs.RenamedFiles
 import app.local1st.files.core.fs.SavedFiles
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.fs.XId
-import app.local1st.files.core.util.IntentUtils
+import app.local1st.files.core.util.OtherApp
+import app.local1st.files.core.util.OtherApps
 import app.local1st.files.di.Graph
 import app.local1st.files.ui.components.FloatingTopAppBar
 import app.local1st.files.ui.components.LocalUnsavedEdits
 import app.local1st.files.ui.components.TooltipIconButton
 import app.local1st.files.ui.components.UnsavedEdits
+import app.local1st.files.ui.dialogs.OpenWithDialog
 import app.local1st.files.ui.main.LegacySafGrantHost
 import app.local1st.files.ui.main.hasStorageAccess
 import app.local1st.files.ui.main.isVolumeBinSymlink
@@ -61,6 +64,7 @@ import app.local1st.files.ui.viewer.ViewerActions
 import app.local1st.files.ui.viewer.ViewerChrome
 import app.local1st.files.ui.viewer.ViewerContent
 import app.local1st.files.ui.viewer.ViewerNotice
+import app.local1st.files.ui.viewer.ViewerPlace
 import app.local1st.files.ui.viewer.ViewerRequest
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -154,6 +158,9 @@ private fun OpenedFile(
     val unsavedEdits = remember { UnsavedEdits() }
     val close by rememberUpdatedState(onClose)
     var gone by remember { mutableStateOf(missing) }
+    val scope = rememberCoroutineScope()
+    var appsToChoose by remember { mutableStateOf<List<OtherApp>?>(null) }
+    var kind by rememberSaveable { mutableStateOf(target.kind) }
     LaunchedEffect(entry.id) {
         // Deleted, moved or renamed in the browser, by itself or with a folder it is in. Undo can
         // bring it back.
@@ -168,18 +175,19 @@ private fun OpenedFile(
     }
     val actions = ViewerActions(
         openWith = {
-            val contentUri = safContentUri(it)
-            when {
-                it.localPath == null && contentUri == null ->
-                    tell(resources.getString(R.string.open_with_requires_local_file))
-                !IntentUtils.openWith(Graph.appContext, it, contentUri) ->
-                    tell(resources.getString(R.string.no_app_can_open, it.name))
+            scope.launch {
+                val apps = withContext(Dispatchers.IO) { OtherApps.of(Graph.appContext, it, safContentUri(it)) }
+                when {
+                    !OtherApps.canTake(it) -> tell(resources.getString(R.string.open_with_requires_local_file))
+                    apps.isEmpty() -> tell(resources.getString(R.string.no_app_can_open, it.name))
+                    else -> appsToChoose = apps
+                }
             }
         },
         deleted = if (gone) setOf(entry.id) else emptySet(),
     )
-    val request = remember(entry) {
-        when (target.kind) {
+    val request = remember(entry, kind) {
+        when (kind) {
             FileWindowKind.TEXT -> ViewerRequest.Text(entry)
             FileWindowKind.HEX -> ViewerRequest.Hex(entry)
             FileWindowKind.PDF -> ViewerRequest.Pdf(entry)
@@ -188,7 +196,39 @@ private fun OpenedFile(
         }
     }
     CompositionLocalProvider(LocalUnsavedEdits provides unsavedEdits) {
-        ViewerContent(request, actions, onClose, start = target.place, draftsBrought = draftsBrought)
+        ViewerContent(
+            request,
+            actions,
+            onClose,
+            start = if (kind == target.kind) target.place else ViewerPlace(),
+            draftsBrought = draftsBrought,
+        )
+    }
+    appsToChoose?.let { apps ->
+        OpenWithDialog(
+            entry,
+            apps,
+            onChoose = { app, always ->
+                appsToChoose = null
+                if (app != null && !OtherApps.open(Graph.appContext, entry, safContentUri(entry), app.component)) {
+                    tell(resources.getString(R.string.no_app_can_open, entry.name))
+                    return@OpenWithDialog
+                }
+                val extension = OtherApps.extensionOf(entry)
+                if (always && extension != null) {
+                    Graph.appScope.launch {
+                        Graph.settings.setOpenWith(extension, app?.component?.flattenToString())
+                    }
+                }
+                if (app == null) {
+                    // A sound has no window of its own, but the player of this one takes it.
+                    val own = fileWindowKind(entry) ?: FileWindowKind.VIDEO
+                    // The window may show a picture as text, say.
+                    if (own != kind) unsavedEdits.leave { kind = own }
+                }
+            },
+            onDismiss = { appsToChoose = null },
+        )
     }
 }
 

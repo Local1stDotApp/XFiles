@@ -37,6 +37,10 @@
     <string name="open_as_video">動画として開く</string>
     <string name="open_as_hex">16 進数で開く</string>
     <string name="open_with">アプリで開く…</string>
+    <string name="open_file">%1$s を開く</string>
+    <string name="always_open_with">.%1$s ファイルは常に選んだアプリで開く</string>
+    <string name="remembered_apps">記憶したアプリ</string>
+    <string name="forget_app">.%1$s ファイルのアプリ設定を解除</string>
     <string name="open_in_new_window">新しいウィンドウで開く</string>
     <string name="system_info">システム情報</string>
     <string name="uninstall">アンインストール</string>
@@ -104,7 +108,8 @@
     <string name="sort_by_summary">特定のフォルダだけ並び順を変えるには、そのフォルダを長押しして「並べ替え」を選びます。</string>
     <string name="sort_default">デフォルト（%1$s）</string>
     <string name="sort_folder_note">このフォルダにのみ適用され、中のフォルダには適用されません。</string>
-    <string name="open_with_xfiles">XFiles で開く</string>
+    <string name="open_from_other_apps">ほかのアプリから開く</string>
+    <string name="open_from_other_apps_summary">ほかのアプリでファイルを開くとき、XFiles が候補に表示されます。</string>
     <string name="kind_archives">アーカイブ</string>
     <string name="kind_images">画像</string>
     <string name="kind_pdfs">PDF</string>

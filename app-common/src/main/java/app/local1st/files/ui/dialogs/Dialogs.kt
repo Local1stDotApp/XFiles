@@ -300,6 +300,13 @@ fun MainDialogs(vm: MainViewModel) {
             onDismiss = dismiss,
         )
 
+        is DialogRequest.OpenWith -> OpenWithDialog(
+            req.entry,
+            req.apps,
+            onChoose = { app, always -> dismiss(); vm.openIn(app, req, always) },
+            onDismiss = dismiss,
+        )
+
         is DialogRequest.FolderSort -> {
             val pane = vm.activeCtrl
             // Null only before the first read of the settings, long before a menu can open.

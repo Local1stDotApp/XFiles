@@ -37,6 +37,10 @@
     <string name="open_as_video">Ouvrir sous forme de vidéo</string>
     <string name="open_as_hex">Ouvrir en hexadécimal</string>
     <string name="open_with">Ouvrir avec…</string>
+    <string name="open_file">Ouvrir %1$s</string>
+    <string name="always_open_with">Toujours utiliser l’appli choisie pour les fichiers .%1$s</string>
+    <string name="remembered_apps">Applis mémorisées</string>
+    <string name="forget_app">Oublier l’appli pour les fichiers .%1$s</string>
     <string name="open_in_new_window">Ouvrir dans une nouvelle fenêtre</string>
     <string name="system_info">Informations système</string>
     <string name="uninstall">Désinstaller</string>
@@ -104,7 +108,8 @@
     <string name="sort_by_summary">Pour trier un dossier autrement, appuyez longuement dessus et choisissez « Trier par ».</string>
     <string name="sort_default">Par défaut (%1$s)</string>
     <string name="sort_folder_note">S’applique uniquement à ce dossier, pas aux dossiers qu’il contient.</string>
-    <string name="open_with_xfiles">Ouvrir avec XFiles</string>
+    <string name="open_from_other_apps">Ouvrir depuis d’autres applis</string>
+    <string name="open_from_other_apps_summary">XFiles est proposé quand vous ouvrez un fichier dans une autre appli.</string>
     <string name="kind_archives">Archives</string>
     <string name="kind_images">Images</string>
     <string name="kind_pdfs">PDF</string>

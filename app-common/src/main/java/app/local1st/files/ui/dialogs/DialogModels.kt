@@ -3,6 +3,7 @@ package app.local1st.files.ui.dialogs
 import app.local1st.files.core.fs.AppDataFolder
 import app.local1st.files.core.fs.DeleteDisposition
 import app.local1st.files.core.fs.XEntry
+import app.local1st.files.core.util.OtherApp
 
 /**
  * Whether a delete asks first. One that only moves things to the Recycle Bin can be undone
@@ -32,6 +33,8 @@ sealed interface DialogRequest {
     data class NewFolder(val parent: XEntry) : DialogRequest
     data class NewTextFile(val parent: XEntry) : DialogRequest
     data class Details(val entry: XEntry) : DialogRequest
+    /** The [apps] that open [entry]. [shown]: it is open in XFiles already. */
+    data class OpenWith(val entry: XEntry, val apps: List<OtherApp>, val shown: Boolean) : DialogRequest
     /** The order of the rows in [folder] alone. */
     data class FolderSort(val folder: XEntry) : DialogRequest
     /** One-time explanation before the system folder picker. */

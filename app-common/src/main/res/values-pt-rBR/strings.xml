@@ -37,6 +37,10 @@
     <string name="open_as_video">Abrir como vídeo</string>
     <string name="open_as_hex">Abrir como hexadecimal</string>
     <string name="open_with">Abrir com…</string>
+    <string name="open_file">Abrir %1$s</string>
+    <string name="always_open_with">Usar sempre para arquivos .%1$s</string>
+    <string name="remembered_apps">Apps memorizados</string>
+    <string name="forget_app">Esquecer o app para arquivos .%1$s</string>
     <string name="open_in_new_window">Abrir em uma nova janela</string>
     <string name="system_info">Informações do sistema</string>
     <string name="uninstall">Desinstalar</string>
@@ -104,7 +108,8 @@
     <string name="sort_by_summary">Para classificar uma pasta de forma diferente, toque e segure a pasta e escolha “Classificar por”.</string>
     <string name="sort_default">Padrão (%1$s)</string>
     <string name="sort_folder_note">Vale só para esta pasta, não para as pastas dentro dela.</string>
-    <string name="open_with_xfiles">Abrir com o XFiles</string>
+    <string name="open_from_other_apps">Abrir a partir de outros apps</string>
+    <string name="open_from_other_apps_summary">O XFiles aparece como opção quando você abre um arquivo em outro app.</string>
     <string name="kind_archives">Arquivos compactados</string>
     <string name="kind_images">Imagens</string>
     <string name="kind_pdfs">PDFs</string>

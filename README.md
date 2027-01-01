@@ -237,6 +237,13 @@ from the current folder to **All storage** to search every volume; on Android 11
 that reads the system's file index instead of walking each folder, so results arrive
 almost at once.
 
+### Open with another app
+
+**Open with…** in a file's menu lists the apps that can open it, XFiles among them if it has a
+viewer for it. Tick **Always use the chosen app for … files** there and a tap opens every file
+with that extension in the app you pick: `.mkv` in your video player, `.mp4` still in XFiles.
+To undo it, remove it under **Remembered apps** in Settings, or pick XFiles the same way.
+
 ### Open from other apps
 
 Off by default so XFiles never hijacks anything. Five opt-in toggles in Settings

@@ -37,6 +37,10 @@
     <string name="open_as_video">以影片開啟</string>
     <string name="open_as_hex">以十六進位開啟</string>
     <string name="open_with">開啟方式…</string>
+    <string name="open_file">開啟 %1$s</string>
+    <string name="always_open_with">一律用所選應用程式開啟 .%1$s 檔案</string>
+    <string name="remembered_apps">已記住的開啟方式</string>
+    <string name="forget_app">不再記住 .%1$s 檔案的開啟方式</string>
     <string name="open_in_new_window">在新視窗中開啟</string>
     <string name="system_info">系統資訊</string>
     <string name="uninstall">解除安裝</string>
@@ -104,7 +108,8 @@
     <string name="sort_by_summary">若要單獨設定某個資料夾的排序，請長按該資料夾，然後選擇「排序依據」。</string>
     <string name="sort_default">預設（%1$s）</string>
     <string name="sort_folder_note">僅套用至此資料夾，不影響其中的資料夾。</string>
-    <string name="open_with_xfiles">用 XFiles 開啟</string>
+    <string name="open_from_other_apps">從其他應用程式開啟</string>
+    <string name="open_from_other_apps_summary">在其他應用程式中開啟檔案時，可以選擇 XFiles。</string>
     <string name="kind_archives">壓縮檔</string>
     <string name="kind_images">圖片</string>
     <string name="kind_pdfs">PDF</string>

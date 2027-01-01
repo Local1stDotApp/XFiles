@@ -37,6 +37,10 @@
     <string name="open_as_video">作为视频打开</string>
     <string name="open_as_hex">以十六进制打开</string>
     <string name="open_with">打开方式…</string>
+    <string name="open_file">打开 %1$s</string>
+    <string name="always_open_with">始终用所选应用打开 .%1$s 文件</string>
+    <string name="remembered_apps">已记住的打开方式</string>
+    <string name="forget_app">不再记住 .%1$s 文件的打开方式</string>
     <string name="open_in_new_window">在新窗口中打开</string>
     <string name="system_info">系统信息</string>
     <string name="uninstall">卸载</string>
@@ -104,7 +108,8 @@
     <string name="sort_by_summary">要单独设置某个文件夹的排序，请长按该文件夹，然后选择“排序方式”。</string>
     <string name="sort_default">默认（%1$s）</string>
     <string name="sort_folder_note">仅对此文件夹生效，不影响其中的文件夹。</string>
-    <string name="open_with_xfiles">用 XFiles 打开</string>
+    <string name="open_from_other_apps">从其他应用打开</string>
+    <string name="open_from_other_apps_summary">在其他应用里打开文件时，可以选择 XFiles。</string>
     <string name="kind_archives">压缩包</string>
     <string name="kind_images">图片</string>
     <string name="kind_pdfs">PDF</string>

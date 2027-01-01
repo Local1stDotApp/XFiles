@@ -36,7 +36,11 @@
     <string name="open_as_pdf">PDF로 열기</string>
     <string name="open_as_video">동영상으로 열기</string>
     <string name="open_as_hex">16진수로 열기</string>
-    <string name="open_with">다른 앱으로 열기…</string>
+    <string name="open_with">다음 앱으로 열기…</string>
+    <string name="open_file">%1$s 열기</string>
+    <string name="always_open_with">.%1$s 파일에 항상 사용</string>
+    <string name="remembered_apps">기억된 앱</string>
+    <string name="forget_app">.%1$s 파일에 기억된 앱 지우기</string>
     <string name="open_in_new_window">새 창에서 열기</string>
     <string name="system_info">시스템 정보</string>
     <string name="uninstall">제거</string>
@@ -104,7 +108,8 @@
     <string name="sort_by_summary">폴더 하나만 다르게 정렬하려면 해당 폴더를 길게 눌러 ‘정렬 기준’을 선택하세요.</string>
     <string name="sort_default">기본값(%1$s)</string>
     <string name="sort_folder_note">이 폴더에만 적용되며, 안에 있는 폴더에는 적용되지 않습니다.</string>
-    <string name="open_with_xfiles">XFiles로 열기</string>
+    <string name="open_from_other_apps">다른 앱에서 XFiles로 열기</string>
+    <string name="open_from_other_apps_summary">다른 앱에서 파일을 열 때 XFiles가 선택 항목으로 표시됩니다.</string>
     <string name="kind_archives">압축 파일</string>
     <string name="kind_images">이미지</string>
     <string name="kind_pdfs">PDF</string>

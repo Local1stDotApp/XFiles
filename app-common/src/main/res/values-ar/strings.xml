@@ -37,6 +37,10 @@
     <string name="open_as_video">فتح كفيديو</string>
     <string name="open_as_hex">فتح بصيغة ست عشرية</string>
     <string name="open_with">فتح باستخدام…</string>
+    <string name="open_file">فتح %1$s</string>
+    <string name="always_open_with">استخدام التطبيق المختار دائمًا لملفات ‎.%1$s</string>
+    <string name="remembered_apps">التطبيقات المحفوظة</string>
+    <string name="forget_app">نسيان التطبيق لملفات ‎.%1$s</string>
     <string name="open_in_new_window">فتح في نافذة جديدة</string>
     <string name="system_info">معلومات النظام</string>
     <string name="uninstall">إلغاء التثبيت</string>
@@ -104,7 +108,8 @@
     <string name="sort_by_summary">لترتيب مجلد واحد بطريقة مختلفة، اضغط عليه مطولًا واختر «الترتيب حسب».</string>
     <string name="sort_default">الافتراضي (%1$s)</string>
     <string name="sort_folder_note">ينطبق على هذا المجلد فقط، وليس على المجلدات الموجودة داخله.</string>
-    <string name="open_with_xfiles">الفتح باستخدام XFiles</string>
+    <string name="open_from_other_apps">الفتح من التطبيقات الأخرى</string>
+    <string name="open_from_other_apps_summary">يظهر XFiles ضمن الخيارات عند فتح ملف في تطبيق آخر.</string>
     <string name="kind_archives">الأرشيفات</string>
     <string name="kind_images">الصور</string>
     <string name="kind_pdfs">ملفات PDF</string>

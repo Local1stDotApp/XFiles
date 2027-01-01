@@ -16,7 +16,7 @@ import java.util.Locale
 
 object IntentUtils {
 
-    private fun uriFor(context: Context, path: String): Uri =
+    internal fun uriFor(context: Context, path: String): Uri =
         FileProvider.getUriForFile(context, context.packageName + ".fileprovider", File(path))
 
     /**
@@ -27,20 +27,6 @@ object IntentUtils {
     private fun Context.launch(intent: Intent): Boolean = try {
         startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
-    } catch (_: Throwable) {
-        false
-    }
-
-    /** Open a file with an external app chooser. [contentUri] is used for SAF documents. */
-    fun openWith(context: Context, entry: XEntry, contentUri: Uri? = null): Boolean = try {
-        val uri = contentUri ?: entry.localPath?.let { uriFor(context, it) } ?: return false
-        val mime = entry.mime ?: FileTypes.mimeOf(entry.name) ?: "*/*"
-        val intent = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, mime)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        // Chooser drops URI grants unless they are also on clipData.
-        intent.clipData = android.content.ClipData.newUri(context.contentResolver, entry.name, uri)
-        context.launch(Intent.createChooser(intent, entry.name))
     } catch (_: Throwable) {
         false
     }

@@ -1,5 +1,6 @@
 package app.local1st.files.ui.main
 
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -44,6 +45,8 @@ import app.local1st.files.core.util.ExternalOpenResolver
 import app.local1st.files.core.util.InstallPhase
 import app.local1st.files.core.util.InstallProgress
 import app.local1st.files.core.util.IntentUtils
+import app.local1st.files.core.util.OtherApp
+import app.local1st.files.core.util.OtherApps
 import app.local1st.files.core.util.SharedContent
 import app.local1st.files.core.util.XapkObbInstaller
 import app.local1st.files.di.Graph
@@ -663,6 +666,32 @@ class MainViewModel : ViewModel() {
             dialog.value = DialogRequest.EntryMenu(entry, anchor = menuAnchor)
             return
         }
+        val extension = OtherApps.extensionOf(entry)
+        val app = openWith.value[extension]?.let(ComponentName::unflattenFromString)
+        // Another app would show a file without what is typed into it here and not saved.
+        if (extension == null || app == null || !OtherApps.canTake(entry) || unsavedEdits.holds(entry.id)) {
+            openHere(pane, entry, menuAnchor)
+            return
+        }
+        openAfterRecover(listOf(entry), entry.name) {
+            // Nor would it offer what was typed before XFiles was closed.
+            val typed = FileTypes.categoryOf(entry.name, entry.mime) == FileCategory.TEXT &&
+                withContext(Dispatchers.IO) { Graph.textDrafts.newest(entry.id) } != null
+            if (typed) {
+                openHere(pane, entry, menuAnchor)
+                return@openAfterRecover
+            }
+            if (OtherApps.open(Graph.appContext, entry, safContentUri(entry), app)) return@openAfterRecover
+            if (!OtherApps.isInstalled(Graph.appContext, app)) keepOpenWith(extension, null)
+            openHere(pane, entry, menuAnchor)
+        }
+    }
+
+    // Read as soon as the browser is there, so that the first tap knows it.
+    private val openWith = Graph.openWith
+
+    /** Opens a file in XFiles, or asks for an app where XFiles has no viewer for it. */
+    private fun openHere(pane: PaneController, entry: XEntry, menuAnchor: MenuAnchor?) {
         when (FileTypes.categoryOf(entry.name, entry.mime)) {
             FileCategory.IMAGE -> {
                 val siblings = viewerSiblings(pane, entry, FileCategory.IMAGE)
@@ -696,11 +725,7 @@ class MainViewModel : ViewModel() {
             FileCategory.PDF -> openAfterRecover(listOf(entry), entry.name) {
                 showViewer(ViewerRequest.Pdf(entry))
             }
-            FileCategory.GENERIC -> openAfterRecover(listOf(entry), entry.name) {
-                if (!IntentUtils.openWith(Graph.appContext, entry, safContentUri(entry))) {
-                    showViewer(ViewerRequest.Hex(entry))
-                }
-            }
+            FileCategory.GENERIC -> askForApp(entry) { showViewer(ViewerRequest.Hex(entry)) }
         }
     }
 
@@ -728,18 +753,43 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    fun openWith(entry: XEntry) {
+    /** [shown]: XFiles has [entry] open already. */
+    fun openWith(entry: XEntry, shown: Boolean = false) {
         if (refuseVolumeBinSymlink(entry)) return
-        val contentUri = safContentUri(entry)
-        if (entry.localPath == null && contentUri == null) {
+        if (!OtherApps.canTake(entry)) {
             snackbar.tryEmit(text(R.string.open_with_requires_local_file))
             return
         }
+        askForApp(entry, shown) { snackbar.tryEmit(text(R.string.no_app_can_open, entry.name)) }
+    }
+
+    /** Lists the apps that open [entry], or calls [none]. */
+    private fun askForApp(entry: XEntry, shown: Boolean = false, none: () -> Unit) =
         openAfterRecover(listOf(entry), entry.name) {
-            if (!IntentUtils.openWith(Graph.appContext, entry, contentUri)) {
-                snackbar.tryEmit(text(R.string.no_app_can_open, entry.name))
+            val screen = screenBackStack.last()
+            val viewer = paneViewer.value
+            val apps = withContext(Dispatchers.IO) { OtherApps.of(Graph.appContext, entry, safContentUri(entry)) }
+            when {
+                // The person has gone on to something else.
+                dialog.value != null || screenBackStack.last() != screen || paneViewer.value != viewer -> Unit
+                apps.isEmpty() -> none()
+                else -> dialog.value = DialogRequest.OpenWith(entry, apps, shown)
             }
         }
+
+    /** Opens the file [asked] about in [app], null for XFiles. [always]: and all others like it. */
+    fun openIn(app: OtherApp?, asked: DialogRequest.OpenWith, always: Boolean) {
+        val entry = asked.entry
+        if (app != null && !OtherApps.open(Graph.appContext, entry, safContentUri(entry), app.component)) {
+            snackbar.tryEmit(text(R.string.no_app_can_open, entry.name))
+            return
+        }
+        if (always) OtherApps.extensionOf(entry)?.let { keepOpenWith(it, app) }
+        if (app == null && !asked.shown) openHere(activeCtrl, entry, menuAnchor = null)
+    }
+
+    private fun keepOpenWith(extension: String, app: OtherApp?) {
+        viewModelScope.launch { Graph.settings.setOpenWith(extension, app?.component?.flattenToString()) }
     }
 
     /**
@@ -751,7 +801,7 @@ class MainViewModel : ViewModel() {
         entries: List<XEntry>,
         failureName: String,
         requiredId: String? = null,
-        open: () -> Unit,
+        open: suspend () -> Unit,
     ) {
         viewModelScope.launch {
             val recovered = try {
