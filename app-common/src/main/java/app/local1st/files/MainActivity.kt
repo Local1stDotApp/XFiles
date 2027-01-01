@@ -3,8 +3,6 @@ package app.local1st.files
 import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.res.Configuration
-import android.content.res.Resources
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
@@ -12,11 +10,8 @@ import android.view.KeyboardShortcutGroup
 import android.view.KeyboardShortcutInfo
 import android.view.Menu
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,12 +27,10 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.local1st.files.core.feedback.FeedbackTipDebug
-import app.local1st.files.core.prefs.LaunchTheme
-import app.local1st.files.core.prefs.ThemeMode
-import app.local1st.files.di.Graph
 import app.local1st.files.ui.main.AppHost
 import app.local1st.files.ui.main.MainViewModel
-import app.local1st.files.ui.theme.XFilesTheme
+import app.local1st.files.ui.theme.AppTheme
+import app.local1st.files.ui.theme.applyEdgeToEdge
 import app.local1st.files.ui.viewer.PictureInPictureHost
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -124,34 +117,6 @@ class MainActivity : ComponentActivity(), PictureInPictureHost {
             ),
         )
     }
-
-    private fun applyEdgeToEdge() {
-        val transparent = Color.TRANSPARENT
-        val detectDarkMode: (Resources) -> Boolean = { resources ->
-            when (LaunchTheme.mode()) {
-                ThemeMode.DARK -> true
-                ThemeMode.LIGHT -> false
-                ThemeMode.SYSTEM -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-            }
-        }
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(
-                lightScrim = transparent,
-                darkScrim = transparent,
-                detectDarkMode = detectDarkMode,
-            ),
-            navigationBarStyle = SystemBarStyle.auto(
-                lightScrim = transparent,
-                darkScrim = transparent,
-                detectDarkMode = detectDarkMode,
-            ),
-        )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            @Suppress("DEPRECATION")
-            window.isStatusBarContrastEnforced = false
-            window.isNavigationBarContrastEnforced = false
-        }
-    }
 }
 
 @Composable
@@ -159,10 +124,6 @@ private fun Root(incomingIntents: Flow<Intent>) {
     val vm: MainViewModel = viewModel()
     val localeTags = LocalConfiguration.current.locales.toLanguageTags()
     LaunchedEffect(localeTags) { vm.onLocalesChanged(localeTags) }
-    val storedThemeMode by Graph.settings.themeMode.collectAsStateWithLifecycle(
-        initialValue = LaunchTheme.mode(),
-    )
-    val storedDynamicColor by Graph.settings.dynamicColor.collectAsStateWithLifecycle(initialValue = true)
     val sessionReady by vm.sessionReady.collectAsStateWithLifecycle()
     var applyStoredTheme by remember { mutableStateOf(false) }
     LaunchedEffect(sessionReady) {
@@ -170,16 +131,7 @@ private fun Root(incomingIntents: Flow<Intent>) {
         withFrameNanos { }
         applyStoredTheme = true
     }
-    val themeMode = if (applyStoredTheme) storedThemeMode else LaunchTheme.mode()
-    val dynamicColor = if (applyStoredTheme) storedDynamicColor else true
-
-    val darkTheme = when (themeMode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
-
-    XFilesTheme(darkTheme = darkTheme, dynamicColor = dynamicColor) {
+    AppTheme(applyStored = applyStoredTheme) {
         LaunchedEffect(vm, incomingIntents) {
             incomingIntents.collect(vm::openExternalIntent)
         }

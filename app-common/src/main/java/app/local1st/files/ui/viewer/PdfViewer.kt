@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -79,10 +80,12 @@ private const val FAILURE_MESSAGE_GAP_MILLIS = 5_000L
  *
  * Text can be selected and links followed where the platform reads PDF text: from Android 15, and
  * from Android 12 with a recent PDF module. Elsewhere pages are pictures only.
+ *
+ * It opens on the page [start] names. PdfView itself keeps its place when it is put up anew.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun PdfViewer(entry: XEntry, actions: ViewerActions, onClose: () -> Unit) {
+fun PdfViewer(entry: XEntry, actions: ViewerActions, onClose: () -> Unit, start: ViewerPlace = ViewerPlace()) {
     val context = LocalContext.current
     val passwordError = stringResource(R.string.pdf_password_protected, entry.name)
     val invalidError = stringResource(R.string.pdf_corrupt_or_incomplete, entry.name)
@@ -128,6 +131,7 @@ fun PdfViewer(entry: XEntry, actions: ViewerActions, onClose: () -> Unit) {
     val pageCount = (documentState as? PdfDocumentState.Ready)?.opened?.document?.pageCount ?: 0
     // Read inside the top bar's own scope so turning a page repaints the indicator, not the pages.
     val currentPage = remember(documentState) { mutableIntStateOf(1) }
+    var firstPage by rememberSaveable { mutableIntStateOf(start.page) }
     var barBehavior by remember { mutableStateOf<TopAppBarScrollBehavior?>(null) }
 
     ViewerChrome(
@@ -140,6 +144,7 @@ fun PdfViewer(entry: XEntry, actions: ViewerActions, onClose: () -> Unit) {
                     stringResource(R.string.pdf_page_indicator, currentPage.intValue, it)
                 },
                 actions,
+                place = { ViewerPlace(page = currentPage.intValue - 1) },
                 onClose,
             )
         },
@@ -155,7 +160,7 @@ fun PdfViewer(entry: XEntry, actions: ViewerActions, onClose: () -> Unit) {
                 )
             }
             is PdfDocumentState.Ready -> barBehavior?.let { behavior ->
-                PdfPages(state.opened.document, behavior, chrome) { page ->
+                PdfPages(state.opened.document, behavior, chrome, firstPage, onOpened = { firstPage = 0 }) { page ->
                     currentPage.intValue = (page + 1).coerceIn(1, pageCount)
                 }
             }
@@ -170,6 +175,7 @@ private fun PdfTopBar(
     entry: XEntry,
     pageIndicator: String?,
     actions: ViewerActions,
+    place: () -> ViewerPlace,
     onClose: () -> Unit,
 ) {
     FloatingTopAppBar(
@@ -189,13 +195,14 @@ private fun PdfTopBar(
         navigationIcon = {
             TooltipIconButton(stringResource(R.string.close), Icons.Outlined.Close, onClick = onClose)
         },
-        actions = { ViewerMenu(entry, actions) },
+        actions = { ViewerMenu(entry, actions, place = place) },
     )
 }
 
 /**
  * The pages, in Jetpack's PdfView: it fits the width, zooms, selects text and follows links, and it
- * draws only the part of a zoomed page that is on screen, at the size it is shown.
+ * draws only the part of a zoomed page that is on screen, at the size it is shown. [firstPage] is
+ * gone to once; from then on ([onOpened]) the person turns the pages.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -203,6 +210,8 @@ private fun PdfPages(
     document: PdfDocument,
     scrollBehavior: TopAppBarScrollBehavior,
     chrome: PaddingValues,
+    firstPage: Int,
+    onOpened: () -> Unit,
     onPage: (Int) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -285,7 +294,11 @@ private fun PdfPages(
                 pages.fastScrollPageIndicatorBackgroundDrawable =
                     checkNotNull(pages.context.getDrawable(PdfR.drawable.page_indicator_background))
             }
-            pages.pdfDocument = document
+            if (pages.pdfDocument !== document) {
+                pages.pdfDocument = document
+                if (firstPage in 1..<document.pageCount) pages.scrollToPage(firstPage)
+                onOpened()
+            }
         },
         onRelease = { view = null },
     )

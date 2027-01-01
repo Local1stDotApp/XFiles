@@ -5,6 +5,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -130,6 +131,31 @@ class TextDraftStoreTest {
         assertEquals("typed on", store().newest(FILE)!!.text())
         slot.drop()
         assertNull(store().newest(FILE))
+    }
+
+    @Test
+    fun aDraftWhoseEditorNeverCameUp_isOnOfferAgain() {
+        store().open(FILE).write(1, draft("typed"))
+        val store = store()
+        val slot = store.take(store.newest(FILE)!!)!!
+        assertNull(store.newest(FILE))
+
+        slot.putBack()
+
+        assertEquals("typed", store.newest(FILE)!!.text())
+    }
+
+    @Test
+    fun aWholeTextCoversWhatChangedInItsFile_aStretchDoesNot() {
+        val whole = draft("typed")
+        val stretch = TextDraft(FILE, whole.stamp, UnsavedText("UTF-8", false, whole.text.stretches))
+        val changed = whole.stamp.copy(mtime = whole.stamp.mtime + 1)
+
+        assertFalse(whole.coversChanges(whole.stamp))
+        assertTrue(whole.coversChanges(changed))
+        // The file is gone.
+        assertTrue(whole.coversChanges(null))
+        assertFalse(stretch.coversChanges(changed))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package app.local1st.files.ui.viewer
 
+import android.app.Activity
 import android.app.PendingIntent
 import android.app.PictureInPictureParams
 import android.app.RemoteAction
@@ -22,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.PictureInPictureModeChangedInfo
 import androidx.core.util.Consumer
 import app.local1st.files.R
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToInt
 
 /**
@@ -34,7 +36,7 @@ interface PictureInPictureHost {
     var pipOnLeave: PictureInPictureParams?
 }
 
-internal const val ACTION_PIP_CONTROL = "app.local1st.files.action.PIP_CONTROL"
+private const val ACTION_PIP_CONTROL = "app.local1st.files.action.PIP_CONTROL"
 internal const val EXTRA_PIP_CONTROL = "control"
 internal const val PIP_PLAY_PAUSE = 1
 internal const val PIP_REWIND = 2
@@ -43,9 +45,34 @@ internal const val PIP_FORWARD = 3
 /** The system clamps the window to this range of aspect ratios (2.39:1 either way) and throws past it. */
 private const val PIP_MAX_RATIO = 2.38f
 
-/** Whether the device offers picture-in-picture at all; Android Go devices may not. */
-internal fun supportsPictureInPicture(context: Context): Boolean =
-    context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+private val lastPlayer = AtomicInteger()
+
+/**
+ * What the buttons of one player's window send, and no other player listens to: two windows of the
+ * app can each show a video.
+ */
+internal fun newPipAction(): String = "$ACTION_PIP_CONTROL.${lastPlayer.incrementAndGet()}"
+
+/**
+ * Whether [activity] can shrink into picture-in-picture. Android Go devices may not offer it, and
+ * a file's own window does not.
+ */
+internal fun supportsPictureInPicture(activity: Activity): Boolean = activity is PictureInPictureHost &&
+    activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+/**
+ * For starting an activity of ours beside this one, which counts as leaving: a video that plays
+ * here is not to shrink into a window for it.
+ */
+internal fun ComponentActivity.doNotShrinkOnLeave() {
+    if (!supportsPictureInPicture(this)) return
+    (this as PictureInPictureHost).pipOnLeave = null
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        runCatching {
+            setPictureInPictureParams(PictureInPictureParams.Builder().setAutoEnterEnabled(false).build())
+        }
+    }
+}
 
 internal fun Context.findActivity(): ComponentActivity? {
     var current: Context? = this
@@ -109,24 +136,25 @@ internal fun fittedVideoRect(container: Rect, aspect: Float): Rect? =
 
 /**
  * The window's buttons: back, play or pause, forward — or only play/pause where the system allows
- * fewer than three. They come back to the player as [ACTION_PIP_CONTROL] broadcasts.
+ * fewer than three. They come back to the player as [action] broadcasts, see [newPipAction].
  */
-internal fun pipActions(context: Context, playing: Boolean, maxActions: Int): List<RemoteAction> {
+internal fun pipActions(context: Context, action: String, playing: Boolean, maxActions: Int): List<RemoteAction> {
+    fun button(control: Int, icon: Int, title: Int) = pipButton(context, action, control, icon, context.getString(title))
     val playPause = if (playing) {
-        pipAction(context, PIP_PLAY_PAUSE, R.drawable.ic_pip_pause, context.getString(R.string.pause))
+        button(PIP_PLAY_PAUSE, R.drawable.ic_pip_pause, R.string.pause)
     } else {
-        pipAction(context, PIP_PLAY_PAUSE, R.drawable.ic_pip_play, context.getString(R.string.play))
+        button(PIP_PLAY_PAUSE, R.drawable.ic_pip_play, R.string.play)
     }
     if (maxActions < 3) return listOf(playPause)
     return listOf(
-        pipAction(context, PIP_REWIND, R.drawable.ic_pip_rewind, context.getString(R.string.back_5_seconds)),
+        button(PIP_REWIND, R.drawable.ic_pip_rewind, R.string.back_5_seconds),
         playPause,
-        pipAction(context, PIP_FORWARD, R.drawable.ic_pip_forward, context.getString(R.string.forward_5_seconds)),
+        button(PIP_FORWARD, R.drawable.ic_pip_forward, R.string.forward_5_seconds),
     )
 }
 
-private fun pipAction(context: Context, control: Int, icon: Int, title: String): RemoteAction {
-    val intent = Intent(ACTION_PIP_CONTROL)
+private fun pipButton(context: Context, action: String, control: Int, icon: Int, title: String): RemoteAction {
+    val intent = Intent(action)
         .setPackage(context.packageName)
         .putExtra(EXTRA_PIP_CONTROL, control)
     val pending = PendingIntent.getBroadcast(

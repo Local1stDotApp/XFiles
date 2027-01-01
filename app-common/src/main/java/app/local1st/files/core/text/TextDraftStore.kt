@@ -11,7 +11,14 @@ import java.security.MessageDigest
 import java.util.UUID
 
 /** Text typed into the file [fileId] and not saved, with the file's [stamp] when it was opened. */
-class TextDraft(val fileId: String, val stamp: FileStamp, val text: UnsavedText)
+class TextDraft(val fileId: String, val stamp: FileStamp, val text: UnsavedText) {
+    /**
+     * Whether this, put back into the file as it is [now] (null when there is none), stands for
+     * all of a file that is not the one it was typed into: saved just like that, it would undo
+     * what was changed there since. Single stretches only go back where nothing has changed.
+     */
+    fun coversChanges(now: FileStamp?): Boolean = text.whole && now != stamp
+}
 
 /**
  * Keeps what is typed into a file until it is saved or given up, for when the app is closed before
@@ -105,7 +112,7 @@ class TextDraftStore(private val dir: File, private val now: () -> Long = System
             if (draft == null) {
                 file.delete()
             } else {
-                if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Cannot keep the text")
+                if (!dir.isDirectory && !dir.mkdirs()) throw IOException()
                 val tmp = File(dir, "${file.name}.tmp")
                 try {
                     DataOutputStream(tmp.outputStream().buffered()).use { put(it, draft) }
@@ -122,6 +129,12 @@ class TextDraftStore(private val dir: File, private val now: () -> Long = System
             over = true
             synchronized(this) { file.delete() }
             synchronized(gate) { taken -= file.name }
+        }
+
+        /** The editor it was taken for never came about, and the draft is on offer again. */
+        fun putBack() = synchronized(gate) {
+            taken -= file.name
+            gate.notifyAll()
         }
 
         /** Says that [release] is coming, for [newest] to wait for. */

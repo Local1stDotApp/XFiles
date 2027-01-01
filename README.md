@@ -97,6 +97,10 @@ held, and takes the whole selection along when the row is part of it.
 A file opens over the other pane, so the tree it came from stays in view. In a window from
 about 1200 dp wide it opens in a third column instead, beside both trees.
 
+On a tablet (Android 12L+), in split screen or on a desktop, **Open in new window** in a file's
+menu gives a text file, PDF, picture or video a window of its own, for the system to place and
+resize.
+
 | Keys | |
 |---|---|
 | Ctrl + click | Add a row to the selection, or take it out |
@@ -322,6 +326,7 @@ app-common/src/main/java/app/local1st/files/
     ├── main/      MainViewModel, MainScreen (dual pane + floating toolbar), PermissionGate
     ├── dialogs/   rename/new-folder/new-file/delete/zip/details, ops progress + conflicts
     ├── viewer/    PDF / image / text / hex viewers, audio player, frame-accurate video player
+    ├── window/    single-file window
     ├── search/    search overlay
     ├── settings/  settings screen
     ├── appinfo/   app details overlay

@@ -2,6 +2,7 @@ package app.local1st.files.core.text
 
 import app.local1st.files.core.fs.FileStamp
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineScope
@@ -12,6 +13,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -76,6 +78,20 @@ class DraftKeeperTest {
         restored.close()
 
         assertNull(store.newest(FILE))
+    }
+
+    @Test
+    fun anEditorThatIsToClose_hearsThatItsTextCouldNotBeKept() {
+        val keeper = keeper(pauseMs = 1_000_000)
+        type("typed")
+        // No folder can be made here, as when the storage is full.
+        dir.writeText("")
+
+        assertThrows(IOException::class.java) { keeper.keepNow() }
+
+        dir.delete()
+        keeper.keepNow()
+        assertEquals("typed", kept())
     }
 
     private fun type(text: String) {

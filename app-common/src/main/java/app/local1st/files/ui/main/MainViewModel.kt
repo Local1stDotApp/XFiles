@@ -13,6 +13,7 @@ import app.local1st.files.core.fs.AppDataFolder
 import app.local1st.files.core.fs.AppsFileSystem
 import app.local1st.files.core.fs.DeleteDisposition
 import app.local1st.files.core.fs.EntryKind
+import app.local1st.files.core.fs.RenamedFiles
 import app.local1st.files.core.fs.SafFileSystem
 import app.local1st.files.core.fs.SavedFiles
 import app.local1st.files.core.fs.TrashFileSystem
@@ -440,10 +441,7 @@ class MainViewModel : ViewModel() {
 
             // Restore inputs must be settled first: the root gate (a saved root:// position
             // stats through it) and the favorites cache (saved ids may live under a pinned root).
-            PrivilegedAccess.enabled = Graph.settings.rootEnabled.first()
-            PrivilegedAccess.preference = Graph.settings.privilegedTransport.first()
-            Graph.favorites.first { it != null }
-            Graph.safLocations.first { it != null }
+            Graph.awaitAccessSettings()
             restorePaneCriticalPaths { i, pane, paneRoots, listings ->
                 val saved = session.panes.getOrNull(i)
                 pane.restore(
@@ -704,6 +702,23 @@ class MainViewModel : ViewModel() {
                 }
             }
         }
+    }
+
+    /**
+     * Shows [entry] in a window of its own with [open], which says whether one came up. The same
+     * file open beside the trees closes then, and something typed into it and not saved is asked
+     * about first.
+     */
+    fun openInNewWindow(entry: XEntry, open: () -> Boolean) {
+        if (refuseVolumeBinSymlink(entry)) return
+        val go: () -> Unit = {
+            if (!open()) {
+                snackbar.tryEmit(text(R.string.cannot_read, entry.name))
+            } else if (paneViewer.value?.singleFile?.id == entry.id) {
+                closePaneViewer()
+            }
+        }
+        if (unsavedEdits.holds(entry.id)) unsavedEdits.leave(go) else go()
     }
 
     fun openAsHex(entry: XEntry) {
@@ -1458,6 +1473,7 @@ class MainViewModel : ViewModel() {
             }
             result.fold(
                 onSuccess = {
+                    RenamedFiles.tell(entry.id)
                     XId.parent(entry.id)?.let { parent -> panes.forEach { it.refresh(parent) } }
                 },
                 onFailure = { snackbar.tryEmit(it.message ?: text(R.string.rename_failed)) },
@@ -1505,20 +1521,6 @@ class MainViewModel : ViewModel() {
         // checks; only rows without one need the realpath check.
         val rows = pane.siblings(entry, category).filter { it.localPath != null || !isVolumeBinSymlink(it) }
         return rows.ifEmpty { listOf(entry) }
-    }
-
-    private fun isVolumeBinSymlink(entry: XEntry): Boolean {
-        val path = entry.localPath ?: entry.path.takeIf { entry.scheme == XId.SCHEME_FILE } ?: return false
-        val roots = runCatching { Graph.roots.peekMountedVolumes().map { it.path } }
-            .getOrDefault(emptyList())
-        return TrashPaths.isVolumeBinSymlink(path, roots) ||
-            TrashPaths.crossesVolumeBin(path, roots)
-    }
-
-    private fun safContentUri(entry: XEntry): Uri? {
-        if (entry.scheme != XId.SCHEME_SAF) return null
-        val fs = Graph.fsRegistry.forScheme(XId.SCHEME_SAF) as? SafFileSystem ?: return null
-        return runCatching { fs.documentUri(entry)?.let(Uri::parse) }.getOrNull()
     }
 
     /**
@@ -1626,3 +1628,19 @@ internal fun recoverableLocalPath(entry: XEntry): String? {
 }
 
 private fun currentVolumeRoots(): List<String> = Graph.mountedVolumePaths()
+
+/** Such a link leads out of the bin, to a file that is still in use. */
+internal fun isVolumeBinSymlink(entry: XEntry): Boolean {
+    val path = entry.localPath ?: entry.path.takeIf { entry.scheme == XId.SCHEME_FILE } ?: return false
+    val roots = runCatching { Graph.roots.peekMountedVolumes().map { it.path } }
+        .getOrDefault(emptyList())
+    return TrashPaths.isVolumeBinSymlink(path, roots) ||
+        TrashPaths.crossesVolumeBin(path, roots)
+}
+
+/** What other apps can open a file in a picked folder by; null for any other file. */
+internal fun safContentUri(entry: XEntry): Uri? {
+    if (entry.scheme != XId.SCHEME_SAF) return null
+    val fs = Graph.fsRegistry.forScheme(XId.SCHEME_SAF) as? SafFileSystem ?: return null
+    return runCatching { fs.documentUri(entry)?.let(Uri::parse) }.getOrNull()
+}

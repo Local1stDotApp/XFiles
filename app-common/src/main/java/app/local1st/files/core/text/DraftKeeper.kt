@@ -66,12 +66,20 @@ class DraftKeeper(
         }
     }
 
-    private fun write() {
+    /**
+     * Writes what is typed now in the caller's thread, and throws when that fails: for an editor
+     * that can only be closed once its text is safe.
+     */
+    @Throws(IOException::class)
+    fun keepNow() {
         // Read before the text, so that a change in between is written again rather than missed.
         val at = revision()
-        if (slot.has(at)) return
+        if (!slot.has(at)) slot.write(at, draft())
+    }
+
+    private fun write() {
         try {
-            slot.write(at, draft())
+            keepNow()
         } catch (_: IOException) {
             // Out of space, say. The text is still in the editor, and the next change tries again.
         }

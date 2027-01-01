@@ -50,6 +50,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -102,6 +104,9 @@ import kotlinx.coroutines.isActive
  *
  * What is deleted meanwhile ([ViewerActions.deleted]) leaves the queue, and playback goes on with
  * what comes next. The viewer closes when nothing is left.
+ *
+ * It starts at [start]. Put up anew by the system, it goes back to where it was, and waits there:
+ * nobody has pressed play.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -111,6 +116,7 @@ fun MediaViewer(
     playlist: List<XEntry>,
     actions: ViewerActions,
     onClose: () -> Unit,
+    start: ViewerPlace = ViewerPlace(),
 ) {
     val privilegedFdAvailable = PrivilegedAccess.canOpenFd()
     var prepared by remember(entry.id, playlist) { mutableStateOf<List<Pair<XEntry, MediaItem>>?>(null) }
@@ -154,11 +160,16 @@ fun MediaViewer(
     }
 
     val context = LocalContext.current
+    val spot = rememberSaveable(entry.id, playlist, saver = PlaybackSpot.Saver) {
+        PlaybackSpot(entry.id, start.positionMs, play = !start.paused)
+    }
     // What the player holds, item for item.
     var queue by remember(playable) { mutableStateOf(playable) }
     // Recreate when the queue changes. Shizuku/root arriving later adds rows the
     // first player never received, and next/previous would disagree with the UI.
     val player = remember(playable) {
+        val from = spot.now()
+        val at = mediaStartIndex(from.id, playable.map { it.first.id })
         filePlayer(context)
             .setAudioAttributes(AudioAttributes.DEFAULT, true)
             // Headphones unplugged mid-track: pause rather than carry on out loud.
@@ -167,15 +178,16 @@ fun MediaViewer(
             .apply {
                 setMediaItems(
                     playable.map { (_, item) -> item },
-                    startIndex,
-                    C.TIME_UNSET,
+                    at ?: startIndex,
+                    if (at == null || from.positionMs <= 0L) C.TIME_UNSET else from.positionMs,
                 )
                 prepare()
-                playWhenReady = true
+                playWhenReady = from.play
             }
+            .also { spot.player = it }
     }
 
-    var currentIndex by remember(playable) { mutableIntStateOf(startIndex) }
+    var currentIndex by remember(playable) { mutableIntStateOf(player.currentMediaItemIndex) }
     var playing by remember { mutableStateOf(false) }
     var metadata by remember { mutableStateOf(MediaMetadata.EMPTY) }
     var hasPrevious by remember { mutableStateOf(false) }
@@ -248,6 +260,13 @@ fun MediaViewer(
             player.pause()
             actions.openWith(it)
         },
+        newWindow = actions.newWindow?.let { open ->
+            { file, _ ->
+                val at = ViewerPlace(positionMs = player.currentPosition, paused = !playbackIntended(player))
+                player.pause()
+                open(file, at)
+            }
+        },
     )
 
     if (isVideo) {
@@ -278,6 +297,24 @@ fun MediaViewer(
             repeatMode = repeatMode,
             actions = playerActions,
             onClose = onClose,
+        )
+    }
+}
+
+/** The item [player] is at and how far, for the player that takes over from it. */
+private class PlaybackSpot(val id: String, val positionMs: Long, val play: Boolean) {
+    var player: Player? = null
+
+    fun now(): PlaybackSpot {
+        val player = player ?: return this
+        val id = player.currentMediaItem?.mediaId ?: return this
+        return PlaybackSpot(id, player.currentPosition, playbackIntended(player))
+    }
+
+    companion object {
+        val Saver = listSaver<PlaybackSpot, Any>(
+            save = { spot -> spot.now().let { listOf(it.id, it.positionMs) } },
+            restore = { PlaybackSpot(it[0] as String, it[1] as Long, play = false) },
         )
     }
 }
@@ -380,7 +417,8 @@ private fun AudioPlayerScreen(
                 navigationIcon = {
                     TooltipIconButton(stringResource(R.string.close), Icons.Outlined.Close, onClick = onClose)
                 },
-                actions = { ViewerMenu(entry, actions) },
+                // No window of its own: out of sight it would play on.
+                actions = { ViewerMenu(entry, actions.copy(newWindow = null)) },
             )
         },
     ) { chrome ->

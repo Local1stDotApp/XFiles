@@ -145,6 +145,11 @@ import app.local1st.files.di.Graph
 import app.local1st.files.ui.browser.SortSpec
 import app.local1st.files.ui.main.MainViewModel
 import app.local1st.files.ui.main.isFileOperationDestination
+import app.local1st.files.ui.viewer.ViewerPlace
+import app.local1st.files.ui.window.FileWindowTarget
+import app.local1st.files.ui.window.NewWindowIcon
+import app.local1st.files.ui.window.fileWindowKind
+import app.local1st.files.ui.window.rememberFileWindowOpener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -747,6 +752,9 @@ private fun EntryMenuContent(
     val copyNote = folderNote(R.string.copy_goes_to, destinationPath)
     val copyAndMoveNote = folderNote(R.string.copy_and_move_go_to, destinationPath)
 
+    val openWindow = rememberFileWindowOpener()
+    val windowKind = remember(entry) { entry?.let(::fileWindowKind) }
+
     // Null before the first read of the settings.
     val ownSort = entry?.let { vm.activeCtrl.sortSpec.collectAsState().value?.folders?.get(it.id) }
     val ownSortNote = ownSort?.let { MenuNote(sortText(it)) }
@@ -928,6 +936,18 @@ private fun EntryMenuContent(
                         disabledReason = requiresLocalFile,
                     ) { vm.openWith(entry); dismiss() },
                 )
+                if (openWindow != null && windowKind != null) {
+                    add(
+                        MenuAction(
+                            stringResource(R.string.open_in_new_window),
+                            NewWindowIcon,
+                            testTag = "xfiles_new_window",
+                        ) {
+                            dismiss()
+                            vm.openInNewWindow(entry) { openWindow(FileWindowTarget(windowKind, entry, ViewerPlace())) }
+                        },
+                    )
+                }
                 if (canHandoff) {
                     add(MenuAction(stringResource(R.string.open_as_text), Icons.AutoMirrored.Outlined.Article) {
                         vm.openAsText(entry); dismiss()

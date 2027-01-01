@@ -55,7 +55,7 @@
              replays Switch animations from collectAsState defaults. -->
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|density|smallestScreenSize|uiMode"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen|density|smallestScreenSize|uiMode"
             android:exported="true"
             android:launchMode="singleTop"
             android:supportsPictureInPicture="true"
@@ -65,6 +65,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- One file in a window of its own. The data URI names the file and its viewer, so asking
+             for the same one again brings its window to the front. With an affinity of its own the
+             browser never lands in a file's task, nor a file in the browser's. Closed, it is gone
+             from Recents too. -->
+        <activity
+            android:name=".FileWindowActivity"
+            android:autoRemoveFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen|density|smallestScreenSize|uiMode"
+            android:documentLaunchMode="intoExisting"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:taskAffinity="${applicationId}.file"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- In the share sheet of other apps: saves what they share into a folder picked here. -->
         <activity

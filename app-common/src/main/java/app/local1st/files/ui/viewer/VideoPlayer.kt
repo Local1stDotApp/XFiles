@@ -97,6 +97,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -270,18 +271,19 @@ fun VideoPlayerScreen(
 
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
-    val pipAvailable = remember(context, activity) { activity != null && supportsPictureInPicture(context) }
+    val pipAvailable = remember(activity) { activity != null && supportsPictureInPicture(activity) }
+    val pipAction = remember(player) { newPipAction() }
     val maxPipActions = remember(activity) { activity?.maxNumPictureInPictureActions ?: 0 }
     fun currentPipParams(autoEnter: Boolean) = pipParams(
         aspect = videoAspect,
         // Only from the full-screen layout: inside the window, the bounds are the window's own.
         sourceRect = if (inPip) null else videoAspect?.let { aspect -> playerBounds?.let { fittedVideoRect(it, aspect) } },
-        actions = pipActions(context, playing, maxPipActions),
+        actions = pipActions(context, pipAction, playing, maxPipActions),
         autoEnter = autoEnter,
     )
     // Leaving the app while a video plays shrinks it into a window instead of stopping it.
-    // Synchronous on purpose: Open with… disarms this right before starting another activity,
-    // which also counts as leaving.
+    // Synchronous on purpose: Open with… and a new window disarm this right before they start
+    // another activity, which also counts as leaving.
     fun armPip(armed: Boolean) {
         val host = activity ?: return
         if (!pipAvailable) return
@@ -297,11 +299,13 @@ fun VideoPlayerScreen(
     LaunchedEffect(pipAvailable, playing, inPip, videoAspect, playerBounds) {
         armPip(armed = playing && !inPip)
     }
+    // Back from another activity of ours, which left it disarmed.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { armPip(armed = playing && !inPip) }
     DisposableEffect(activity) {
         onDispose { armPip(armed = false) }
     }
     // The window's buttons arrive as broadcasts from our own PendingIntents.
-    DisposableEffect(context, player, pipAvailable) {
+    DisposableEffect(context, player, pipAvailable, pipAction) {
         if (!pipAvailable) return@DisposableEffect onDispose {}
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, intent: Intent) {
@@ -315,7 +319,7 @@ fun VideoPlayerScreen(
         ContextCompat.registerReceiver(
             context,
             receiver,
-            IntentFilter(ACTION_PIP_CONTROL),
+            IntentFilter(pipAction),
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         onDispose { context.unregisterReceiver(receiver) }
@@ -539,6 +543,12 @@ fun VideoPlayerScreen(
                             openWith = {
                                 armPip(armed = false)
                                 actions.openWith(it)
+                            },
+                            newWindow = actions.newWindow?.let { open ->
+                                { file, place ->
+                                    armPip(armed = false)
+                                    open(file, place)
+                                }
                             },
                         ),
                         onExpandedChange = { menuOpen = it },

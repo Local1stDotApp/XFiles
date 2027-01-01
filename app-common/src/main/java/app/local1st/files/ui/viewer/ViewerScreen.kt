@@ -14,6 +14,9 @@ import app.local1st.files.core.fs.XEntry
 import app.local1st.files.ui.components.LocalUnsavedEdits
 import app.local1st.files.ui.dialogs.DialogRequest
 import app.local1st.files.ui.main.MainViewModel
+import app.local1st.files.ui.window.FileWindowTarget
+import app.local1st.files.ui.window.fileWindowKind
+import app.local1st.files.ui.window.rememberFileWindowOpener
 
 /**
  * Full-screen viewer destination. Navigation 3 owns system and predictive-back handling;
@@ -23,34 +26,54 @@ import app.local1st.files.ui.main.MainViewModel
 fun ViewerScreen(vm: MainViewModel, request: ViewerRequest, onBack: () -> Unit) {
     val deleting by vm.deleting.collectAsStateWithLifecycle()
     val deleted by vm.deletedMeanwhile.collectAsStateWithLifecycle()
+    val openWindow = rememberFileWindowOpener()
     val actions = ViewerActions(
         openWith = vm::openWith,
         details = { vm.dialog.value = DialogRequest.Details(it) },
         delete = { vm.requestDelete(listOf(it)) },
+        newWindow = openWindow?.let { open ->
+            { entry, place ->
+                open(FileWindowTarget(fileWindowKind(request), entry, place)).also { if (it) onBack() }
+            }
+        },
         deleting = deleting,
         deleted = deleted,
     )
 
     CompositionLocalProvider(LocalUnsavedEdits provides vm.unsavedEdits) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            when (request) {
-                is ViewerRequest.Image -> ImageViewer(request.items, request.startIndex, actions, onBack)
-                is ViewerRequest.Media -> MediaViewer(request.entry, request.playlist, actions, onBack)
-                is ViewerRequest.Text -> TextViewer(
-                    entry = request.entry,
-                    startEditing = request.startEditing,
-                    actions = actions,
-                    onClose = onBack,
-                )
-                is ViewerRequest.Hex -> {
-                    CloseOnceDeleted(request.entry, deleted, onBack)
-                    HexViewer(request.entry, actions, onBack)
-                }
-                is ViewerRequest.Pdf -> {
-                    CloseOnceDeleted(request.entry, deleted, onBack)
-                    PdfViewer(request.entry, actions, onBack)
-                }
-            }
+            ViewerContent(request, actions, onBack)
+        }
+    }
+}
+
+/** The viewer of [request], from [start] on. [draftsBrought]: see [TextViewer]. */
+@Composable
+internal fun ViewerContent(
+    request: ViewerRequest,
+    actions: ViewerActions,
+    onClose: () -> Unit,
+    start: ViewerPlace = ViewerPlace(),
+    draftsBrought: Int = 0,
+) {
+    when (request) {
+        is ViewerRequest.Image -> ImageViewer(request.items, request.startIndex, actions, onClose)
+        is ViewerRequest.Media -> MediaViewer(request.entry, request.playlist, actions, onClose, start)
+        is ViewerRequest.Text -> TextViewer(
+            entry = request.entry,
+            startEditing = request.startEditing,
+            actions = actions,
+            onClose = onClose,
+            start = start,
+            draftsBrought = draftsBrought,
+        )
+        is ViewerRequest.Hex -> {
+            CloseOnceDeleted(request.entry, actions.deleted, onClose)
+            HexViewer(request.entry, actions, onClose, start)
+        }
+        is ViewerRequest.Pdf -> {
+            CloseOnceDeleted(request.entry, actions.deleted, onClose)
+            PdfViewer(request.entry, actions, onClose, start)
         }
     }
 }

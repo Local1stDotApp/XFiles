@@ -84,6 +84,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -188,6 +190,7 @@ import app.local1st.files.di.Graph
 import app.local1st.files.ui.components.FloatingTopAppBar
 import app.local1st.files.ui.components.LocalUnsavedEdits
 import app.local1st.files.ui.components.TooltipIconButton
+import app.local1st.files.ui.window.NewWindowIcon
 import app.local1st.files.ui.components.UnsavedEdits
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -202,6 +205,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -235,6 +239,12 @@ private const val MAX_CACHED_ROW_CHARS = 4 * 1024 * 1024
 
 /** Where finished row tables are kept between openings of the same large file. */
 private const val ROW_INDEX_CACHE_DIR = "text-row-index"
+
+/** By the charset's name. Null, which is to detect it, is what there is without a saved one. */
+private val EncodingSaver = Saver<TextEncoding?, String>(
+    save = { it?.charset?.name() },
+    restore = { encodingNamed(it) },
+)
 
 /** The question about unsaved edits, and what goes on once they are discarded. */
 private class UnsavedPrompt(val then: () -> Unit)
@@ -281,6 +291,10 @@ private class EditorHandle {
  * touches are loaded into memory a few hundred kilobytes at a time, everything else stays on
  * disk and is shown from the viewer's page cache, and Save splices only the stretches that
  * changed. So a gigabyte edits like a kilobyte, anywhere in the file, in one sitting.
+ *
+ * It opens at [start]. [draftsBrought] goes up when text typed in another window comes along as
+ * the file's draft: that goes on in the editor here without a question. So does the draft of a file
+ * that is not there any more, for which there is nothing else to show.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -289,6 +303,8 @@ fun TextViewer(
     startEditing: Boolean = false,
     actions: ViewerActions,
     onClose: () -> Unit,
+    start: ViewerPlace = ViewerPlace(),
+    draftsBrought: Int = 0,
 ) {
     val context = LocalContext.current
     val cannotRead = stringResource(R.string.cannot_read, entry.name)
@@ -303,21 +319,31 @@ fun TextViewer(
     var editGen by remember { mutableIntStateOf(0) }
     var editFocusLine by remember { mutableIntStateOf(0) }
     var editFocusColumn by remember { mutableIntStateOf(0) }
-    var firstVisibleRow by remember { mutableIntStateOf(0) }
+    var firstVisibleRow by rememberSaveable { mutableIntStateOf(start.row) }
     var saving by remember { mutableStateOf(false) }
+    // On the way to a window of its own.
+    var moving by remember { mutableStateOf(false) }
     var preparingEdit by remember { mutableStateOf(false) }
     var feedback by remember { mutableStateOf<String?>(null) }
     var unsavedPrompt by remember { mutableStateOf<UnsavedPrompt?>(null) }
     // What the person asked for while a save was under way.
     var afterSave by remember { mutableStateOf<(() -> Unit)?>(null) }
     var changedPrompt by remember { mutableStateOf<ChangedPrompt?>(null) }
+    val gone = entry.id in actions.deleted
+    // What was typed has been written where the deleted file was, so there is one again.
+    var writtenBack by remember(gone) { mutableStateOf(false) }
     // The draft of the text in the editor, kept until that is saved or given up.
     var draftKeeper by remember { mutableStateOf<DraftKeeper?>(null) }
+    // The file has changed since the text in the editor was typed, so saving asks first.
+    var outdated by remember { mutableStateOf(false) }
     var draftFound by remember(entry.id) { mutableStateOf<TextDraftStore.Found?>(null) }
     var restoring by remember(entry.id) { mutableStateOf<TextDraftStore.Found?>(null) }
     // How many times to look for a draft, and how many times that is done.
     var draftLooks by remember { mutableIntStateOf(1) }
     var draftLooked by remember(entry.id) { mutableIntStateOf(0) }
+    // Of [draftsBrought], those that are in the editor or have been asked about.
+    var draftsTaken by rememberSaveable { mutableIntStateOf(0) }
+    var draftWaits by remember { mutableStateOf(false) }
     // Compose mirror of [EditDocument.isDirty]: the document flag is not snapshot state, so a
     // same-line keystroke would not recompose and BackHandler would stay off.
     var editDirty by remember { mutableStateOf(false) }
@@ -339,9 +365,15 @@ fun TextViewer(
     val effectiveScale = if (wrap) textScale else minOf(textScale, unwrappedScaleLimit)
     var choosingEncoding by remember { mutableStateOf(false) }
     // Null is "detect it": what the bytes and the reader's languages suggest.
-    var encodingOverride by remember(entry.id) { mutableStateOf<TextEncoding?>(null) }
+    var encodingOverride by rememberSaveable(entry.id, stateSaver = EncodingSaver) {
+        mutableStateOf(start.charsetName?.let(::encodingNamed))
+    }
 
-    val file = remember(entry.id, startEditing) { pageableFile(entry, allowEmpty = startEditing) }
+    val file = remember(entry.id, startEditing) {
+        pageableFile(entry, allowEmpty = startEditing) ?: missingFile(entry)
+    }
+    // Put up anew for a file that went before that, perhaps with something typed into it.
+    val startsMissing = remember(file) { file?.exists() == false }
     val document = remember(entry.id, reloads, encodingOverride) {
         TextDocument(context, entry, file, encodingOverride)
     }
@@ -361,10 +393,12 @@ fun TextViewer(
     val loadError by document.error
     val opened by document.opened
     val complete by document.complete
+    val missing by document.missing
     // A pageable file is never the truncated kind, so only the decoded-XML case has to be ruled out.
     // And there has to be a row to open on — or a finished scan that says there are none.
-    val canEdit = file != null && entry.scheme == XId.SCHEME_FILE && entry.canWrite &&
+    val holdsText = file != null && entry.scheme == XId.SCHEME_FILE && entry.canWrite &&
         opened && !document.axml.value && (rowCount > 0 || complete)
+    val canEdit = holdsText && !missing
 
     fun notice(what: EditorNotice, cause: Throwable? = null) {
         feedback = when (what) {
@@ -389,11 +423,22 @@ fun TextViewer(
         unsavedPrompt = null
         changedPrompt = null
         editDirty = false
+        outdated = false
+        if (draftWaits) {
+            draftWaits = false
+            draftLooks++
+        }
     }
 
-    /** Shows [doc] in the editor, with the caret where [row] and [column] say. */
-    fun edit(doc: EditDocument, row: Int, column: Int, draft: TextDraftStore.Slot) {
-        val stamp = document.stamp ?: FileStamp(0L, 0L)
+    /**
+     * Shows [doc] in the editor, with the caret where [row] and [column] say. [typedInto] is the
+     * file as it was when the text was typed, for text that covers what has changed there since.
+     */
+    fun edit(doc: EditDocument, row: Int, column: Int, draft: TextDraftStore.Slot, typedInto: FileStamp? = null) {
+        val stamp = typedInto ?: document.stamp ?: FileStamp(0L, 0L)
+        // One that is there still has its text to keep.
+        draftKeeper?.close()
+        outdated = typedInto != null
         draftKeeper = DraftKeeper(
             slot = draft,
             scope = Graph.appScope + Dispatchers.IO,
@@ -413,8 +458,12 @@ fun TextViewer(
      * it does to the viewer afterwards then goes nowhere.
      */
     fun save(how: SaveAs = SaveAs.Edits) {
-        if (saving) return
+        if (saving || moving) return
         val doc = editDocument ?: return
+        if (outdated && how == SaveAs.Edits) {
+            changedPrompt = ChangedPrompt(gone = file?.exists() == false)
+            return
+        }
         val shown = document
         val drafts = draftKeeper
         saving = true
@@ -459,7 +508,10 @@ fun TextViewer(
             result.onSuccess {
                 // The draft goes here and not with the editor, which may be gone by now.
                 if (it.savedAs != null) drafts?.drop()
-                if (how != SaveAs.Copy) SavedFiles.tell(entry.id, it.isNew, by = shown)
+                if (how != SaveAs.Copy) {
+                    SavedFiles.tell(entry.id, it.isNew, by = shown)
+                    writtenBack = it.savedAs != null
+                }
             }
             saving = false
             saveJob = null
@@ -499,7 +551,7 @@ fun TextViewer(
     fun startEditing(fileRow: Int) {
         // Guarded: without it a second tap starts a second read whose result lands on top of
         // whatever has been typed in the meantime.
-        if (preparingEdit) return
+        if (preparingEdit || restoring != null) return
         val doc = document.editDocument() ?: return
         preparingEdit = true
         scope.launch {
@@ -520,6 +572,10 @@ fun TextViewer(
                     if (isTextCodingFailure(it)) notice(EditorNotice.CannotDecode) else notice(EditorNotice.CannotRead, it)
                     // Whatever the length says now is what the header and the button should reflect.
                     reloads++
+                    if (draftWaits) {
+                        draftWaits = false
+                        draftLooks++
+                    }
                 },
             )
         }
@@ -539,44 +595,59 @@ fun TextViewer(
 
     /** Opens the editor with [found] in it, as text that is not saved yet. */
     fun restoreDraft(found: TextDraftStore.Found) {
-        if (preparingEdit) return
+        // Never in the place of something typed: offered again once that is saved or given up.
+        if (preparingEdit || (editing && (saving || editDocument?.isDirty == true))) {
+            draftWaits = true
+            return
+        }
         val doc = document.editDocument() ?: return
+        // Another window has it meanwhile.
+        val slot = Graph.textDrafts.take(found) ?: return
+        if (editing) leaveEditMode()
         preparingEdit = true
         scope.launch {
-            val slot = Graph.textDrafts.take(found)
-            val result = withContext(Dispatchers.IO) { runCatching { doc.restore(found.draft.text) } }
-            preparingEdit = false
-            val caret = result.getOrNull()
-            when {
-                // Another window has it meanwhile.
-                slot == null -> Unit
-                caret != null -> {
-                    edit(doc, caret.line, caret.column, slot)
+            // Until the text is in the editor or in a file, the draft is all there is of it, also
+            // when the viewer is closed in the middle of this.
+            var over = false
+            try {
+                val result = withContext(Dispatchers.IO) { runCatching { doc.restore(found.draft.text) } }
+                val caret = result.getOrNull()
+                if (caret != null) {
+                    over = true
+                    val typedInto = found.draft.stamp.takeIf { found.draft.coversChanges(document.stamp) }
+                    edit(doc, caret.line, caret.column, slot, typedInto)
                     draftKeeper?.changed()
+                    return@launch
                 }
-                else -> {
-                    // Only a stretch of a large file, whose place in it is not there any more. It
-                    // goes into a file of its own rather than somewhere it does not belong.
-                    val copy = withContext(Dispatchers.IO) {
-                        runCatching {
-                            val fs = Graph.fsRegistry.forId(entry.id) as LocalFileSystem
-                            fs.saveCopy(entry) { out ->
-                                for (stretch in found.draft.text.stretches) {
-                                    out.write(encodeText(stretch.text, document.encoding.value.charset))
-                                }
+                // Only a stretch of a large file, whose place in it is not there any more. It
+                // goes into a file of its own rather than somewhere it does not belong.
+                val copy = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val fs = Graph.fsRegistry.forId(entry.id) as LocalFileSystem
+                        fs.saveCopy(entry) { out ->
+                            for (stretch in found.draft.text.stretches) {
+                                out.write(encodeText(stretch.text, document.encoding.value.charset))
                             }
                         }
                     }
-                    copy.onSuccess {
-                        SavedFiles.tell(it.id, isNew = true, by = document)
-                        slot.drop()
-                        feedback = context.getString(R.string.saved, it.name)
-                    }.onFailure {
-                        slot.leave()
-                        slot.release()
+                }
+                copy.onSuccess {
+                    over = true
+                    slot.drop()
+                    SavedFiles.tell(it.id, isNew = true, by = document)
+                    feedback = context.getString(R.string.saved, it.name)
+                }.onFailure {
+                    if (missing) {
+                        // Nothing else to show here, so it can be tried again.
+                        feedback = it.message ?: saveFailed
+                        draftFound = found
+                    } else {
                         feedback = fileChangedOnDisk
                     }
                 }
+            } finally {
+                preparingEdit = false
+                if (!over) slot.putBack()
             }
         }
     }
@@ -586,6 +657,37 @@ fun TextViewer(
     }
 
     fun requestClose() = leave { closeViewer() }
+
+    fun place() = ViewerPlace(row = firstVisibleRow, charsetName = encodingOverride?.charset?.name())
+
+    /**
+     * What is typed goes along as a draft. The editor stays until that is written and a window
+     * has come up, and for good when the file is gone: only here is the text to be had then.
+     */
+    fun moveToNewWindow() {
+        val open = actions.newWindow ?: return
+        if (saving || moving || preparingEdit) return
+        val doc = editDocument ?: return
+        val typed = doc.isDirty
+        val keeper = draftKeeper
+        moving = true
+        scope.launch {
+            val failure = withContext(Dispatchers.IO) {
+                runCatching {
+                    if (file?.exists() != true) throw IOException(cannotRead)
+                    if (typed) keeper?.keepNow()
+                }.exceptionOrNull()
+            }
+            moving = false
+            when {
+                // Given up meanwhile.
+                editDocument !== doc -> Unit
+                failure != null -> feedback = failure.message ?: saveFailed
+                open(entry, place().copy(withDraft = typed)) -> leaveEditMode(keepDraft = typed)
+                else -> feedback = cannotRead
+            }
+        }
+    }
 
     val canFind = opened && rowCount > 0 && !saving
 
@@ -600,17 +702,33 @@ fun TextViewer(
     }
 
     TextFindRunner(find, editDocument, editGen) { query, onFound -> document.find(query, onFound) }
-    LaunchedEffect(entry.id, canEdit, draftLooks) {
+    LaunchedEffect(entry.id, holdsText, draftLooks) {
         val look = draftLooks
-        if (!canEdit || draftLooked == look) return@LaunchedEffect
+        if (!holdsText || draftLooked == look) return@LaunchedEffect
         val found = withContext(Dispatchers.IO) { Graph.textDrafts.newest(entry.id) }
         draftLooked = look
-        // Typed already: the draft is offered the next time.
-        if (!editing && !preparingEdit) draftFound = found
+        val brought = draftsBrought > draftsTaken
+        draftsTaken = draftsBrought
+        when {
+            // Typed already: the draft is offered the next time, or right after, when it was
+            // brought here just now.
+            editing || preparingEdit -> draftWaits = brought && found != null
+            brought || (missing && found?.draft?.text?.whole == true) -> restoring = found
+            else -> draftFound = found
+        }
+    }
+    LaunchedEffect(draftsBrought) {
+        if (draftsBrought <= draftsTaken || draftLooked != draftLooks) return@LaunchedEffect
+        if (editing && !saving && editDocument?.isDirty == false) leaveEditMode()
+        draftFound = null
+        draftLooks++
     }
     // A draft is typed in the encoding it was typed in, and needs the whole file read once.
-    LaunchedEffect(restoring, document, opened, complete) {
+    val unreadable by document.unreadable
+    LaunchedEffect(restoring, document, opened, complete, unreadable) {
         val found = restoring ?: return@LaunchedEffect
+        // The rest of the file is never going to come. The draft stays, for the next time.
+        if (unreadable) restoring = null
         if (!opened || !complete) return@LaunchedEffect
         val typedIn = found.draft.text.charsetName
         val encoding = encodingNamed(typedIn)
@@ -654,10 +772,11 @@ fun TextViewer(
         }
     }
     // Deleted here or, beside a tree, over there. What was typed is not in the bin, so with
-    // that the viewer stays until it is saved or dropped.
-    val gone = entry.id in actions.deleted
-    LaunchedEffect(gone, editing, editDirty, saving) {
-        if (gone && !saving && !(editing && editDirty)) closeViewer()
+    // that the viewer stays until it is saved or dropped, and says where it is now.
+    val draftComing = draftFound != null || restoring != null || preparingEdit ||
+        (startsMissing && draftLooked != draftLooks)
+    LaunchedEffect(gone, writtenBack, editing, editDirty, saving, draftComing, feedback) {
+        if (gone && !writtenBack && !saving && !draftComing && feedback == null && !(editing && editDirty)) closeViewer()
     }
     // Dirty buffer: prompt. In-flight save: wait for it. A clean editor leaves predictive back
     // to the screen host.
@@ -746,41 +865,56 @@ fun TextViewer(
                             onClick = toggleWrap,
                         )
                     }
-                    if (canEdit) {
+                    if (canEdit || editing) {
+                        val busy = saving || moving
                         if (editing) {
                             val history = editGen.let { (editDocument?.canUndo == true) to (editDocument?.canRedo == true) }
                             TooltipIconButton(
                                 stringResource(R.string.undo),
                                 Icons.AutoMirrored.Outlined.Undo,
-                                enabled = !saving && history.first,
+                                enabled = !busy && history.first,
                                 onClick = { editorHandle.undo() },
                             )
                             TooltipIconButton(
                                 stringResource(R.string.redo),
                                 Icons.AutoMirrored.Outlined.Redo,
-                                enabled = !saving && history.second,
+                                enabled = !busy && history.second,
                                 onClick = { editorHandle.redo() },
                             )
                             TooltipIconButton(
                                 stringResource(R.string.save),
                                 Icons.Outlined.Save,
-                                enabled = !saving,
+                                enabled = !busy,
                                 onClick = { save() },
                             )
                         }
-                        TooltipIconButton(
-                            stringResource(if (editing) R.string.stop_editing else R.string.edit),
-                            if (editing) Icons.Outlined.EditOff else Icons.Outlined.Edit,
-                            enabled = !preparingEdit && !saving,
-                            onClick = { toggleEditing() },
-                        )
+                        // A draft waits for the whole file to be read, and nothing is typed until then.
+                        if (takesAWhile(restoring != null)) {
+                            BarSpinner()
+                        } else {
+                            TooltipIconButton(
+                                stringResource(if (editing) R.string.stop_editing else R.string.edit),
+                                if (editing) Icons.Outlined.EditOff else Icons.Outlined.Edit,
+                                enabled = !preparingEdit && !busy && restoring == null,
+                                onClick = { toggleEditing() },
+                            )
+                        }
                     }
                     // Neither the encoding nor another app can take over a buffer with unsaved
                     // changes in it, so the editor's menu has only what the bar has no room for.
-                    if (editing) {
-                        EditorMenu(canFind, onFind = { openFind() }, wrap, toggleWrap)
+                    if (editing && takesAWhile(moving)) {
+                        BarSpinner()
+                    } else if (editing) {
+                        EditorMenu(
+                            canFind,
+                            onFind = { openFind() },
+                            wrap,
+                            toggleWrap,
+                            onNewWindow = { moveToNewWindow() }
+                                .takeIf { actions.newWindow != null && (!gone || writtenBack) },
+                        )
                     } else {
-                        ViewerMenu(entry, actions) { close ->
+                        ViewerMenu(entry, actions, place = { place() }) { close ->
                             TextViewerItems(
                                 scale = effectiveScale,
                                 storedScale = textScale,
@@ -814,7 +948,7 @@ fun TextViewer(
                                 chrome = chrome,
                                 wrap = wrap,
                                 scale = effectiveScale,
-                                readOnly = saving,
+                                readOnly = saving || moving,
                                 focusRequester = editorFocus,
                                 handle = editorHandle,
                                 find = find,
@@ -934,9 +1068,9 @@ fun TextViewer(
             dismissButton = {
                 TextButton(
                     onClick = {
-                        draftFound = null
                         scope.launch {
-                            withContext(Dispatchers.IO) { Graph.textDrafts.discard(found) }
+                            withContext(NonCancellable + Dispatchers.IO) { Graph.textDrafts.discard(found) }
+                            draftFound = null
                             // Two editors of the file may have left one each.
                             draftLooks++
                         }
@@ -960,7 +1094,7 @@ private fun ChangedDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.changed_title)) },
-        text = { Text(stringResource(R.string.changed_message, name)) },
+        text = { Text(stringResource(if (canReload) R.string.changed_message else R.string.cannot_read, name)) },
         confirmButton = {
             // Wraps where a large font or a long translation makes them wider than the dialog.
             FlowRow(
@@ -2389,6 +2523,12 @@ private fun pageableFile(entry: XEntry, allowEmpty: Boolean = false): File? {
     return File(path).takeIf { isPageableLocalFile(it, allowEmpty) }
 }
 
+/** Where the file behind [entry] was, when it is gone and could be written there again. */
+private fun missingFile(entry: XEntry): File? {
+    if (entry.scheme != XId.SCHEME_FILE || !entry.canWrite) return null
+    return entry.localPath?.let(::File)?.takeIf { !it.exists() }
+}
+
 internal fun isPageableLocalFile(file: File, allowEmpty: Boolean): Boolean =
     file.isFile && file.canRead() && (allowEmpty || file.length() > 0L || file.canWrite())
 
@@ -2416,6 +2556,12 @@ private class TextDocument(
     /** Set when the entry could only be streamed and the stream was cut short. */
     val truncated = mutableStateOf(false)
 
+    /** Set when the file is gone. It is empty here then, for text that was typed into it. */
+    val missing = mutableStateOf(false)
+
+    /** Set when reading the file ended before its end. */
+    val unreadable = mutableStateOf(false)
+
     /** Set when the bytes turned out to be compiled Android binary XML, decoded for display. */
     val axml = mutableStateOf(false)
 
@@ -2427,7 +2573,8 @@ private class TextDocument(
 
     /**
      * Size and modification time of the file as it was opened. Edits are made against these
-     * bytes; a save hands the stamp on so it is refused if the file has changed underneath.
+     * bytes; a save hands the stamp on so it is refused if the file has changed underneath. Null
+     * when there was no file.
      */
     @Volatile var stamp: FileStamp? = null
         private set
@@ -2475,7 +2622,7 @@ private class TextDocument(
                 }
                 window = source
                 index = rowIndex
-                stamp = stampBefore
+                stamp = stampBefore.takeIf { !missing.value }
             }
             encoding.value = detected
             // A file is measured here and now, so the header follows an edit; a stream's window is
@@ -2493,6 +2640,7 @@ private class TextDocument(
                 }
             } catch (e: IOException) {
                 error.value = e.message ?: message(R.string.read_error)
+                unreadable.value = true
             }
             publish(rowIndex)
         }
@@ -2579,6 +2727,11 @@ private class TextDocument(
      */
     private fun openWindow(): ByteWindow {
         if (file != null) {
+            if (!file.exists()) {
+                missing.value = true
+                error.value = message(R.string.cannot_read)
+                return ArrayByteWindow(ByteArray(0))
+            }
             val paged = FileByteWindow(file)
             // Closed on any failure on the way out: an open handle nobody holds a reference to is a
             // descriptor leaked for the life of the process, once per failed open and again per save.
@@ -2745,7 +2898,13 @@ private fun TextViewerItems(
 
 /** What the editor's bar has no room for beside Undo, Redo and Save. */
 @Composable
-private fun EditorMenu(canFind: Boolean, onFind: () -> Unit, wrap: Boolean, onToggleWrap: () -> Unit) {
+private fun EditorMenu(
+    canFind: Boolean,
+    onFind: () -> Unit,
+    wrap: Boolean,
+    onToggleWrap: () -> Unit,
+    onNewWindow: (() -> Unit)?,
+) {
     var open by remember { mutableStateOf(false) }
     Box {
         TooltipIconButton(
@@ -2776,6 +2935,18 @@ private fun EditorMenu(canFind: Boolean, onFind: () -> Unit, wrap: Boolean, onTo
                     onToggleWrap()
                 },
             )
+            if (onNewWindow != null) {
+                HorizontalDivider()
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.open_in_new_window)) },
+                    leadingIcon = { Icon(NewWindowIcon, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        onNewWindow()
+                    },
+                    modifier = Modifier.testTag("xfiles_viewer_new_window"),
+                )
+            }
         }
     }
 }

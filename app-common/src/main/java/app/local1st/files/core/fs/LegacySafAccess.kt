@@ -40,7 +40,29 @@ class SafGrantRequest internal constructor(
     val requestId: Long,
     val volume: SafVolume,
     internal val result: CompletableDeferred<Uri?>,
-)
+) {
+    internal val picker = PickerClaim()
+}
+
+/**
+ * Which window has the picker of one request up. Every window that can write sees the request, and
+ * one of them asks. Should that be closed for good without an answer, it gives the picker back for
+ * another one to open: the write would wait for ever.
+ */
+internal class PickerClaim {
+    private val _window = MutableStateFlow<String?>(null)
+
+    /** The name of the window that asks, or null while none does. */
+    val window: StateFlow<String?> = _window
+
+    /** True for the one window that is to open the picker now. */
+    fun take(window: String): Boolean = _window.compareAndSet(null, window)
+
+    /** [window] is gone and gets no answer any more. Nothing happens when another one asks. */
+    fun giveBack(window: String) {
+        _window.compareAndSet(window, null)
+    }
+}
 
 internal data class SafDocument(
     val uri: Uri,

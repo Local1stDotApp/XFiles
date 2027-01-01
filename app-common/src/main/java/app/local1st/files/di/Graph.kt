@@ -8,6 +8,7 @@ import app.local1st.files.core.fs.LegacySafAccess
 import app.local1st.files.core.fs.RootsRepository
 import app.local1st.files.core.fs.SafLocationActions
 import app.local1st.files.core.fs.TrashStore
+import app.local1st.files.core.fs.priv.PrivilegedAccess
 import app.local1st.files.core.ops.OperationEngine
 import app.local1st.files.core.prefs.Favorite
 import app.local1st.files.core.prefs.SafLocation
@@ -23,6 +24,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
@@ -70,6 +72,17 @@ object Graph {
 
     val safLocations: StateFlow<List<SafLocation>?> by lazy {
         settings.safLocations.stateIn<List<SafLocation>?>(appScope, SharingStarted.Eagerly, null)
+    }
+
+    /**
+     * Waits for the settings the file systems go by. In a process that has just started they are
+     * still being read, and until then a file under root access or in a picked folder seems gone.
+     */
+    suspend fun awaitAccessSettings() {
+        PrivilegedAccess.enabled = settings.rootEnabled.first()
+        PrivilegedAccess.preference = settings.privilegedTransport.first()
+        favorites.first { it != null }
+        safLocations.first { it != null }
     }
 
     lateinit var roots: RootsRepository

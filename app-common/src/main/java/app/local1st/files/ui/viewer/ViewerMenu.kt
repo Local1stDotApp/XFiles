@@ -36,38 +36,32 @@ import app.local1st.files.R
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.ops.canMoveSource
 import app.local1st.files.ui.components.TooltipIconButton
+import app.local1st.files.ui.window.NewWindowIcon
+import app.local1st.files.ui.window.canBeLookedUpAgain
 import kotlinx.coroutines.delay
 
 /**
- * What any viewer can do with the file it shows, besides showing it. [deleting] are the ids a
- * delete is at work on, [deleted] those that went since the viewer opened and have not come back.
+ * What any viewer can do with the file it shows, besides showing it. [details] and [delete] are
+ * null in a window of the file's own, where they are left to the browser. [newWindow] opens such a
+ * window at a place in the file and closes the viewer; false when none came up, and null where
+ * there are none. [deleting] are the ids a delete is at work on, [deleted] those that went since
+ * the viewer opened and have not come back.
  */
 @Immutable
 data class ViewerActions(
     val openWith: (XEntry) -> Unit,
-    val details: (XEntry) -> Unit,
-    val delete: (XEntry) -> Unit,
+    val details: ((XEntry) -> Unit)? = null,
+    val delete: ((XEntry) -> Unit)? = null,
+    val newWindow: ((XEntry, ViewerPlace) -> Boolean)? = null,
     val deleting: Set<String> = emptySet(),
     val deleted: Set<String> = emptySet(),
 )
 
 private const val SPINNER_DELAY_MILLIS = 300L
 
-/**
- * The More button at the end of a viewer's bar, the same in all of them, with [ViewerActions] for
- * [entry] and before those what only this viewer has ([own], handed what closes the menu). While
- * [entry] is being deleted from a server a spinner takes its place.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** True once something that is [busy] has been so for long enough to say so. */
 @Composable
-internal fun ViewerMenu(
-    entry: XEntry,
-    actions: ViewerActions,
-    onExpandedChange: (Boolean) -> Unit = {},
-    own: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
-) {
-    // Over a network a delete takes a moment. A move to the bin is over before a spinner shows.
-    val busy = entry.id in actions.deleting
+internal fun takesAWhile(busy: Boolean): Boolean {
     val spins by produceState(false, busy) {
         value = false
         if (busy) {
@@ -75,11 +69,35 @@ internal fun ViewerMenu(
             value = true
         }
     }
-    if (spins) {
-        // As wide as the button, so nothing in the bar moves.
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            LoadingIndicator(Modifier.size(28.dp), color = LocalContentColor.current)
-        }
+    return spins
+}
+
+/** In the place of a button in a viewer's bar, and as wide, so nothing in the bar moves. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun BarSpinner() {
+    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        LoadingIndicator(Modifier.size(28.dp), color = LocalContentColor.current)
+    }
+}
+
+/**
+ * The More button at the end of a viewer's bar, the same in all of them, with [ViewerActions] for
+ * [entry] and before those what only this viewer has ([own], handed what closes the menu). While
+ * [entry] is being deleted from a server a spinner takes its place. [place]: where a window of its
+ * own goes on from.
+ */
+@Composable
+internal fun ViewerMenu(
+    entry: XEntry,
+    actions: ViewerActions,
+    onExpandedChange: (Boolean) -> Unit = {},
+    place: () -> ViewerPlace = { ViewerPlace() },
+    own: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
+) {
+    // Over a network a delete takes a moment. A move to the bin is over before a spinner shows.
+    if (takesAWhile(entry.id in actions.deleting)) {
+        BarSpinner()
         return
     }
 
@@ -125,10 +143,18 @@ internal fun ViewerMenu(
                 "xfiles_viewer_open_with",
                 actions.openWith,
             )
-            item(stringResource(R.string.details), Icons.Outlined.Info, "xfiles_viewer_details", actions.details)
             val file = opened ?: entry
-            if (canMoveSource(file) && file.id !in actions.deleting && file.id !in actions.deleted) {
-                item(stringResource(R.string.delete), Icons.Outlined.Delete, "xfiles_viewer_delete", actions.delete)
+            actions.newWindow?.takeIf { canBeLookedUpAgain(file.id) }?.let { open ->
+                item(stringResource(R.string.open_in_new_window), NewWindowIcon, "xfiles_viewer_new_window") {
+                    open(it, place())
+                }
+            }
+            actions.details?.let {
+                item(stringResource(R.string.details), Icons.Outlined.Info, "xfiles_viewer_details", it)
+            }
+            val delete = actions.delete
+            if (delete != null && canMoveSource(file) && file.id !in actions.deleting && file.id !in actions.deleted) {
+                item(stringResource(R.string.delete), Icons.Outlined.Delete, "xfiles_viewer_delete", delete)
             }
         }
     }

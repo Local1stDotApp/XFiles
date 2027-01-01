@@ -1,7 +1,6 @@
 package app.local1st.files.ui.main
 
 import android.app.Activity
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -69,10 +68,8 @@ import app.local1st.files.ui.navigationBarsStable
 import app.local1st.files.ui.search.SearchScreen
 import app.local1st.files.ui.settings.SettingsScreen
 import app.local1st.files.ui.viewer.ViewerScreen
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** Over the tools beside a tree, whose order starts at 1 (see [PaneTool]). */
 private const val PaneToolsAbove = 100f
@@ -117,7 +114,7 @@ fun AppHost(vm: MainViewModel) {
             if (result == SnackbarResult.ActionPerformed) request.run()
         }
     }
-    if (sessionReady) LegacySafGrantHost(vm)
+    if (sessionReady) LegacySafGrantHost(tell = { vm.snackbar.tryEmit(it) })
     if (sessionReady) SafLocationPickerHost(vm)
     if (sessionReady) AppDataPickerHost(vm)
 
@@ -323,38 +320,5 @@ private fun AppDataPickerHost(vm: MainViewModel) {
             runCatching { launcher.launch(Graph.appData.pickerIntent(folder)) }
                 .onFailure { vm.snackbar.tryEmit(Graph.appContext.getString(R.string.cannot_read, folder.label)) }
         }
-    }
-}
-
-/** Completes one pending API 26-29 secondary-volume write, then lets it retry in place. */
-@Composable
-private fun LegacySafGrantHost(vm: MainViewModel) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return
-    val saf = Graph.legacySaf ?: return
-    val request by saf.pendingGrant.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-    ) { result ->
-        val data = result.data
-        val uri = if (result.resultCode == Activity.RESULT_OK) data?.data else null
-        scope.launch {
-            val error = withContext(Dispatchers.IO) {
-                saf.completePendingGrant(uri, data?.flags ?: 0)
-            }
-            if (error != null) vm.snackbar.tryEmit(error)
-        }
-    }
-
-    LaunchedEffect(request?.requestId) {
-        val pending = request ?: return@LaunchedEffect
-        vm.snackbar.tryEmit("Grant access to ${pending.volume.label} to finish the write")
-        runCatching { launcher.launch(saf.pickerIntent(pending)) }
-            .onFailure { error ->
-                val message = withContext(Dispatchers.IO) {
-                    saf.completePendingGrant(null, 0)
-                }
-                vm.snackbar.tryEmit(message ?: error.message ?: "Cannot open storage picker")
-            }
     }
 }

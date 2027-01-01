@@ -24,12 +24,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -37,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.local1st.files.R
+import app.local1st.files.core.fs.SavedFiles
 import app.local1st.files.core.fs.XEntry
 import app.local1st.files.core.util.Format
 import app.local1st.files.di.Graph
@@ -69,11 +74,16 @@ internal fun hexFileSize(file: File?, entrySize: Long): Long {
 
 /**
  * Classic hex dump: "OFFSET  HH HH ...  ASCII" rows. Local files are paged on
- * demand through a RandomAccessFile; other schemes are read up to 8 MiB.
+ * demand through a RandomAccessFile; other schemes are read up to 8 MiB. It opens on the row
+ * [start] names, and reads again what an editor of this app has saved.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun HexViewer(entry: XEntry, actions: ViewerActions, onClose: () -> Unit) {
+fun HexViewer(entry: XEntry, actions: ViewerActions, onClose: () -> Unit, start: ViewerPlace = ViewerPlace()) {
+    var saves by remember(entry.id) { mutableIntStateOf(0) }
+    LaunchedEffect(entry.id) { SavedFiles.events.collect { if (it.id == entry.id) saves++ } }
+    // The first row on screen, only for a window to go on from.
+    val row = remember(entry.id) { intArrayOf(start.row) }
     // localPath is cleared for a bin symlink. Falling back to the file:// path
     // would follow that link into the live target.
     val localPath = remember(entry.id) { entry.localPath }
@@ -82,7 +92,7 @@ fun HexViewer(entry: XEntry, actions: ViewerActions, onClose: () -> Unit) {
     val file = remember(localPath) { localPath?.let(::File) }
     // Recover rewrites a truncated file before this opens, but the entry still
     // carries the short size. A local file's length is the bytes we will page.
-    val fileSize = remember(file, entry.size) { hexFileSize(file, entry.size) }
+    val fileSize = remember(file, entry.size, saves) { hexFileSize(file, entry.size) }
     val loaded = if (file == null) {
         produceState<Result<ByteArray>?>(initialValue = null, entry.id) {
             value = withContext(Dispatchers.IO) {
@@ -99,11 +109,11 @@ fun HexViewer(entry: XEntry, actions: ViewerActions, onClose: () -> Unit) {
     ViewerChrome(
         topBar = { scrollBehavior ->
             val size = if (fileSize >= 0) fileSize else loaded?.getOrNull()?.size?.toLong() ?: -1L
-            HexTopBar(scrollBehavior, entry, size, actions, onClose)
+            HexTopBar(scrollBehavior, entry, size, actions, place = { ViewerPlace(row = row[0]) }, onClose)
         },
     ) { chrome ->
         if (file != null) {
-            LocalFileHexRows(file, fileSize, chrome)
+            LocalFileHexRows(file, fileSize, saves, chrome, start.row) { row[0] = it }
         } else {
             when (val result = loaded) {
                 null -> ViewerNotice(chrome) { LoadingIndicator() }
@@ -114,6 +124,8 @@ fun HexViewer(entry: XEntry, actions: ViewerActions, onClose: () -> Unit) {
                             chrome,
                             banner = stringResource(R.string.showing_first_8_mb, entry.name)
                                 .takeIf { data.size > HEX_STREAM_LIMIT },
+                            startRow = start.row,
+                            onRow = { row[0] = it },
                         )
                     },
                     onFailure = { e ->
@@ -138,6 +150,7 @@ private fun HexTopBar(
     entry: XEntry,
     sizeBytes: Long,
     actions: ViewerActions,
+    place: () -> ViewerPlace,
     onClose: () -> Unit,
 ) {
     FloatingTopAppBar(
@@ -157,7 +170,7 @@ private fun HexTopBar(
         navigationIcon = {
             TooltipIconButton(stringResource(R.string.close), Icons.Outlined.Close, onClick = onClose)
         },
-        actions = { ViewerMenu(entry, actions) },
+        actions = { ViewerMenu(entry, actions, place = place) },
     )
 }
 
@@ -173,8 +186,15 @@ private fun HexBanner(message: String, modifier: Modifier = Modifier.fillMaxWidt
 }
 
 @Composable
-private fun LocalFileHexRows(file: File, fileSize: Long, chrome: PaddingValues) {
-    val cache = remember(file) { HexPageCache(file) }
+private fun LocalFileHexRows(
+    file: File,
+    fileSize: Long,
+    saves: Int,
+    chrome: PaddingValues,
+    startRow: Int,
+    onRow: (Int) -> Unit,
+) {
+    val cache = remember(file, saves) { HexPageCache(file) }
     DisposableEffect(cache) {
         onDispose { cache.close() }
     }
@@ -183,7 +203,7 @@ private fun LocalFileHexRows(file: File, fileSize: Long, chrome: PaddingValues) 
     val rowCount = ((fileSize + HEX_ROW_BYTES - 1) / HEX_ROW_BYTES)
         .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
-    HexRowList(rowCount, chrome, banner = error) { row ->
+    HexRowList(rowCount, chrome, banner = error, startRow, onRow) { row ->
         val offset = row.toLong() * HEX_ROW_BYTES
         val pageIndex = (offset / HEX_PAGE_SIZE).toInt()
         val page = cache.pages[pageIndex]
@@ -201,10 +221,16 @@ private fun LocalFileHexRows(file: File, fileSize: Long, chrome: PaddingValues) 
 }
 
 @Composable
-private fun StreamHexRows(data: ByteArray, chrome: PaddingValues, banner: String?) {
+private fun StreamHexRows(
+    data: ByteArray,
+    chrome: PaddingValues,
+    banner: String?,
+    startRow: Int,
+    onRow: (Int) -> Unit,
+) {
     val visibleBytes = minOf(data.size, HEX_STREAM_LIMIT)
     val rowCount = (visibleBytes + HEX_ROW_BYTES - 1) / HEX_ROW_BYTES
-    HexRowList(rowCount, chrome, banner) { row ->
+    HexRowList(rowCount, chrome, banner, startRow, onRow) { row ->
         val offset = row * HEX_ROW_BYTES
         formatHexRow(offset.toLong(), data, offset, minOf(HEX_ROW_BYTES, visibleBytes - offset), 8)
     }
@@ -219,6 +245,8 @@ private fun HexRowList(
     rowCount: Int,
     chrome: PaddingValues,
     banner: String?,
+    startRow: Int,
+    onRow: (Int) -> Unit,
     rowText: @Composable (Int) -> String,
 ) {
     if (rowCount == 0) {
@@ -228,7 +256,8 @@ private fun HexRowList(
         return
     }
     val hScroll = rememberScrollState()
-    val listState = rememberLazyListState()
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = startRow.coerceIn(0, rowCount - 1))
+    LaunchedEffect(listState) { snapshotFlow { listState.firstVisibleItemIndex }.collect { onRow(it) } }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Rows are monospace and unwrapped, so the list is measured unbounded inside the horizontal
         // scroll; the banner is pinned to the viewport width instead of hugging its own text.
